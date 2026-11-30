@@ -25,6 +25,7 @@ public class SmsReceiver extends BroadcastReceiver {
                 JSONObject o = new JSONObject();
                 o.put("t", sb.toString());
                 o.put("ts", System.currentTimeMillis());
+                o.put("s", "sms");
                 a.put(o);
                 p.edit().putString("q", a.toString()).apply();
             }
