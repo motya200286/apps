@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Заметки</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📝</text></svg>">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--text:#1c1c1e;--muted:#8e8e93;--accent:#2f6fed;--danger:#d93025;--line:#e3e3e8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121214;--card:#1e1e22;--text:#f2f2f4;--muted:#8a8a92;--accent:#5b8cff;--danger:#ff6b61;--line:#2c2c32;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121214;--card:#1e1e22;--text:#f2f2f4;--muted:#8a8a92;--accent:#5b8cff;--danger:#ff6b61;--line:#2c2c32;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+h1{font-size:24px;margin:0}
+button{font:inherit;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;color:#fff;background:var(--accent)}
+button.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.editor{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:16px}
+textarea{width:100%;min-height:90px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);font:inherit}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:flex-start}
+.note .t{flex:1;white-space:pre-wrap;word-break:break-word;cursor:pointer}
+.note small{display:block;color:var(--muted);margin-top:6px}
+.del{background:transparent;color:var(--danger);padding:4px 8px;font-size:20px}
+.empty{text-align:center;color:var(--muted);margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Заметки</h1><button class="ghost" id="theme">Тема</button></header>
+<div class="editor">
+<textarea id="text" placeholder="Новая заметка…"></textarea>
+<div class="row"><button class="ghost" id="cancel" hidden>Отмена</button><button id="add">Добавить</button></div>
+</div>
+<div id="list"></div>
+</div>
+<script>
+var KEY='notes_v1',TKEY='notes_theme',notes=[],editId=null;
+try{notes=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+try{var th=localStorage.getItem(TKEY);if(th)document.documentElement.setAttribute('data-theme',th)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(notes))}catch(e){}}
+var $=function(i){return document.getElementById(i)};
+function render(){
+  var l=$('list');l.innerHTML='';
+  if(!notes.length){l.innerHTML='<div class="empty">Пока нет заметок</div>';return}
+  notes.forEach(function(n){
+    var d=document.createElement('div');d.className='note';
+    var t=document.createElement('div');t.className='t';t.textContent=n.text;
+    var s=document.createElement('small');s.textContent=new Date(n.time).toLocaleString('ru-RU');t.appendChild(s);
+    t.onclick=function(){editId=n.id;$('text').value=n.text;$('add').textContent='Сохранить';$('cancel').hidden=false;$('text').focus();window.scrollTo(0,0)};
+    var x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label','Удалить');
+    x.onclick=function(){notes=notes.filter(function(m){return m.id!==n.id});if(editId===n.id)reset();save();render()};
+    d.appendChild(t);d.appendChild(x);l.appendChild(d);
+  });
+}
+function reset(){editId=null;$('text').value='';$('add').textContent='Добавить';$('cancel').hidden=true}
+$('add').onclick=function(){
+  var v=$('text').value.trim();if(!v)return;
+  if(editId){notes.forEach(function(n){if(n.id===editId){n.text=v;n.time=Date.now()}})}
+  else notes.unshift({id:Date.now(),text:v,time:Date.now()});
+  reset();save();render();
+};
+$('cancel').onclick=reset;
+$('theme').onclick=function(){
+  var r=document.documentElement,dark=r.getAttribute('data-theme')?r.getAttribute('data-theme')==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+  var n=dark?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem(TKEY,n)}catch(e){}
+};
+render();
+</script>
+</body>
+</html>
