@@ -1,0 +1,37 @@
+name: Build ZP APK
+on:
+  push:
+    branches: [main]
+    paths: ['zarplata/**', '.github/workflows/zarplata.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+defaults:
+  run:
+    working-directory: zarplata
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: npx cap add android
+      - run: bash native/apply.sh
+      - run: npx cap sync android
+      - run: chmod +x gradlew && ./gradlew assembleDebug
+        working-directory: zarplata/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zp-debug
+          path: zarplata/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "zp-v${{ github.run_number }}" android/app/build/outputs/apk/debug/app-debug.apk --title "До зарплаты, сборка ${{ github.run_number }}" --notes "Debug APK"
