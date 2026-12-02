@@ -52,18 +52,29 @@ input, textarea { width: 100%; background: var(--card); color: var(--text); bord
 
 /* --- ЧАТ --- */
 #msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-.m { max-width: 85%; padding: 10px 14px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); border: var(--border-w) solid var(--border-color); word-wrap: break-word; position: relative; }
+.m { max-width: 85%; padding: 10px 14px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); border: var(--border-w) solid var(--border-color); word-wrap: break-word; position: relative; transition: background 0.5s; }
 .m.out { align-self: flex-end; background: var(--acc-grad); color: #fff; border: none; border-bottom-right-radius: 4px; }
 .m.in { align-self: flex-start; border-bottom-left-radius: 4px; }
 .m .who { font-size: 12px; font-weight: bold; margin-bottom: 4px; color: var(--acc); }
 .m .time { font-size: 10px; opacity: 0.7; text-align: right; margin-top: 4px; }
-.m.search-hit { outline: 2px solid #fbbf24; background: rgba(251, 191, 36, 0.2); }
+.m.search-hit { outline: 3px solid #fbbf24; background: rgba(251, 191, 36, 0.3) !important; color: #000 !important; }
 
 /* Вложения */
 .att-img { width: 100%; max-width: 250px; border-radius: 12px; margin-top: 6px; display: block; }
 .att-audio { width: 240px; margin-top: 6px; }
 .att-doc { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.1); padding: 8px; border-radius: 8px; margin-top: 6px; text-decoration: none; color: inherit; }
 .fwd { border-left: 3px solid var(--acc); padding-left: 10px; margin-top: 8px; font-size: 13px; opacity: 0.9; }
+
+/* Загрузить еще */
+#btn-load-more { align-self: center; margin-bottom: 10px; background: var(--acc-grad); color: #fff; padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 13px; }
+
+/* --- ПОИСК В ЧАТЕ --- */
+#chat-search { padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); display: none; flex-direction: column; gap: 8px; }
+#chat-search.open { display: flex; }
+#search-results { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.search-item { padding: 8px; border-bottom: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+.search-item:active { background: var(--line); }
+.search-item b { color: var(--acc); }
 
 /* --- НАСТРОЙКИ --- */
 #settings-panel { position: fixed; inset: 0; background: var(--bg); z-index: 100; padding: 20px; overflow-y: auto; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
@@ -72,10 +83,6 @@ input, textarea { width: 100%; background: var(--card); color: var(--text); bord
 .setting-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 input[type="range"] { width: 120px; }
 input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; border-radius: 8px; cursor: pointer; }
-
-/* Поиск в чате */
-#chat-search { padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); display: none; }
-#chat-search.open { display: flex; gap: 8px; }
 </style>
 </head>
 <body>
@@ -111,9 +118,13 @@ input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; borde
       <button class="btn-icon" id="btn-chat-search">🔍</button>
       <button class="btn-icon" id="btn-att">📎</button>
     </div>
+    
+    <!-- Панель поиска -->
     <div id="chat-search">
-      <input id="q-chat" placeholder="Поиск по сообщениям в чате...">
+      <input id="q-chat" placeholder="Поиск по сообщениям... (нажми Enter)">
+      <div id="search-results"></div>
     </div>
+
     <div id="msgs"></div>
   </div>
 
@@ -141,17 +152,17 @@ input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; borde
     </div>
 
     <div class="setting-group glass">
-      <h3>Элементы (Кастомизация)</h3>
+      <h3>Элементы</h3>
       <div class="setting-item">
         <span>Размер текста</span>
         <input type="range" id="set-font" min="12" max="20" value="15">
       </div>
       <div class="setting-item">
-        <span>Скругление (Radius)</span>
+        <span>Скругление</span>
         <input type="range" id="set-radius" min="0" max="30" value="16">
       </div>
       <div class="setting-item">
-        <span>Обводка (Border)</span>
+        <span>Обводка</span>
         <input type="range" id="set-border" min="0" max="4" value="0">
       </div>
     </div>
@@ -181,6 +192,13 @@ const API = 'https://api.vk.com/method/';
 const V = '5.199';
 let token = '', me = 0, dialogs = [], names = {}, msgCounts = {}, curChat = null;
 let lpKey = '', lpTs = 0, lpServer = '', autoTimer = null, lpTimer = null, notifEnabled = false;
+
+// Состояние текущего чата
+let chatHistory = []; 
+let chatOffset = 0; 
+let chatTotal = 0;
+let isLoadingHistory = false;
+let currentHighlightId = null;
 
 // --- НАСТРОЙКИ ---
 const defaultSettings = { dark: false, acc: '#4c8dff', bg: '#f2f4f8', font: 15, radius: 16, border: 0, notif: false, auto: true };
@@ -232,7 +250,7 @@ function fmtDate(ts) {
   return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2);
 }
 
-// --- API С ЗАЩИТОЙ ОТ CORS ---
+// --- API ---
 function jsonp(url) {
   return new Promise(function(res, rej) {
     var cb = 'vkcb' + Date.now() + Math.floor(Math.random() * 1e6), s = document.createElement('script');
@@ -255,7 +273,7 @@ async function api(method, params={}) {
     if(d.error) throw d.error;
     return d.response;
   } catch (e) {
-    if (e.error_msg || e.error_code) throw e; // Если ВК вернул ошибку (токен и т.д.)
+    if (e.error_msg || e.error_code) throw e;
     try {
       const d = await jsonp(url);
       if(d.error) throw d.error;
@@ -388,8 +406,13 @@ async function openChat(peer, name) {
   $('ctitle').textContent = name;
   $('main').classList.add('hidden');
   $('chat').classList.remove('hidden');
+  $('chat-search').classList.remove('open');
+  $('search-results').innerHTML = '';
   $('msgs').innerHTML = '<div style="text-align:center; padding:20px;">Загрузка...</div>';
   
+  // Сброс состояния истории
+  chatHistory = []; chatOffset = 0; chatTotal = 0; currentHighlightId = null;
+
   try {
     if(!msgCounts[peer]) {
       const r = await api('messages.getHistory', { peer_id: peer, count: 1 });
@@ -397,27 +420,77 @@ async function openChat(peer, name) {
       localStorage.setItem('vkd_counts', JSON.stringify(msgCounts));
       renderDialogs();
     }
-
-    const r = await api('messages.getHistory', { peer_id: peer, count: 50, extended: 1 });
-    (r.profiles||[]).forEach(p => names[p.id] = (p.first_name+' '+p.last_name).trim());
-    (r.groups||[]).forEach(g => names[-g.id] = g.name);
-    renderMessages(r.items);
+    await loadHistory(true);
   } catch(e) {
     $('msgs').innerHTML = '<div style="color:var(--bad); padding:20px;">Ошибка истории</div>';
   }
 }
 window.openChat = openChat;
 
-function renderMessages(items, highlightId = null) {
+async function loadHistory(initial) {
+  if (isLoadingHistory) return;
+  isLoadingHistory = true;
+
+  try {
+    const params = { peer_id: curChat, count: 50 };
+    if (!initial && chatHistory.length > 0) {
+        // Загружаем сообщения СТАРШЕ самого первого в списке
+        params.start_message_id = chatHistory[0].id; 
+    }
+
+    const r = await api('messages.getHistory', params);
+    (r.profiles||[]).forEach(p => names[p.id] = (p.first_name+' '+p.last_name).trim());
+    (r.groups||[]).forEach(g => names[-g.id] = g.name);
+    
+    chatTotal = r.count;
+    
+    // VK отдает от новых к старым. Переворачиваем, чтобы старые были сверху.
+    let newItems = r.items.reverse();
+
+    if (initial) {
+      chatHistory = newItems;
+      renderMessages();
+      setTimeout(() => { $('msgs').scrollTop = $('msgs').scrollHeight; }, 50);
+    } else {
+      // Убираем дубликаты (первое сообщение из новой пачки может совпадать с первым из старой)
+      if(newItems.length > 0 && chatHistory.length > 0 && newItems[newItems.length-1].id === chatHistory[0].id) {
+          newItems.pop(); 
+      }
+      
+      if (newItems.length > 0) {
+        const prevHeight = $('msgs').scrollHeight;
+        chatHistory = newItems.concat(chatHistory);
+        renderMessages();
+        // Сохраняем позицию скролла
+        const newHeight = $('msgs').scrollHeight;
+        $('msgs').scrollTop = newHeight - prevHeight;
+      } else {
+        alert('Больше сообщений нет');
+      }
+    }
+  } catch(e) {
+    console.error(e);
+  } finally {
+    isLoadingHistory = false;
+  }
+}
+
+function renderMessages() {
   const isChat = dialogs.find(d => d.peer === curChat)?.type === 'chat';
-  const arr = items.slice().reverse();
   const box = $('msgs');
   
-  box.innerHTML = arr.map(m => {
+  let html = '';
+  
+  // Кнопка загрузки старых сообщений
+  if (chatHistory.length < chatTotal) {
+    html += `<button id="btn-load-more" onclick="loadMore()">Загрузить еще</button>`;
+  }
+
+  html += chatHistory.map(m => {
     const out = m.from_id === me || m.out === 1;
     const who = (isChat && !out) ? `<div class="who">${esc(names[m.from_id] || 'ID'+m.from_id)}</div>` : '';
     const att = parseAttachments(m);
-    const hitClass = (highlightId === m.id) ? ' search-hit' : '';
+    const hitClass = (currentHighlightId === m.id) ? ' search-hit' : '';
     return `
       <div class="m ${out?'out':'in'}${hitClass}" id="msg-${m.id}">
         ${who}
@@ -426,26 +499,65 @@ function renderMessages(items, highlightId = null) {
         <div class="time">${fmtDate(m.date)}</div>
       </div>`;
   }).join('');
-  
-  if(highlightId) {
-    const el = $('msg-'+highlightId);
-    if(el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  } else {
-    box.scrollTop = box.scrollHeight;
-  }
+
+  box.innerHTML = html;
 }
 
+window.loadMore = () => loadHistory(false);
+
+// --- ПОИСК В ЧАТЕ ---
 async function searchInChat(q) {
   if(!q || !curChat) return;
+  const resBox = $('search-results');
+  resBox.innerHTML = 'Поиск...';
+  
   try {
     const r = await api('messages.search', { q, peer_id: curChat, count: 20 });
     if(r.items && r.items.length) {
-      renderMessages(r.items, r.items[0].id);
+      resBox.innerHTML = r.items.map(m => `
+        <div class="search-item" onclick="jumpToMessage(${m.id})">
+          <b>${esc(names[m.from_id] || 'Вы')}:</b> ${esc(m.text)} <br>
+          <small style="color:var(--mute)">${fmtDate(m.date)}</small>
+        </div>
+      `).join('');
     } else {
-      alert('Ничего не найдено');
+      resBox.innerHTML = '<div style="padding:10px; text-align:center;">Ничего не найдено</div>';
     }
-  } catch(e) { alert('Ошибка поиска'); }
+  } catch(e) { resBox.innerHTML = 'Ошибка поиска'; }
 }
+
+// Переход к конкретному сообщению из поиска
+window.jumpToMessage = async (msgId) => {
+  $('search-results').innerHTML = '';
+  $('chat-search').classList.remove('open');
+  $('msgs').innerHTML = '<div style="text-align:center; padding:20px;">Загрузка контекста...</div>';
+  
+  isLoadingHistory = true;
+  try {
+    // Грузим историю начиная с найденного сообщения (и 50 штук вокруг)
+    const r = await api('messages.getHistory', { peer_id: curChat, count: 50, start_message_id: msgId });
+    chatTotal = r.count;
+    chatHistory = r.items.reverse();
+    currentHighlightId = msgId;
+    
+    renderMessages();
+    
+    setTimeout(() => {
+      const el = $('msg-'+msgId);
+      if(el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        // Убираем подсветку через 3 секунды
+        setTimeout(() => {
+          el.classList.remove('search-hit');
+        }, 3000);
+      }
+    }, 100);
+  } catch(e) {
+    alert('Ошибка загрузки контекста');
+  } finally {
+    isLoadingHistory = false;
+  }
+};
 
 // --- LONGPOLL И УВЕДОМЛЕНИЯ ---
 async function startLongPoll() {
@@ -504,8 +616,6 @@ $('go').onclick = async () => {
     localStorage.setItem('vkd_me', me);
     startApp();
   } catch(e) {
-    console.error(e);
-    // ТЕПЕРЬ МЫ ВЫВОДИМ ПОНЯТНУЮ ОШИБКУ
     $('lerr').textContent = 'Ошибка: ' + (e.error_msg || e.message || 'Проверьте интернет');
   }
 };
@@ -536,7 +646,14 @@ $('back').onclick = () => { $('chat').classList.add('hidden'); $('main').classLi
 $('btn-settings').onclick = () => $('settings-panel').classList.add('open');
 $('close-settings').onclick = () => $('settings-panel').classList.remove('open');
 $('logout').onclick = logout;
-$('btn-chat-search').onclick = () => $('chat-search').classList.toggle('open');
+$('btn-chat-search').onclick = () => {
+    $('chat-search').classList.toggle('open');
+    if(!$('chat-search').classList.contains('open')) {
+        $('search-results').innerHTML = '';
+    } else {
+        $('q-chat').focus();
+    }
+};
 $('q-chat').onkeydown = (e) => { if(e.key === 'Enter') searchInChat($('q-chat').value); };
 $('btn-att').onclick = () => {
   if(!curChat) return;
