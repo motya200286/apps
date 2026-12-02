@@ -2,72 +2,545 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Заметки</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📝</text></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>VK Dialogs Pro</title>
 <style>
-:root{--bg:#f5f5f7;--card:#fff;--text:#1c1c1e;--muted:#8e8e93;--accent:#2f6fed;--danger:#d93025;--line:#e3e3e8;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121214;--card:#1e1e22;--text:#f2f2f4;--muted:#8a8a92;--accent:#5b8cff;--danger:#ff6b61;--line:#2c2c32;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121214;--card:#1e1e22;--text:#f2f2f4;--muted:#8a8a92;--accent:#5b8cff;--danger:#ff6b61;--line:#2c2c32;color-scheme:dark}
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:640px;margin:0 auto;padding:16px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-h1{font-size:24px;margin:0}
-button{font:inherit;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;color:#fff;background:var(--accent)}
-button.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
-.editor{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:16px}
-textarea{width:100%;min-height:90px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);font:inherit}
-.row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
-.note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:flex-start}
-.note .t{flex:1;white-space:pre-wrap;word-break:break-word;cursor:pointer}
-.note small{display:block;color:var(--muted);margin-top:6px}
-.del{background:transparent;color:var(--danger);padding:4px 8px;font-size:20px}
-.empty{text-align:center;color:var(--muted);margin-top:40px}
+/* --- БАЗОВЫЕ ПЕРЕМЕННЫЕ И ТЕМЫ --- */
+:root {
+  --bg: #f2f4f8; --card: #ffffff; --text: #111827; --mute: #6b7280; --line: #e5e7eb;
+  --acc: #4c8dff; --acc-grad: linear-gradient(135deg, #4c8dff, #8b5cf6);
+  --bad: #ef4444; --ok: #10b981;
+  --radius: 16px; --border-w: 0px; --border-color: transparent;
+  --font-size: 15px; --shadow: 0 4px 20px rgba(0,0,0,0.05);
+}
+html[data-theme="dark"] {
+  --bg: #0f1115; --card: rgba(30, 35, 45, 0.7); --text: #f3f4f6; --mute: #9ca3af; --line: rgba(255,255,255,0.1);
+  --acc: #8b5cf6; --acc-grad: linear-gradient(135deg, #8b5cf6, #ec4899);
+  --shadow: 0 8px 32px rgba(0,0,0,0.4); --border-color: rgba(255,255,255,0.05); --border-w: 1px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: var(--font-size)/1.4 system-ui, -apple-system, sans-serif; transition: background 0.3s, color 0.3s; }
+#app { height: 100%; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); overflow: hidden; }
+.hidden { display: none !important; }
+.glass { background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: var(--border-w) solid var(--border-color); box-shadow: var(--shadow); border-radius: var(--radius); }
+button { font: inherit; color: var(--text); background: transparent; border: none; cursor: pointer; transition: 0.2s; }
+button:active { opacity: 0.6; transform: scale(0.96); }
+.btn-pri { background: var(--acc-grad); color: #fff; padding: 12px 20px; border-radius: var(--radius); font-weight: 600; }
+.btn-icon { padding: 10px; border-radius: 50%; background: var(--card); border: var(--border-w) solid var(--border-color); }
+input, textarea { width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; font: inherit; outline: none; }
+
+/* --- ЭКРАНЫ --- */
+.screen { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; z-index: 10; position: sticky; top: 0; }
+.header h1 { font-size: 22px; margin: 0; flex: 1; letter-spacing: -0.5px; }
+.header small { font-size: 12px; color: var(--mute); font-weight: normal; display: block; margin-top: 2px; }
+
+/* --- СПИСОК ДИАЛОГОВ --- */
+#tools { padding: 0 16px 10px; display: flex; gap: 10px; }
+#q { flex: 1; }
+.dialog { display: flex; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: center; }
+.dialog:active { background: rgba(128,128,128,0.1); }
+.avatar { width: 54px; height: 54px; border-radius: 50%; flex: none; background: var(--line); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.d-info { flex: 1; min-width: 0; }
+.d-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
+.d-name { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-time { font-size: 12px; color: var(--mute); flex: none; }
+.d-preview { color: var(--mute); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-badge { background: var(--acc-grad); color: #fff; font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; margin-left: 8px; }
+.d-count { font-size: 11px; color: var(--mute); background: var(--line); padding: 2px 6px; border-radius: 6px; margin-left: 8px; }
+
+/* --- ЧАТ --- */
+#msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.m { max-width: 85%; padding: 10px 14px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); border: var(--border-w) solid var(--border-color); word-wrap: break-word; position: relative; }
+.m.out { align-self: flex-end; background: var(--acc-grad); color: #fff; border: none; border-bottom-right-radius: 4px; }
+.m.in { align-self: flex-start; border-bottom-left-radius: 4px; }
+.m .who { font-size: 12px; font-weight: bold; margin-bottom: 4px; color: var(--acc); }
+.m .time { font-size: 10px; opacity: 0.7; text-align: right; margin-top: 4px; }
+.m.search-hit { outline: 2px solid #fbbf24; background: rgba(251, 191, 36, 0.2); }
+
+/* Вложения */
+.att-img { width: 100%; max-width: 250px; border-radius: 12px; margin-top: 6px; display: block; }
+.att-audio { width: 240px; margin-top: 6px; }
+.att-doc { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.1); padding: 8px; border-radius: 8px; margin-top: 6px; text-decoration: none; color: inherit; }
+.fwd { border-left: 3px solid var(--acc); padding-left: 10px; margin-top: 8px; font-size: 13px; opacity: 0.9; }
+
+/* --- НАСТРОЙКИ --- */
+#settings-panel { position: fixed; inset: 0; background: var(--bg); z-index: 100; padding: 20px; overflow-y: auto; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+#settings-panel.open { transform: translateY(0); }
+.setting-group { margin-bottom: 24px; padding: 16px; }
+.setting-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+input[type="range"] { width: 120px; }
+input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; border-radius: 8px; cursor: pointer; }
+
+/* Поиск в чате */
+#chat-search { padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); display: none; }
+#chat-search.open { display: flex; gap: 8px; }
 </style>
 </head>
 <body>
-<div class="wrap">
-<header><h1>Заметки</h1><button class="ghost" id="theme">Тема</button></header>
-<div class="editor">
-<textarea id="text" placeholder="Новая заметка…"></textarea>
-<div class="row"><button class="ghost" id="cancel" hidden>Отмена</button><button id="add">Добавить</button></div>
+
+<div id="app">
+  <!-- ЭКРАН ВХОДА -->
+  <div id="login" class="screen" style="padding: 20px; justify-content: center;">
+    <h2 style="font-size: 32px; margin-bottom: 8px;">VK Dialogs Pro</h2>
+    <p style="color: var(--mute); margin-bottom: 24px;">Вставь ссылку с токеном (права: сообщения, друзья, offline)</p>
+    <textarea id="link" placeholder="https://oauth.vk.com/blank.html#access_token=..." style="height: 100px; margin-bottom: 12px;"></textarea>
+    <div id="lerr" style="color: var(--bad); margin-bottom: 12px; font-size: 14px;"></div>
+    <button class="btn-pri" id="go">Войти</button>
+  </div>
+
+  <!-- СПИСОК ДИАЛОГОВ -->
+  <div id="main" class="screen hidden">
+    <div class="header">
+      <h1>Чаты <small id="sub">Загрузка...</small></h1>
+      <button class="btn-icon" id="btn-settings">⚙️</button>
+      <button class="btn-icon" id="refresh">⟳</button>
+    </div>
+    <div id="tools">
+      <input id="q" placeholder="Поиск по имени или тексту..." autocomplete="off">
+    </div>
+    <div id="list" style="flex: 1; overflow-y: auto;"></div>
+  </div>
+
+  <!-- ЧАТ -->
+  <div id="chat" class="screen hidden">
+    <div class="header glass" style="border-radius: 0; border: none; border-bottom: var(--border-w) solid var(--border-color);">
+      <button class="btn-icon" id="back">←</button>
+      <h1 id="ctitle" style="font-size: 18px;">Чат</h1>
+      <button class="btn-icon" id="btn-chat-search">🔍</button>
+      <button class="btn-icon" id="btn-att">📎</button>
+    </div>
+    <div id="chat-search">
+      <input id="q-chat" placeholder="Поиск по сообщениям в чате...">
+    </div>
+    <div id="msgs"></div>
+  </div>
+
+  <!-- НАСТРОЙКИ -->
+  <div id="settings-panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+      <h2 style="margin: 0;">Настройки</h2>
+      <button class="btn-icon" id="close-settings">✕</button>
+    </div>
+    
+    <div class="setting-group glass">
+      <h3>Тема и цвета</h3>
+      <div class="setting-item">
+        <span>Тёмная тема</span>
+        <input type="checkbox" id="set-dark" style="width: 24px; height: 24px;">
+      </div>
+      <div class="setting-item">
+        <span>Главный цвет</span>
+        <input type="color" id="set-acc" value="#4c8dff">
+      </div>
+      <div class="setting-item">
+        <span>Фон (светлая)</span>
+        <input type="color" id="set-bg" value="#f2f4f8">
+      </div>
+    </div>
+
+    <div class="setting-group glass">
+      <h3>Элементы (Кастомизация)</h3>
+      <div class="setting-item">
+        <span>Размер текста</span>
+        <input type="range" id="set-font" min="12" max="20" value="15">
+      </div>
+      <div class="setting-item">
+        <span>Скругление (Radius)</span>
+        <input type="range" id="set-radius" min="0" max="30" value="16">
+      </div>
+      <div class="setting-item">
+        <span>Обводка (Border)</span>
+        <input type="range" id="set-border" min="0" max="4" value="0">
+      </div>
+    </div>
+
+    <div class="setting-group glass">
+      <h3>Поведение</h3>
+      <div class="setting-item">
+        <span>Уведомления (LongPoll)</span>
+        <input type="checkbox" id="set-notif" style="width: 24px; height: 24px;">
+      </div>
+      <div class="setting-item">
+        <span>Обновление (30 сек)</span>
+        <input type="checkbox" id="set-auto" checked style="width: 24px; height: 24px;">
+      </div>
+    </div>
+    
+    <button class="btn-pri" id="logout" style="width: 100%; margin-top: 20px; background: var(--bad);">Выйти из аккаунта</button>
+  </div>
 </div>
-<div id="list"></div>
-</div>
+
 <script>
-var KEY='notes_v1',TKEY='notes_theme',notes=[],editId=null;
-try{notes=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
-try{var th=localStorage.getItem(TKEY);if(th)document.documentElement.setAttribute('data-theme',th)}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(notes))}catch(e){}}
-var $=function(i){return document.getElementById(i)};
-function render(){
-  var l=$('list');l.innerHTML='';
-  if(!notes.length){l.innerHTML='<div class="empty">Пока нет заметок</div>';return}
-  notes.forEach(function(n){
-    var d=document.createElement('div');d.className='note';
-    var t=document.createElement('div');t.className='t';t.textContent=n.text;
-    var s=document.createElement('small');s.textContent=new Date(n.time).toLocaleString('ru-RU');t.appendChild(s);
-    t.onclick=function(){editId=n.id;$('text').value=n.text;$('add').textContent='Сохранить';$('cancel').hidden=false;$('text').focus();window.scrollTo(0,0)};
-    var x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label','Удалить');
-    x.onclick=function(){notes=notes.filter(function(m){return m.id!==n.id});if(editId===n.id)reset();save();render()};
-    d.appendChild(t);d.appendChild(x);l.appendChild(d);
-  });
+(function(){
+'use strict';
+
+const $ = id => document.getElementById(id);
+const API = 'https://api.vk.com/method/';
+const V = '5.199';
+let token = '', me = 0, dialogs = [], names = {}, msgCounts = {}, curChat = null;
+let lpKey = '', lpTs = 0, lpServer = '', autoTimer = null, lpTimer = null, notifEnabled = false;
+
+// --- НАСТРОЙКИ ---
+const defaultSettings = { dark: false, acc: '#4c8dff', bg: '#f2f4f8', font: 15, radius: 16, border: 0, notif: false, auto: true };
+let settings = { ...defaultSettings };
+
+function loadSettings() {
+  try { const s = localStorage.getItem('vkd_settings'); if(s) settings = { ...settings, ...JSON.parse(s) }; } catch(e){}
+  applySettings();
+  $('set-dark').checked = settings.dark;
+  $('set-acc').value = settings.acc;
+  $('set-bg').value = settings.bg;
+  $('set-font').value = settings.font;
+  $('set-radius').value = settings.radius;
+  $('set-border').value = settings.border;
+  $('set-notif').checked = settings.notif;
+  $('set-auto').checked = settings.auto;
+  notifEnabled = settings.notif;
 }
-function reset(){editId=null;$('text').value='';$('add').textContent='Добавить';$('cancel').hidden=true}
-$('add').onclick=function(){
-  var v=$('text').value.trim();if(!v)return;
-  if(editId){notes.forEach(function(n){if(n.id===editId){n.text=v;n.time=Date.now()}})}
-  else notes.unshift({id:Date.now(),text:v,time:Date.now()});
-  reset();save();render();
+
+function applySettings() {
+  document.documentElement.setAttribute('data-theme', settings.dark ? 'dark' : 'light');
+  document.documentElement.style.setProperty('--acc', settings.acc);
+  document.documentElement.style.setProperty('--bg', settings.dark ? '#0f1115' : settings.bg);
+  document.documentElement.style.setProperty('--font-size', settings.font + 'px');
+  document.documentElement.style.setProperty('--radius', settings.radius + 'px');
+  document.documentElement.style.setProperty('--border-w', settings.border + 'px');
+  document.documentElement.style.setProperty('--border-color', settings.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)');
+  // Генерация градиента на основе акцента
+  document.documentElement.style.setProperty('--acc-grad', `linear-gradient(135deg, ${settings.acc}, ${adjustColor(settings.acc, -40)})`);
+}
+
+function saveSettings() {
+  localStorage.setItem('vkd_settings', JSON.stringify(settings));
+  applySettings();
+}
+
+function adjustColor(hex, amt) {
+  let col = hex.replace('#','');
+  if(col.length===3) col = col.split('').map(c=>c+c).join('');
+  let num = parseInt(col,16), r = (num >> 16) + amt, g = ((num >> 8) & 0x00FF) + amt, b = (num & 0x0000FF) + amt;
+  return "#" + (0x1000000 + (r<255?r<1?0:r:255)*0x10000 + (g<255?g<1?0:g:255)*0x100 + (b<255?b<1?0:b:255)).toString(16).slice(1);
+}
+
+// --- УТИЛИТЫ ---
+function esc(s) { return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtDate(ts) {
+  if(!ts) return '';
+  const d = new Date(ts*1000), n = new Date(), p = x => (x<10?'0':'')+x;
+  if(d.toDateString()===n.toDateString()) return p(d.getHours())+':'+p(d.getMinutes());
+  return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2);
+}
+
+// --- API ---
+async function api(method, params={}) {
+  const q = Object.keys(params).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(params[k])}`).join('&');
+  const url = `${API}${method}?${q}&access_token=${token}&v=${V}`;
+  const r = await fetch(url);
+  const d = await r.json();
+  if(d.error) throw d.error;
+  return d.response;
+}
+
+// --- ВЛОЖЕНИЯ ---
+function parseAttachments(m) {
+  let html = '';
+  if(m.attachments) {
+    m.attachments.forEach(a => {
+      if(a.type === 'photo') {
+        const sizes = a.photo.sizes;
+        const url = sizes[sizes.length-1].url;
+        html += `<img src="${url}" class="att-img" onclick="window.open('${url}')">`;
+      } else if(a.type === 'video') {
+        html += `<div class="att-doc" onclick="window.open('https://vk.com/video${a.video.owner_id}_${a.video.id}')">🎬 Видео: ${esc(a.video.title)}</div>`;
+      } else if(a.type === 'audio_message') {
+        html += `<audio class="att-audio" controls src="${a.audio_message.link_mp3}"></audio>`;
+      } else if(a.type === 'video_message') {
+        html += `<video class="att-img" controls src="${a.video_message.link_mp4}"></video>`;
+      } else if(a.type === 'doc') {
+        html += `<div class="att-doc" onclick="downloadFile('${a.doc.url}', '${esc(a.doc.title)}')">📄 ${esc(a.doc.title)}</div>`;
+      } else if(a.type === 'wall') {
+        html += `<div class="att-doc" onclick="window.open('https://vk.com/wall${a.wall.from_id}_${a.wall.id}')">📝 Запись на стене</div>`;
+      } else if(a.type === 'link') {
+        html += `<div class="att-doc" onclick="window.open('${a.link.url}')">🔗 ${esc(a.link.title)}</div>`;
+      } else {
+        html += `<div class="att-doc">[${a.type}]</div>`;
+      }
+    });
+  }
+  if(m.fwd_messages && m.fwd_messages.length) {
+    html += `<div class="fwd">Пересланные:<br>${m.fwd_messages.map(f => esc(f.text)).join('<br>')}</div>`;
+  }
+  return html;
+}
+
+async function downloadFile(url, name) {
+  try {
+    if(window.Capacitor && Capacitor.Plugins.Filesystem) {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        const base64 = reader.result.split(',')[1];
+        await Capacitor.Plugins.Filesystem.writeFile({ path: name, data: base64, directory: 'DOCUMENTS' });
+        alert('Скачано в Documents: ' + name);
+      };
+      reader.readAsDataURL(blob);
+    } else {
+      window.open(url, '_blank');
+    }
+  } catch(e) { alert('Ошибка скачивания'); }
+}
+window.downloadFile = downloadFile;
+
+// --- ДИАЛОГИ ---
+async function loadDialogs() {
+  $('sub').textContent = 'Обновление...';
+  try {
+    let allItems = [], profiles = [], groups = [], offset = 0, total = 0;
+    do {
+      const r = await api('messages.getConversations', { count: 200, offset, extended: 1, fields: 'photo_100' });
+      allItems = allItems.concat(r.items);
+      profiles = profiles.concat(r.profiles||[]);
+      groups = groups.concat(r.groups||[]);
+      total = r.count;
+      offset += 200;
+    } while (allItems.length < total && allItems.length < 400); // Лимит 400 для скорости
+
+    const P = {}, G = {};
+    profiles.forEach(p => { P[p.id] = p; names[p.id] = (p.first_name+' '+p.last_name).trim(); });
+    groups.forEach(g => { G[-g.id] = g; names[-g.id] = g.name; });
+
+    dialogs = allItems.map(it => {
+      const c = it.conversation, m = it.last_message || {}, peer = c.peer;
+      let name = '', photo = '';
+      if(peer.type === 'user') { const p = P[peer.id]; name = p ? names[peer.id] : 'User'; photo = p?.photo_100 || ''; }
+      else if(peer.type === 'group') { const g = G[-peer.id]; name = g ? g.name : 'Group'; photo = g?.photo_100 || ''; }
+      else if(peer.type === 'chat') { name = c.chat_settings?.title || 'Беседа'; photo = c.chat_settings?.photo?.photo_100 || ''; }
+      
+      return { peer: peer.id, type: peer.type, name, photo, unread: c.unread_count || 0, date: m.date || 0, text: m.text || '[Вложение]', out: m.out === 1 };
+    });
+
+    // СОРТИРОВКА: Сначала по количеству сообщений (если есть), потом по дате
+    dialogs.sort((a, b) => {
+      const ca = msgCounts[a.peer] || 0, cb = msgCounts[b.peer] || 0;
+      if(ca !== cb) return cb - ca;
+      return b.date - a.date;
+    });
+
+    renderDialogs();
+    $('sub').textContent = `${dialogs.length} диалогов`;
+  } catch(e) {
+    $('sub').textContent = 'Ошибка загрузки';
+    if(e.error_code === 5) logout();
+  }
+}
+
+function renderDialogs() {
+  const q = $('q').value.toLowerCase().trim();
+  const list = dialogs.filter(d => d.name.toLowerCase().includes(q) || d.text.toLowerCase().includes(q));
+  const box = $('list');
+  if(!list.length) { box.innerHTML = '<div style="text-align:center; padding: 40px; color: var(--mute)">Ничего не найдено</div>'; return; }
+  
+  box.innerHTML = list.map(d => {
+    const av = d.photo ? `<img src="${d.photo}">` : d.name[0].toUpperCase();
+    const count = msgCounts[d.peer] ? `<span class="d-count">${msgCounts[d.peer]} сообщ.</span>` : '';
+    return `
+      <div class="dialog" onclick="openChat(${d.peer}, '${esc(d.name)}')">
+        <div class="avatar">${av}</div>
+        <div class="d-info">
+          <div class="d-top"><div class="d-name">${esc(d.name)}</div><div class="d-time">${fmtDate(d.date)}</div></div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="d-preview">${d.out?'Вы: ':''}${esc(d.text)}</div>
+            ${d.unread ? `<div class="d-badge">${d.unread}</div>` : count}
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// --- ЧАТ ---
+async function openChat(peer, name) {
+  curChat = peer;
+  $('ctitle').textContent = name;
+  $('main').classList.add('hidden');
+  $('chat').classList.remove('hidden');
+  $('msgs').innerHTML = '<div style="text-align:center; padding:20px;">Загрузка...</div>';
+  
+  try {
+    // Получаем общее количество сообщений для статистики (если еще нет)
+    if(!msgCounts[peer]) {
+      const r = await api('messages.getHistory', { peer_id: peer, count: 1 });
+      msgCounts[peer] = r.count;
+      localStorage.setItem('vkd_counts', JSON.stringify(msgCounts));
+      renderDialogs(); // Обновляем список в фоне
+    }
+
+    const r = await api('messages.getHistory', { peer_id: peer, count: 50, extended: 1 });
+    (r.profiles||[]).forEach(p => names[p.id] = (p.first_name+' '+p.last_name).trim());
+    (r.groups||[]).forEach(g => names[-g.id] = g.name);
+    renderMessages(r.items);
+  } catch(e) {
+    $('msgs').innerHTML = '<div style="color:var(--bad); padding:20px;">Ошибка истории</div>';
+  }
+}
+window.openChat = openChat;
+
+function renderMessages(items, highlightId = null) {
+  const isChat = dialogs.find(d => d.peer === curChat)?.type === 'chat';
+  const arr = items.slice().reverse();
+  const box = $('msgs');
+  
+  box.innerHTML = arr.map(m => {
+    const out = m.from_id === me || m.out === 1;
+    const who = (isChat && !out) ? `<div class="who">${esc(names[m.from_id] || 'ID'+m.from_id)}</div>` : '';
+    const att = parseAttachments(m);
+    const hitClass = (highlightId === m.id) ? ' search-hit' : '';
+    return `
+      <div class="m ${out?'out':'in'}${hitClass}" id="msg-${m.id}">
+        ${who}
+        <div>${esc(m.text)}</div>
+        ${att}
+        <div class="time">${fmtDate(m.date)}</div>
+      </div>`;
+  }).join('');
+  
+  if(highlightId) {
+    const el = $('msg-'+highlightId);
+    if(el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } else {
+    box.scrollTop = box.scrollHeight; // Скролл в самый низ
+  }
+}
+
+// Поиск в чате
+async function searchInChat(q) {
+  if(!q || !curChat) return;
+  try {
+    const r = await api('messages.search', { q, peer_id: curChat, count: 20 });
+    if(r.items && r.items.length) {
+      renderMessages(r.items, r.items[0].id); // Скроллим к первому найденному
+    } else {
+      alert('Ничего не найдено');
+    }
+  } catch(e) { alert('Ошибка поиска'); }
+}
+
+// --- LONGPOLL И УВЕДОМЛЕНИЯ ---
+async function startLongPoll() {
+  if(!notifEnabled) return;
+  try {
+    const r = await api('messages.getLongPollServer', { lp_version: 3 });
+    lpKey = r.key; lpServer = r.server; lpTs = r.ts;
+    poll();
+  } catch(e) { console.error('LongPoll init error', e); }
+}
+
+async function poll() {
+  if(!notifEnabled) return;
+  try {
+    const url = `https://${lpServer}?act=a_check&key=${lpKey}&ts=${lpTs}&wait=25&mode=2&version=3`;
+    const r = await fetch(url);
+    const d = await r.json();
+    if(d.failed) { startLongPoll(); return; }
+    lpTs = d.ts;
+    if(d.updates) {
+      d.updates.forEach(u => {
+        if(u[0] === 4) { // Новое сообщение
+          const flags = u[2];
+          const isOut = (flags & 2) !== 0;
+          if(!isOut) {
+            showNotif('Новое сообщение', u[6] ? 'Прикреплено вложение' : u[5]);
+            loadDialogs(); // Обновляем список
+          }
+        }
+      });
+    }
+    lpTimer = setTimeout(poll, 1000);
+  } catch(e) { lpTimer = setTimeout(poll, 5000); }
+}
+
+function showNotif(title, body) {
+  if(window.Capacitor && Capacitor.Plugins.LocalNotifications) {
+    Capacitor.Plugins.LocalNotifications.schedule({ notifications: [{ title, body, id: Math.floor(Math.random()*10000), schedule: { at: new Date(Date.now() + 100) } }] });
+  } else if(Notification.permission === 'granted') {
+    new Notification(title, { body });
+  } else if(Notification.permission !== 'denied') {
+    Notification.requestPermission();
+  }
+}
+
+// --- ИНИЦИАЛИЗАЦИЯ ---
+$('go').onclick = async () => {
+  const raw = $('link').value.trim();
+  const m = raw.match(/access_token=([^&\s#]+)/) || raw.match(/^([A-Za-z0-9._\-]{20,})$/);
+  if(!m) { $('lerr').textContent = 'Неверный токен'; return; }
+  token = m[1];
+  try {
+    const u = await api('users.get');
+    me = u[0].id;
+    localStorage.setItem('vkd_token', token);
+    localStorage.setItem('vkd_me', me);
+    startApp();
+  } catch(e) {
+    $('lerr').textContent = 'Ошибка токена (код ' + e.error_code + ')';
+  }
 };
-$('cancel').onclick=reset;
-$('theme').onclick=function(){
-  var r=document.documentElement,dark=r.getAttribute('data-theme')?r.getAttribute('data-theme')==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
-  var n=dark?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem(TKEY,n)}catch(e){}
+
+function startApp() {
+  $('login').classList.add('hidden');
+  $('main').classList.remove('hidden');
+  loadSettings();
+  try { msgCounts = JSON.parse(localStorage.getItem('vkd_counts') || '{}'); } catch(e){}
+  loadDialogs();
+  startLongPoll();
+  
+  if(settings.auto) {
+    clearInterval(autoTimer);
+    autoTimer = setInterval(loadDialogs, 30000);
+  }
+}
+
+function logout() {
+  localStorage.removeItem('vkd_token');
+  location.reload();
+}
+
+// --- ОБРАБОТЧИКИ UI ---
+$('refresh').onclick = loadDialogs;
+$('q').oninput = renderDialogs;
+$('back').onclick = () => { $('chat').classList.add('hidden'); $('main').classList.remove('hidden'); curChat = null; };
+$('btn-settings').onclick = () => $('settings-panel').classList.add('open');
+$('close-settings').onclick = () => $('settings-panel').classList.remove('open');
+$('logout').onclick = logout;
+$('btn-chat-search').onclick = () => $('chat-search').classList.toggle('open');
+$('q-chat').onkeydown = (e) => { if(e.key === 'Enter') searchInChat($('q-chat').value); };
+$('btn-att').onclick = () => {
+  if(!curChat) return;
+  const atts = [];
+  document.querySelectorAll('#msgs .att-img, #msgs .att-doc').forEach(el => atts.push(el.outerHTML));
+  alert('Найдено вложений в загруженных сообщениях: ' + atts.length + '\n(Полноценная галерея потребует отдельного API запроса messages.getHistory с медиа-фильтром)');
 };
-render();
+
+// Настройки live
+$('set-dark').onchange = e => { settings.dark = e.target.checked; saveSettings(); };
+$('set-acc').oninput = e => { settings.acc = e.target.value; saveSettings(); };
+$('set-bg').oninput = e => { settings.bg = e.target.value; saveSettings(); };
+$('set-font').oninput = e => { settings.font = +e.target.value; saveSettings(); };
+$('set-radius').oninput = e => { settings.radius = +e.target.value; saveSettings(); };
+$('set-border').oninput = e => { settings.border = +e.target.value; saveSettings(); };
+$('set-notif').onchange = e => { settings.notif = e.target.checked; notifEnabled = e.target.checked; saveSettings(); if(notifEnabled) startLongPoll(); else clearTimeout(lpTimer); };
+$('set-auto').onchange = e => { settings.auto = e.target.checked; saveSettings(); if(settings.auto) autoTimer = setInterval(loadDialogs, 30000); else clearInterval(autoTimer); };
+
+// Запуск
+try {
+  token = localStorage.getItem('vkd_token');
+  me = +localStorage.getItem('vkd_me') || 0;
+  if(token) startApp();
+} catch(e) {}
+
+})();
 </script>
 </body>
 </html>
