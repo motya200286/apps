@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>VK Dialogs Pro</title>
+<title>ВК Диалоги</title>
 <style>
 /* --- БАЗОВЫЕ ПЕРЕМЕННЫЕ И ТЕМЫ --- */
 :root {
@@ -83,7 +83,7 @@ input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; borde
 <div id="app">
   <!-- ЭКРАН ВХОДА -->
   <div id="login" class="screen" style="padding: 20px; justify-content: center;">
-    <h2 style="font-size: 32px; margin-bottom: 8px;">VK Dialogs Pro</h2>
+    <h2 style="font-size: 32px; margin-bottom: 8px;">ВК Диалоги</h2>
     <p style="color: var(--mute); margin-bottom: 24px;">Вставь ссылку с токеном (права: сообщения, друзья, offline)</p>
     <textarea id="link" placeholder="https://oauth.vk.com/blank.html#access_token=..." style="height: 100px; margin-bottom: 12px;"></textarea>
     <div id="lerr" style="color: var(--bad); margin-bottom: 12px; font-size: 14px;"></div>
@@ -208,7 +208,6 @@ function applySettings() {
   document.documentElement.style.setProperty('--radius', settings.radius + 'px');
   document.documentElement.style.setProperty('--border-w', settings.border + 'px');
   document.documentElement.style.setProperty('--border-color', settings.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)');
-  // Генерация градиента на основе акцента
   document.documentElement.style.setProperty('--acc-grad', `linear-gradient(135deg, ${settings.acc}, ${adjustColor(settings.acc, -40)})`);
 }
 
@@ -233,14 +232,38 @@ function fmtDate(ts) {
   return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2);
 }
 
-// --- API ---
+// --- API С ЗАЩИТОЙ ОТ CORS ---
+function jsonp(url) {
+  return new Promise(function(res, rej) {
+    var cb = 'vkcb' + Date.now() + Math.floor(Math.random() * 1e6), s = document.createElement('script');
+    var t = setTimeout(function() { cleanup(); rej(new Error('Превышено время ожидания')); }, 20000);
+    function cleanup() { clearTimeout(t); delete window[cb]; if(s.parentNode) s.parentNode.removeChild(s); }
+    window[cb] = function(d) { cleanup(); res(d); };
+    s.onerror = function() { cleanup(); rej(new Error('Нет связи с серверами VK')); };
+    s.src = url + '&callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+
 async function api(method, params={}) {
   const q = Object.keys(params).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(params[k])}`).join('&');
   const url = `${API}${method}?${q}&access_token=${token}&v=${V}`;
-  const r = await fetch(url);
-  const d = await r.json();
-  if(d.error) throw d.error;
-  return d.response;
+  
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    if(d.error) throw d.error;
+    return d.response;
+  } catch (e) {
+    if (e.error_msg || e.error_code) throw e; // Если ВК вернул ошибку (токен и т.д.)
+    try {
+      const d = await jsonp(url);
+      if(d.error) throw d.error;
+      return d.response;
+    } catch (err) {
+      throw err; 
+    }
+  }
 }
 
 // --- ВЛОЖЕНИЯ ---
@@ -306,7 +329,7 @@ async function loadDialogs() {
       groups = groups.concat(r.groups||[]);
       total = r.count;
       offset += 200;
-    } while (allItems.length < total && allItems.length < 400); // Лимит 400 для скорости
+    } while (allItems.length < total && allItems.length < 400);
 
     const P = {}, G = {};
     profiles.forEach(p => { P[p.id] = p; names[p.id] = (p.first_name+' '+p.last_name).trim(); });
@@ -322,7 +345,6 @@ async function loadDialogs() {
       return { peer: peer.id, type: peer.type, name, photo, unread: c.unread_count || 0, date: m.date || 0, text: m.text || '[Вложение]', out: m.out === 1 };
     });
 
-    // СОРТИРОВКА: Сначала по количеству сообщений (если есть), потом по дате
     dialogs.sort((a, b) => {
       const ca = msgCounts[a.peer] || 0, cb = msgCounts[b.peer] || 0;
       if(ca !== cb) return cb - ca;
@@ -369,12 +391,11 @@ async function openChat(peer, name) {
   $('msgs').innerHTML = '<div style="text-align:center; padding:20px;">Загрузка...</div>';
   
   try {
-    // Получаем общее количество сообщений для статистики (если еще нет)
     if(!msgCounts[peer]) {
       const r = await api('messages.getHistory', { peer_id: peer, count: 1 });
       msgCounts[peer] = r.count;
       localStorage.setItem('vkd_counts', JSON.stringify(msgCounts));
-      renderDialogs(); // Обновляем список в фоне
+      renderDialogs();
     }
 
     const r = await api('messages.getHistory', { peer_id: peer, count: 50, extended: 1 });
@@ -410,17 +431,16 @@ function renderMessages(items, highlightId = null) {
     const el = $('msg-'+highlightId);
     if(el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } else {
-    box.scrollTop = box.scrollHeight; // Скролл в самый низ
+    box.scrollTop = box.scrollHeight;
   }
 }
 
-// Поиск в чате
 async function searchInChat(q) {
   if(!q || !curChat) return;
   try {
     const r = await api('messages.search', { q, peer_id: curChat, count: 20 });
     if(r.items && r.items.length) {
-      renderMessages(r.items, r.items[0].id); // Скроллим к первому найденному
+      renderMessages(r.items, r.items[0].id);
     } else {
       alert('Ничего не найдено');
     }
@@ -447,12 +467,12 @@ async function poll() {
     lpTs = d.ts;
     if(d.updates) {
       d.updates.forEach(u => {
-        if(u[0] === 4) { // Новое сообщение
+        if(u[0] === 4) {
           const flags = u[2];
           const isOut = (flags & 2) !== 0;
           if(!isOut) {
             showNotif('Новое сообщение', u[6] ? 'Прикреплено вложение' : u[5]);
-            loadDialogs(); // Обновляем список
+            loadDialogs();
           }
         }
       });
@@ -484,7 +504,9 @@ $('go').onclick = async () => {
     localStorage.setItem('vkd_me', me);
     startApp();
   } catch(e) {
-    $('lerr').textContent = 'Ошибка токена (код ' + e.error_code + ')';
+    console.error(e);
+    // ТЕПЕРЬ МЫ ВЫВОДИМ ПОНЯТНУЮ ОШИБКУ
+    $('lerr').textContent = 'Ошибка: ' + (e.error_msg || e.message || 'Проверьте интернет');
   }
 };
 
@@ -520,10 +542,9 @@ $('btn-att').onclick = () => {
   if(!curChat) return;
   const atts = [];
   document.querySelectorAll('#msgs .att-img, #msgs .att-doc').forEach(el => atts.push(el.outerHTML));
-  alert('Найдено вложений в загруженных сообщениях: ' + atts.length + '\n(Полноценная галерея потребует отдельного API запроса messages.getHistory с медиа-фильтром)');
+  alert('Найдено вложений в загруженных сообщениях: ' + atts.length);
 };
 
-// Настройки live
 $('set-dark').onchange = e => { settings.dark = e.target.checked; saveSettings(); };
 $('set-acc').oninput = e => { settings.acc = e.target.value; saveSettings(); };
 $('set-bg').oninput = e => { settings.bg = e.target.value; saveSettings(); };
@@ -533,7 +554,6 @@ $('set-border').oninput = e => { settings.border = +e.target.value; saveSettings
 $('set-notif').onchange = e => { settings.notif = e.target.checked; notifEnabled = e.target.checked; saveSettings(); if(notifEnabled) startLongPoll(); else clearTimeout(lpTimer); };
 $('set-auto').onchange = e => { settings.auto = e.target.checked; saveSettings(); if(settings.auto) autoTimer = setInterval(loadDialogs, 30000); else clearInterval(autoTimer); };
 
-// Запуск
 try {
   token = localStorage.getItem('vkd_token');
   me = +localStorage.getItem('vkd_me') || 0;
