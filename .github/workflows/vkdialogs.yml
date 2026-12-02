@@ -1,0 +1,36 @@
+name: Build VK Dialogs APK
+on:
+  push:
+    branches: [main]
+    paths: ['vkdialogs/**', '.github/workflows/vkdialogs.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+defaults:
+  run:
+    working-directory: vkdialogs
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: npx cap add android
+      - run: npx cap sync android
+      - run: chmod +x gradlew && ./gradlew assembleDebug
+        working-directory: vkdialogs/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vkd-debug
+          path: vkdialogs/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "vkd-v${{ github.run_number }}" android/app/build/outputs/apk/debug/app-debug.apk --title "ВК Диалоги, сборка ${{ github.run_number }}" --notes "Debug APK"

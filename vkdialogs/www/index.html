@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ВК Диалоги</title>
+<style>
+:root{--bg:#0f1115;--card:#171a21;--line:#252a34;--text:#e8eaf0;--mute:#8b93a5;--acc:#4c8dff;--bad:#ff5d5d;--ok:#3ecf8e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.hidden{display:none!important}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card)}
+.bar h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+button{font:inherit;color:var(--text);background:#232834;border:0;border-radius:10px;padding:9px 13px}
+button:active{opacity:.7}
+button.pri{background:var(--acc);color:#fff;font-weight:600}
+button.ico{padding:8px 11px}
+button.on{background:var(--acc);color:#fff}
+#login{padding:20px;overflow:auto}
+#login h2{margin:8px 0 4px;font-size:22px}
+#login p{color:var(--mute);margin:6px 0 14px}
+textarea{width:100%;min-height:110px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:13px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
+.err{color:var(--bad);margin:10px 0;white-space:pre-wrap}
+.row{display:flex;gap:8px;margin-top:12px}
+.row button{flex:1}
+#tools{display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+#q{flex:1;min-width:0;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit}
+#list,#msgs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.d{display:flex;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:center}
+.d:active{background:var(--card)}
+.av{width:48px;height:48px;border-radius:50%;flex:none;background:#2a3040;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--mute);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.mid{flex:1;min-width:0}
+.top{display:flex;gap:8px;align-items:baseline}
+.nm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm{color:var(--mute);font-size:12px;flex:none}
+.bt{display:flex;gap:8px;align-items:center;margin-top:2px}
+.pv{flex:1;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv b{color:var(--text);font-weight:500}
+.ub{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ub.mute{background:#3a4152}
+.empty{padding:40px 20px;text-align:center;color:var(--mute)}
+#status{padding:6px 12px;color:var(--mute);font-size:12px}
+.m{max-width:82%;margin:6px 12px;padding:8px 11px;border-radius:14px;background:var(--card);white-space:pre-wrap;word-wrap:break-word}
+.m.out{margin-left:auto;background:#1f3a6b}
+.m .who{font-size:12px;color:var(--acc);font-weight:600;margin-bottom:2px}
+.m .t{font-size:11px;color:var(--mute);margin-top:3px;text-align:right}
+.m .at{color:var(--mute);font-style:italic}
+.more{display:block;margin:10px auto}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="login">
+  <h2>ВК Диалоги</h2>
+  <p>Вставь полную ссылку с токеном (после авторизации адрес вида <code>https://oauth.vk.com/blank.html#access_token=...</code>) или сам токен. Токену нужно право «сообщения».</p>
+  <textarea id="link" placeholder="https://oauth.vk.com/blank.html#access_token=...&amp;user_id=..." autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  <div class="err" id="lerr"></div>
+  <div class="row"><button id="paste">Вставить из буфера</button><button class="pri" id="go">Войти</button></div>
+</div>
+
+<div id="main" class="hidden">
+  <div class="bar">
+    <h1 id="title">Диалоги<small id="sub"></small></h1>
+    <button class="ico" id="refresh">⟳</button>
+    <button class="ico" id="logout">Выйти</button>
+  </div>
+  <div id="tools">
+    <input id="q" type="search" placeholder="Поиск по названию" autocomplete="off">
+    <button id="unr">Непрочит.</button>
+  </div>
+  <div id="status"></div>
+  <div id="list"></div>
+</div>
+
+<div id="chat" class="hidden">
+  <div class="bar">
+    <button class="ico" id="back">←</button>
+    <h1 id="ctitle"></h1>
+  </div>
+  <div id="msgs"></div>
+</div>
+
+</div>
+<script>
+(function(){
+'use strict';
+var API='https://api.vk.com/method/', V='5.199', KEY='vkd_token';
+var $=function(id){return document.getElementById(id)};
+var token='', me=0, dialogs=[], names={}, onlyUnread=false, loading=false;
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+function parseToken(raw){
+  raw=(raw||'').trim();
+  var m=raw.match(/access_token=([^&\s#]+)/);
+  var uid=(raw.match(/user_id=(\d+)/)||[])[1]||0;
+  if(m) return {token:decodeURIComponent(m[1]),uid:+uid};
+  if(/^[A-Za-z0-9._\-]{20,}$/.test(raw)) return {token:raw,uid:0};
+  return null;
+}
+
+function jsonp(url){
+  return new Promise(function(res,rej){
+    var cb='vkcb'+Date.now()+Math.floor(Math.random()*1e6), s=document.createElement('script');
+    var t=setTimeout(function(){cleanup();rej(new Error('Таймаут запроса'))},20000);
+    function cleanup(){clearTimeout(t);delete window[cb];if(s.parentNode)s.parentNode.removeChild(s)}
+    window[cb]=function(d){cleanup();res(d)};
+    s.onerror=function(){cleanup();rej(new Error('Нет связи с api.vk.com'))};
+    s.src=url+'&callback='+cb;
+    document.head.appendChild(s);
+  });
+}
+
+function api(method,params){
+  var q=Object.keys(params||{}).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k])}).join('&');
+  var url=API+method+'?'+q+'&access_token='+encodeURIComponent(token)+'&v='+V;
+  return fetch(url).then(function(r){return r.json()}).catch(function(){return jsonp(url)}).then(function(d){
+    if(d&&d.error){
+      var e=new Error(d.error.error_msg||'Ошибка VK');e.code=d.error.error_code;throw e;
+    }
+    if(!d||!('response' in d)) throw new Error('Пустой ответ от VK');
+    return d.response;
+  });
+}
+
+function humanErr(e){
+  var c=e&&e.code;
+  if(c===5) return 'Токен недействителен или отозван (код 5). Получи новую ссылку.';
+  if(c===7||c===15) return 'У токена нет права «сообщения» (код '+c+').';
+  if(c===6||c===9) return 'VK ограничил частоту запросов (код '+c+'). Подожди минуту.';
+  return (e&&e.message)||'Неизвестная ошибка';
+}
+
+function fmtDate(ts){
+  var d=new Date(ts*1000), n=new Date();
+  var p=function(x){return (x<10?'0':'')+x};
+  if(d.toDateString()===n.toDateString()) return p(d.getHours())+':'+p(d.getMinutes());
+  var y=new Date(n.getTime()-864e5);
+  if(d.toDateString()===y.toDateString()) return 'вчера';
+  if(d.getFullYear()===n.getFullYear()) return p(d.getDate())+'.'+p(d.getMonth()+1);
+  return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2);
+}
+
+function attachText(m){
+  if(!m) return '';
+  var a=m.attachments||[];
+  if(a.length){
+    var map={photo:'Фото',video:'Видео',audio:'Аудио',doc:'Документ',sticker:'Стикер',audio_message:'Голосовое',wall:'Запись',link:'Ссылка',gift:'Подарок',graffiti:'Граффити',poll:'Опрос',market:'Товар'};
+    return '['+(map[a[0].type]||'Вложение')+']';
+  }
+  if(m.fwd_messages&&m.fwd_messages.length) return '[Пересланные сообщения]';
+  if(m.reply_message) return '';
+  if(m.action) return '[Служебное сообщение]';
+  return '';
+}
+
+function msgText(m){
+  var t=(m.text||'').trim(), a=attachText(m);
+  if(t&&a) return t+' '+a;
+  return t||a||'—';
+}
+
+function initial(s){return (String(s||'?').trim().charAt(0)||'?').toUpperCase()}
+
+/* ---------- диалоги ---------- */
+function buildDialogs(items,profiles,groups){
+  var P={},G={};
+  (profiles||[]).forEach(function(p){P[p.id]=p;names[p.id]=(p.first_name+' '+p.last_name).trim()});
+  (groups||[]).forEach(function(g){G[g.id]=g;names[-g.id]=g.name});
+  return items.map(function(it){
+    var c=it.conversation, m=it.last_message||{}, peer=c.peer, name='', photo='';
+    if(peer.type==='user'){var p=P[peer.id];if(p){name=names[peer.id];photo=p.photo_100||''}else name='id'+peer.id}
+    else if(peer.type==='group'){var g=G[-peer.id];name=g?g.name:'Сообщество '+(-peer.id);photo=g?(g.photo_100||''):''}
+    else if(peer.type==='chat'){var cs=c.chat_settings||{};name=cs.title||'Беседа';photo=(cs.photo&&cs.photo.photo_100)||''}
+    else name='Диалог '+peer.id;
+    return {
+      peer:peer.id,type:peer.type,name:name,photo:photo,
+      unread:c.unread_count||0,date:m.date||0,
+      out:m.from_id===me||m.out===1,
+      text:msgText(m),
+      muted:!!(c.push_settings&&c.push_settings.disabled_forever)
+    };
+  });
+}
+
+function loadDialogs(){
+  if(loading) return;
+  loading=true;
+  $('status').textContent='Загрузка…';
+  dialogs=[];render();
+  var all=[],profiles=[],groups=[];
+  function page(offset){
+    return api('messages.getConversations',{count:200,offset:offset,extended:1,fields:'photo_100'}).then(function(r){
+      var items=r.items||[];
+      all=all.concat(items);
+      profiles=profiles.concat(r.profiles||[]);
+      groups=groups.concat(r.groups||[]);
+      dialogs=buildDialogs(all,profiles,groups);
+      render();
+      $('status').textContent='Загружено '+all.length+' из '+(r.count||all.length);
+      if(items.length===200&&all.length<(r.count||0)) return page(offset+200);
+    });
+  }
+  page(0).then(function(){
+    $('status').textContent='';
+    $('sub').textContent=dialogs.length+' диалогов, непрочитанных: '+dialogs.filter(function(d){return d.unread>0}).length;
+  }).catch(function(e){
+    $('status').innerHTML='<span style="color:var(--bad)">'+esc(humanErr(e))+'</span>';
+    if(e&&e.code===5){logout(true)}
+  }).then(function(){loading=false});
+}
+
+function render(){
+  var q=$('q').value.trim().toLowerCase();
+  var list=dialogs.filter(function(d){
+    if(onlyUnread&&!d.unread) return false;
+    return !q||d.name.toLowerCase().indexOf(q)!==-1;
+  });
+  var box=$('list');
+  if(!list.length){box.innerHTML='<div class="empty">'+(dialogs.length?'Ничего не найдено':'Пусто')+'</div>';return}
+  box.innerHTML=list.map(function(d){
+    var av=d.photo?'<img src="'+esc(d.photo)+'" alt="">':esc(initial(d.name));
+    var pv=(d.out?'<b>Вы:</b> ':'')+esc(d.text);
+    return '<div class="d" data-p="'+d.peer+'"><div class="av">'+av+'</div><div class="mid">'+
+      '<div class="top"><div class="nm">'+esc(d.name)+'</div><div class="tm">'+(d.date?fmtDate(d.date):'')+'</div></div>'+
+      '<div class="bt"><div class="pv">'+pv+'</div>'+(d.unread?'<div class="ub'+(d.muted?' mute':'')+'">'+d.unread+'</div>':'')+'</div>'+
+      '</div></div>';
+  }).join('');
+}
+
+/* ---------- история ---------- */
+var cur=null;
+function openChat(peer){
+  var d=dialogs.filter(function(x){return x.peer===peer})[0];
+  if(!d) return;
+  cur={peer:peer,offset:0,total:0,items:[]};
+  $('ctitle').textContent=d.name;
+  $('msgs').innerHTML='<div class="empty">Загрузка…</div>';
+  $('main').classList.add('hidden');$('chat').classList.remove('hidden');
+  history.pushState({chat:1},'');
+  loadHistory(true);
+}
+
+function loadHistory(first){
+  var c=cur;if(!c) return;
+  api('messages.getHistory',{peer_id:c.peer,count:50,offset:c.offset,extended:1}).then(function(r){
+    if(cur!==c) return;
+    (r.profiles||[]).forEach(function(p){names[p.id]=(p.first_name+' '+p.last_name).trim()});
+    (r.groups||[]).forEach(function(g){names[-g.id]=g.name});
+    c.total=r.count||0;
+    c.items=c.items.concat(r.items||[]);
+    c.offset=c.items.length;
+    drawHistory(first);
+  }).catch(function(e){
+    $('msgs').innerHTML='<div class="empty" style="color:var(--bad)">'+esc(humanErr(e))+'</div>';
+  });
+}
+
+function drawHistory(first){
+  var c=cur, box=$('msgs'), prevH=box.scrollHeight;
+  var arr=c.items.slice().reverse();
+  var isChat=dialogs.some(function(d){return d.peer===c.peer&&d.type==='chat'});
+  var html='';
+  if(c.items.length<c.total) html+='<button class="more" id="older">Загрузить старее</button>';
+  arr.forEach(function(m){
+    var out=m.from_id===me||m.out===1;
+    html+='<div class="m'+(out?' out':'')+'">'+
+      (isChat&&!out?'<div class="who">'+esc(names[m.from_id]||('id'+m.from_id))+'</div>':'')+
+      esc(msgText(m))+'<div class="t">'+fmtDate(m.date)+'</div></div>';
+  });
+  box.innerHTML=html||'<div class="empty">Сообщений нет</div>';
+  if(first) box.scrollTop=box.scrollHeight; else box.scrollTop=box.scrollHeight-prevH;
+}
+
+function closeChat(){
+  cur=null;
+  $('chat').classList.add('hidden');$('main').classList.remove('hidden');
+}
+
+/* ---------- вход / выход ---------- */
+function showMain(){
+  $('login').classList.add('hidden');$('main').classList.remove('hidden');
+  loadDialogs();
+}
+
+function login(){
+  var p=parseToken($('link').value);
+  if(!p){$('lerr').textContent='Не нашёл access_token в тексте. Вставь ссылку целиком.';return}
+  $('lerr').textContent='Проверка токена…';
+  token=p.token;me=p.uid;
+  api('users.get',{}).then(function(r){
+    if(r&&r[0]) me=r[0].id;
+    try{localStorage.setItem(KEY,token+'|'+me)}catch(e){}
+    $('lerr').textContent='';
+    showMain();
+  }).catch(function(e){
+    token='';$('lerr').textContent=humanErr(e);
+  });
+}
+
+function logout(silent){
+  try{localStorage.removeItem(KEY)}catch(e){}
+  token='';me=0;dialogs=[];names={};cur=null;
+  $('chat').classList.add('hidden');$('main').classList.add('hidden');$('login').classList.remove('hidden');
+  if(silent!==true) $('link').value='';
+}
+
+$('go').onclick=login;
+$('paste').onclick=function(){
+  if(navigator.clipboard&&navigator.clipboard.readText){
+    navigator.clipboard.readText().then(function(t){$('link').value=t}).catch(function(){$('lerr').textContent='Нет доступа к буферу, вставь вручную (долгое нажатие в поле).'});
+  }else $('lerr').textContent='Вставь вручную (долгое нажатие в поле).';
+};
+$('refresh').onclick=loadDialogs;
+$('logout').onclick=function(){logout()};
+$('q').oninput=render;
+$('unr').onclick=function(){onlyUnread=!onlyUnread;this.classList.toggle('on',onlyUnread);render()};
+$('list').onclick=function(e){
+  var el=e.target;while(el&&el!==this&&!el.getAttribute('data-p'))el=el.parentNode;
+  if(el&&el.getAttribute&&el.getAttribute('data-p')) openChat(+el.getAttribute('data-p'));
+};
+$('msgs').onclick=function(e){if(e.target.id==='older') loadHistory(false)};
+$('back').onclick=function(){history.back()};
+window.addEventListener('popstate',function(){if(cur) closeChat()});
+
+try{
+  var s=localStorage.getItem(KEY);
+  if(s){var a=s.split('|');token=a[0];me=+a[1]||0;if(token) showMain()}
+}catch(e){}
+})();
+</script>
+</body>
+</html>
