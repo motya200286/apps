@@ -22,7 +22,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
-      - run: npm install @capacitor/filesystem @capacitor/local-notifications @capacitor/clipboard
+      - run: npm install @capacitor/filesystem @capacitor/local-notifications @capacitor/clipboard @capacitor/biometrics
       - run: npx cap add android
       - run: npx cap sync android
       - run: chmod +x gradlew && ./gradlew assembleDebug
