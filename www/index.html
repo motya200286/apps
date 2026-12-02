@@ -7,93 +7,141 @@
 <style>
 /* --- БАЗОВЫЕ ПЕРЕМЕННЫЕ И ТЕМЫ --- */
 :root {
-  --bg: #f2f4f8; --card: #ffffff; --text: #111827; --mute: #6b7280; --line: #e5e7eb;
-  --acc: #4c8dff; --acc-grad: linear-gradient(135deg, #4c8dff, #8b5cf6);
-  --bad: #ef4444; --ok: #10b981;
-  --radius: 16px; --border-w: 0px; --border-color: transparent;
-  --font-size: 15px; --shadow: 0 4px 20px rgba(0,0,0,0.05);
+  --bg: #f8f9fa; --card: #ffffff; --text: #1a1a1a; --mute: #8e8e93; --line: #e5e5ea;
+  --acc: #007aff; --acc-grad: linear-gradient(135deg, #007aff, #5ac8fa);
+  --bad: #ff3b30; --ok: #34c759; --msg-in: #ffffff; --msg-out: #007aff;
+  --radius: 18px; --font-size: 16px; --shadow: 0 2px 10px rgba(0,0,0,0.04);
+  --border-w: 0px; --border-color: transparent;
 }
 html[data-theme="dark"] {
-  --bg: #0f1115; --card: rgba(30, 35, 45, 0.7); --text: #f3f4f6; --mute: #9ca3af; --line: rgba(255,255,255,0.1);
-  --acc: #8b5cf6; --acc-grad: linear-gradient(135deg, #8b5cf6, #ec4899);
-  --shadow: 0 8px 32px rgba(0,0,0,0.4); --border-color: rgba(255,255,255,0.05); --border-w: 1px;
+  --bg: #000000; --card: #1c1c1e; --text: #ffffff; --mute: #8e8e93; --line: #38383a;
+  --acc: #0a84ff; --acc-grad: linear-gradient(135deg, #0a84ff, #5e5ce6);
+  --msg-in: #262628; --msg-out: #0a84ff; --shadow: 0 4px 20px rgba(0,0,0,0.3);
+  --border-color: rgba(255,255,255,0.08); --border-w: 1px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: var(--font-size)/1.4 system-ui, -apple-system, sans-serif; transition: background 0.3s, color 0.3s; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: var(--font-size)/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; transition: background 0.3s, color 0.3s; }
 #app { height: 100%; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); overflow: hidden; }
 .hidden { display: none !important; }
-.glass { background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: var(--border-w) solid var(--border-color); box-shadow: var(--shadow); border-radius: var(--radius); }
-button { font: inherit; color: var(--text); background: transparent; border: none; cursor: pointer; transition: 0.2s; }
-button:active { opacity: 0.6; transform: scale(0.96); }
-.btn-pri { background: var(--acc-grad); color: #fff; padding: 12px 20px; border-radius: var(--radius); font-weight: 600; }
-.btn-icon { padding: 10px; border-radius: 50%; background: var(--card); border: var(--border-w) solid var(--border-color); }
-input, textarea { width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; font: inherit; outline: none; }
+svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
-/* --- ЭКРАНЫ --- */
+/* --- ИНТЕРФЕЙС --- */
 .screen { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-.header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; z-index: 10; position: sticky; top: 0; }
-.header h1 { font-size: 22px; margin: 0; flex: 1; letter-spacing: -0.5px; }
-.header small { font-size: 12px; color: var(--mute); font-weight: normal; display: block; margin-top: 2px; }
+.header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; z-index: 10; background: var(--bg); }
+.header h1 { font-size: 24px; font-weight: 700; margin: 0; flex: 1; letter-spacing: -0.5px; }
+.header small { font-size: 13px; color: var(--mute); font-weight: 500; display: block; margin-top: 2px; }
+button { font: inherit; color: var(--text); background: transparent; border: none; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+button:active { opacity: 0.6; transform: scale(0.95); }
+.btn-pri { background: var(--acc-grad); color: #fff; padding: 14px 24px; border-radius: 14px; font-weight: 600; font-size: 16px; width: 100%; border: none; }
+.btn-icon { padding: 8px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); width: 40px; height: 40px; }
+input, textarea { width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font: inherit; outline: none; transition: 0.2s; }
+input:focus, textarea:focus { border-color: var(--acc); }
 
 /* --- СПИСОК ДИАЛОГОВ --- */
-#tools { padding: 0 16px 10px; display: flex; gap: 10px; }
-#q { flex: 1; }
-.dialog { display: flex; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: center; }
-.dialog:active { background: rgba(128,128,128,0.1); }
-.avatar { width: 54px; height: 54px; border-radius: 50%; flex: none; background: var(--line); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; overflow: hidden; }
+#tools { padding: 0 16px 12px; display: flex; gap: 10px; }
+.dialog { display: flex; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: center; transition: background 0.2s; }
+.dialog:active { background: var(--card); }
+.avatar { width: 56px; height: 56px; border-radius: 50%; flex: none; background: var(--line); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 22px; overflow: hidden; color: var(--mute); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .d-info { flex: 1; min-width: 0; }
-.d-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
+.d-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
 .d-name { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.d-time { font-size: 12px; color: var(--mute); flex: none; }
-.d-preview { color: var(--mute); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.d-badge { background: var(--acc-grad); color: #fff; font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; margin-left: 8px; }
-.d-count { font-size: 11px; color: var(--mute); background: var(--line); padding: 2px 6px; border-radius: 6px; margin-left: 8px; }
+.d-time { font-size: 13px; color: var(--mute); flex: none; }
+.d-preview { color: var(--mute); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-badge { background: var(--acc-grad); color: #fff; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 12px; margin-left: 8px; min-width: 24px; text-align: center; }
 
 /* --- ЧАТ --- */
-#msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-.m { max-width: 85%; padding: 10px 14px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); border: var(--border-w) solid var(--border-color); word-wrap: break-word; position: relative; transition: background 0.5s; }
-.m.out { align-self: flex-end; background: var(--acc-grad); color: #fff; border: none; border-bottom-right-radius: 4px; }
+#msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 6px; scroll-behavior: smooth; }
+.m { max-width: 85%; padding: 10px 14px; border-radius: var(--radius); background: var(--msg-in); border: var(--border-w) solid var(--border-color); word-wrap: break-word; position: relative; box-shadow: var(--shadow); font-size: 15px; line-height: 1.45; }
+.m.out { align-self: flex-end; background: var(--msg-out); color: #fff; border: none; border-bottom-right-radius: 4px; }
 .m.in { align-self: flex-start; border-bottom-left-radius: 4px; }
-.m .who { font-size: 12px; font-weight: bold; margin-bottom: 4px; color: var(--acc); }
-.m .time { font-size: 10px; opacity: 0.7; text-align: right; margin-top: 4px; }
-.m.search-hit { outline: 3px solid #fbbf24; background: rgba(251, 191, 36, 0.3) !important; color: #000 !important; }
+.m .who { font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--acc); }
+.m.out .who { color: #fff; opacity: 0.8; }
+.m .time { font-size: 11px; opacity: 0.6; text-align: right; margin-top: 6px; }
+.m.search-hit { outline: 3px solid #ffcc00; background: rgba(255, 204, 0, 0.2) !important; color: var(--text) !important; }
 
-/* Вложения */
-.att-img { width: 100%; max-width: 250px; border-radius: 12px; margin-top: 6px; display: block; }
-.att-audio { width: 240px; margin-top: 6px; }
-.att-doc { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.1); padding: 8px; border-radius: 8px; margin-top: 6px; text-decoration: none; color: inherit; }
-.fwd { border-left: 3px solid var(--acc); padding-left: 10px; margin-top: 8px; font-size: 13px; opacity: 0.9; }
+/* Вложения и форварды */
+.att-img { width: 100%; max-width: 260px; border-radius: 12px; margin-top: 8px; display: block; object-fit: cover; }
+.att-card { background: rgba(0,0,0,0.05); border-radius: 12px; padding: 10px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; border: 1px solid var(--line); }
+html[data-theme="dark"] .att-card { background: rgba(255,255,255,0.05); }
+.att-card-title { font-weight: 600; font-size: 14px; }
+.att-card-desc { font-size: 13px; opacity: 0.8; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fwd-box { background: rgba(0,0,0,0.05); border-left: 3px solid var(--acc); padding: 8px 12px; border-radius: 8px; margin-top: 8px; font-size: 14px; }
+html[data-theme="dark"] .fwd-box { background: rgba(255,255,255,0.08); }
+.fwd-author { font-weight: 600; color: var(--acc); font-size: 13px; margin-bottom: 2px; }
+.audio-wrap { display: flex; align-items: center; gap: 8px; margin-top: 8px; background: rgba(0,0,0,0.05); padding: 6px; border-radius: 20px; }
+html[data-theme="dark"] .audio-wrap { background: rgba(255,255,255,0.1); }
+audio { height: 32px; flex: 1; }
+.speed-btn { background: var(--acc); color: #fff; border-radius: 10px; padding: 4px 8px; font-size: 12px; font-weight: 700; width: 40px; }
 
-/* Загрузить еще */
-#btn-load-more { align-self: center; margin-bottom: 10px; background: var(--acc-grad); color: #fff; padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 13px; }
+/* --- БЛОКИРОВКА --- */
+#lock-screen { position: fixed; inset: 0; background: var(--bg); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+#lock-screen h2 { font-size: 24px; font-weight: 600; margin: 0; }
+.pin-dots { display: flex; gap: 16px; margin: 20px 0; }
+.pin-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--line); transition: 0.2s; }
+.pin-dot.active { background: var(--acc); transform: scale(1.2); }
+.pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.pin-btn { width: 72px; height: 72px; border-radius: 50%; background: var(--card); font-size: 28px; font-weight: 500; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; }
+.pin-btn:active { background: var(--line); }
+#btn-biometric { margin-top: 10px; color: var(--acc); font-weight: 600; display: flex; gap: 8px; align-items: center; }
 
 /* --- ПОИСК В ЧАТЕ --- */
-#chat-search { padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); display: none; flex-direction: column; gap: 8px; }
+#chat-search { padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--line); display: none; flex-direction: column; gap: 8px; }
 #chat-search.open { display: flex; }
-#search-results { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-.search-item { padding: 8px; border-bottom: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+#search-results { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.search-item { padding: 10px; border-radius: 10px; background: var(--bg); font-size: 14px; cursor: pointer; }
 .search-item:active { background: var(--line); }
 .search-item b { color: var(--acc); }
 
 /* --- НАСТРОЙКИ --- */
 #settings-panel { position: fixed; inset: 0; background: var(--bg); z-index: 100; padding: 20px; overflow-y: auto; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
 #settings-panel.open { transform: translateY(0); }
-.setting-group { margin-bottom: 24px; padding: 16px; }
-.setting-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-input[type="range"] { width: 120px; }
-input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; border-radius: 8px; cursor: pointer; }
+.setting-group { margin-bottom: 20px; padding: 16px; background: var(--card); border-radius: 16px; box-shadow: var(--shadow); }
+.setting-group h3 { margin: 0 0 12px 0; font-size: 14px; text-transform: uppercase; color: var(--mute); letter-spacing: 0.5px; }
+.setting-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; font-weight: 500; }
+.setting-item:last-child { margin-bottom: 0; }
+input[type="range"] { width: 140px; accent-color: var(--acc); }
+input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; border-radius: 10px; cursor: pointer; background: transparent; }
+
+/* Загрузить еще */
+#btn-load-more { align-self: center; margin-bottom: 10px; background: var(--card); color: var(--acc); padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); }
 </style>
 </head>
 <body>
 
 <div id="app">
+  <!-- ЭКРАН БЛОКИРОВКИ -->
+  <div id="lock-screen" class="hidden">
+    <h2>Введите ПИН-код</h2>
+    <div class="pin-dots" id="pin-dots">
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-btn" onclick="pressPin('1')">1</button>
+      <button class="pin-btn" onclick="pressPin('2')">2</button>
+      <button class="pin-btn" onclick="pressPin('3')">3</button>
+      <button class="pin-btn" onclick="pressPin('4')">4</button>
+      <button class="pin-btn" onclick="pressPin('5')">5</button>
+      <button class="pin-btn" onclick="pressPin('6')">6</button>
+      <button class="pin-btn" onclick="pressPin('7')">7</button>
+      <button class="pin-btn" onclick="pressPin('8')">8</button>
+      <button class="pin-btn" onclick="pressPin('9')">9</button>
+      <button class="pin-btn" style="background:transparent; box-shadow:none;"></button>
+      <button class="pin-btn" onclick="pressPin('0')">0</button>
+      <button class="pin-btn" onclick="pressPin('del')" style="background:transparent; box-shadow:none;">⌫</button>
+    </div>
+    <button id="btn-biometric" onclick="tryBiometrics()">
+      <svg viewBox="0 0 24 24"><path d="M12 11v3m-4-3v3m8-3v3m-4-4.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm-7.5 8a9 9 0 1 1 15 0M12 21a9 9 0 0 0 9-9"/></svg>
+      Использовать отпечаток
+    </button>
+  </div>
+
   <!-- ЭКРАН ВХОДА -->
   <div id="login" class="screen" style="padding: 20px; justify-content: center;">
-    <h2 style="font-size: 32px; margin-bottom: 8px;">ВК Диалоги</h2>
-    <p style="color: var(--mute); margin-bottom: 24px;">Вставь ссылку с токеном (права: сообщения, друзья, offline)</p>
+    <h2 style="font-size: 32px; margin-bottom: 8px; font-weight: 800;">ВК Диалоги</h2>
+    <p style="color: var(--mute); margin-bottom: 24px; font-size: 15px;">Вставьте ссылку с токеном (права: сообщения, друзья, offline)</p>
     <textarea id="link" placeholder="https://oauth.vk.com/blank.html#access_token=..." style="height: 100px; margin-bottom: 12px;"></textarea>
-    <div id="lerr" style="color: var(--bad); margin-bottom: 12px; font-size: 14px;"></div>
+    <div id="lerr" style="color: var(--bad); margin-bottom: 12px; font-size: 14px; font-weight: 500;"></div>
     <button class="btn-pri" id="go">Войти</button>
   </div>
 
@@ -101,8 +149,8 @@ input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; borde
   <div id="main" class="screen hidden">
     <div class="header">
       <h1>Чаты <small id="sub">Загрузка...</small></h1>
-      <button class="btn-icon" id="btn-settings">⚙️</button>
-      <button class="btn-icon" id="refresh">⟳</button>
+      <button class="btn-icon" id="btn-settings"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button class="btn-icon" id="refresh"><svg viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
     </div>
     <div id="tools">
       <input id="q" placeholder="Поиск по имени или тексту..." autocomplete="off">
@@ -112,16 +160,14 @@ input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; borde
 
   <!-- ЧАТ -->
   <div id="chat" class="screen hidden">
-    <div class="header glass" style="border-radius: 0; border: none; border-bottom: var(--border-w) solid var(--border-color);">
-      <button class="btn-icon" id="back">←</button>
+    <div class="header" style="border-bottom: 1px solid var(--line);">
+      <button class="btn-icon" id="back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
       <h1 id="ctitle" style="font-size: 18px;">Чат</h1>
-      <button class="btn-icon" id="btn-chat-search">🔍</button>
-      <button class="btn-icon" id="btn-att">📎</button>
+      <button class="btn-icon" id="btn-chat-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></button>
     </div>
     
-    <!-- Панель поиска -->
     <div id="chat-search">
-      <input id="q-chat" placeholder="Поиск по сообщениям... (нажми Enter)">
+      <input id="q-chat" placeholder="Введите слово и нажмите Enter...">
       <div id="search-results"></div>
     </div>
 
@@ -130,56 +176,60 @@ input[type="color"] { width: 40px; height: 40px; padding: 0; border: none; borde
 
   <!-- НАСТРОЙКИ -->
   <div id="settings-panel">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-      <h2 style="margin: 0;">Настройки</h2>
-      <button class="btn-icon" id="close-settings">✕</button>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <h2 style="margin: 0; font-size: 24px;">Настройки</h2>
+      <button class="btn-icon" id="close-settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
     </div>
     
-    <div class="setting-group glass">
+    <div class="setting-group">
+      <h3>Безопасность</h3>
+      <div class="setting-item">
+        <span>ПИН-код (4 цифры)</span>
+        <button class="btn-pri" style="width: auto; padding: 8px 16px; font-size: 14px;" onclick="setPinCode()">Задать</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
       <h3>Тема и цвета</h3>
       <div class="setting-item">
         <span>Тёмная тема</span>
-        <input type="checkbox" id="set-dark" style="width: 24px; height: 24px;">
+        <input type="checkbox" id="set-dark" style="width: 24px; height: 24px; accent-color: var(--acc);">
       </div>
       <div class="setting-item">
         <span>Главный цвет</span>
-        <input type="color" id="set-acc" value="#4c8dff">
+        <input type="color" id="set-acc" value="#007aff">
       </div>
       <div class="setting-item">
         <span>Фон (светлая)</span>
-        <input type="color" id="set-bg" value="#f2f4f8">
+        <input type="color" id="set-bg" value="#f8f9fa">
       </div>
     </div>
 
-    <div class="setting-group glass">
-      <h3>Элементы</h3>
+    <div class="setting-group">
+      <h3>Внешний вид</h3>
       <div class="setting-item">
         <span>Размер текста</span>
-        <input type="range" id="set-font" min="12" max="20" value="15">
+        <input type="range" id="set-font" min="12" max="20" value="16">
       </div>
       <div class="setting-item">
         <span>Скругление</span>
-        <input type="range" id="set-radius" min="0" max="30" value="16">
-      </div>
-      <div class="setting-item">
-        <span>Обводка</span>
-        <input type="range" id="set-border" min="0" max="4" value="0">
+        <input type="range" id="set-radius" min="0" max="30" value="18">
       </div>
     </div>
 
-    <div class="setting-group glass">
+    <div class="setting-group">
       <h3>Поведение</h3>
       <div class="setting-item">
         <span>Уведомления (LongPoll)</span>
-        <input type="checkbox" id="set-notif" style="width: 24px; height: 24px;">
+        <input type="checkbox" id="set-notif" style="width: 24px; height: 24px; accent-color: var(--acc);">
       </div>
       <div class="setting-item">
-        <span>Обновление (30 сек)</span>
-        <input type="checkbox" id="set-auto" checked style="width: 24px; height: 24px;">
+        <span>Автообновление (30 сек)</span>
+        <input type="checkbox" id="set-auto" checked style="width: 24px; height: 24px; accent-color: var(--acc);">
       </div>
     </div>
     
-    <button class="btn-pri" id="logout" style="width: 100%; margin-top: 20px; background: var(--bad);">Выйти из аккаунта</button>
+    <button class="btn-pri" id="logout" style="background: var(--bad); margin-top: 10px;">Выйти из аккаунта</button>
   </div>
 </div>
 
@@ -193,15 +243,16 @@ const V = '5.199';
 let token = '', me = 0, dialogs = [], names = {}, msgCounts = {}, curChat = null;
 let lpKey = '', lpTs = 0, lpServer = '', autoTimer = null, lpTimer = null, notifEnabled = false;
 
-// Состояние текущего чата
+// Состояние чата
 let chatHistory = []; 
-let chatOffset = 0; 
 let chatTotal = 0;
 let isLoadingHistory = false;
 let currentHighlightId = null;
+let isSearchContext = false; // Флаг: мы в режиме просмотра поиска (нужно грузить новые сообщения вниз)
+let newestMsgId = 0;
 
 // --- НАСТРОЙКИ ---
-const defaultSettings = { dark: false, acc: '#4c8dff', bg: '#f2f4f8', font: 15, radius: 16, border: 0, notif: false, auto: true };
+const defaultSettings = { dark: false, acc: '#007aff', bg: '#f8f9fa', font: 16, radius: 18, notif: false, auto: true };
 let settings = { ...defaultSettings };
 
 function loadSettings() {
@@ -212,7 +263,6 @@ function loadSettings() {
   $('set-bg').value = settings.bg;
   $('set-font').value = settings.font;
   $('set-radius').value = settings.radius;
-  $('set-border').value = settings.border;
   $('set-notif').checked = settings.notif;
   $('set-auto').checked = settings.auto;
   notifEnabled = settings.notif;
@@ -221,12 +271,20 @@ function loadSettings() {
 function applySettings() {
   document.documentElement.setAttribute('data-theme', settings.dark ? 'dark' : 'light');
   document.documentElement.style.setProperty('--acc', settings.acc);
-  document.documentElement.style.setProperty('--bg', settings.dark ? '#0f1115' : settings.bg);
+  document.documentElement.style.setProperty('--bg', settings.dark ? '#000' : settings.bg);
   document.documentElement.style.setProperty('--font-size', settings.font + 'px');
   document.documentElement.style.setProperty('--radius', settings.radius + 'px');
-  document.documentElement.style.setProperty('--border-w', settings.border + 'px');
-  document.documentElement.style.setProperty('--border-color', settings.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)');
-  document.documentElement.style.setProperty('--acc-grad', `linear-gradient(135deg, ${settings.acc}, ${adjustColor(settings.acc, -40)})`);
+  document.documentElement.style.setProperty('--acc-grad', `linear-gradient(135deg, ${settings.acc}, ${adjustColor(settings.acc, -30)})`);
+  if(settings.dark) {
+    document.documentElement.style.setProperty('--card', '#1c1c1e');
+    document.documentElement.style.setProperty('--line', '#38383a');
+    document.documentElement.style.setProperty('--msg-in', '#262628');
+  } else {
+    document.documentElement.style.setProperty('--card', '#fff');
+    document.documentElement.style.setProperty('--line', '#e5e5ea');
+    document.documentElement.style.setProperty('--msg-in', '#fff');
+  }
+  document.documentElement.style.setProperty('--msg-out', settings.acc);
 }
 
 function saveSettings() {
@@ -250,14 +308,77 @@ function fmtDate(ts) {
   return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2);
 }
 
+// --- БЛОКИРОВКА (PIN & BIOMETRICS) ---
+let enteredPin = '';
+let savedPin = localStorage.getItem('vkd_pin') || '';
+
+function showLock() {
+  $('lock-screen').classList.remove('hidden');
+  enteredPin = '';
+  updateDots();
+}
+
+function updateDots() {
+  document.querySelectorAll('.pin-dot').forEach((el, i) => {
+    el.classList.toggle('active', i < enteredPin.length);
+  });
+}
+
+window.pressPin = (num) => {
+  if(num === 'del') {
+    enteredPin = enteredPin.slice(0, -1);
+  } else if(enteredPin.length < 4) {
+    enteredPin += num;
+  }
+  updateDots();
+  if(enteredPin.length === 4) {
+    if(enteredPin === savedPin) {
+      $('lock-screen').classList.add('hidden');
+    } else {
+      alert('Неверный ПИН-код');
+      enteredPin = '';
+      updateDots();
+    }
+  }
+};
+
+window.setPinCode = () => {
+  const p = prompt('Введите новый ПИН-код (4 цифры) или оставьте пустым, чтобы отключить:');
+  if(p === null) return;
+  if(p === '' || p === '0') {
+    localStorage.removeItem('vkd_pin');
+    savedPin = '';
+    alert('ПИН-код отключен');
+  } else if(/^\d{4}$/.test(p)) {
+    localStorage.setItem('vkd_pin', p);
+    savedPin = p;
+    alert('ПИН-код установлен!');
+  } else {
+    alert('Ошибка: нужно ровно 4 цифры');
+  }
+};
+
+window.tryBiometrics = async () => {
+  if(window.Capacitor && Capacitor.Plugins.Biometrics) {
+    try {
+      const result = await Capacitor.Plugins.Biometrics.verifyIdentity({ reason: "Вход в ВК Диалоги" });
+      if(result.verified) $('lock-screen').classList.add('hidden');
+    } catch(e) {
+      alert('Ошибка биометрии: ' + e.message);
+    }
+  } else {
+    alert('Отпечаток доступен только в мобильной версии приложения');
+  }
+};
+
 // --- API ---
 function jsonp(url) {
   return new Promise(function(res, rej) {
     var cb = 'vkcb' + Date.now() + Math.floor(Math.random() * 1e6), s = document.createElement('script');
-    var t = setTimeout(function() { cleanup(); rej(new Error('Превышено время ожидания')); }, 20000);
+    var t = setTimeout(function() { cleanup(); rej(new Error('Таймаут')); }, 20000);
     function cleanup() { clearTimeout(t); delete window[cb]; if(s.parentNode) s.parentNode.removeChild(s); }
     window[cb] = function(d) { cleanup(); res(d); };
-    s.onerror = function() { cleanup(); rej(new Error('Нет связи с серверами VK')); };
+    s.onerror = function() { cleanup(); rej(new Error('Нет связи')); };
     s.src = url + '&callback=' + cb;
     document.head.appendChild(s);
   });
@@ -278,15 +399,33 @@ async function api(method, params={}) {
       const d = await jsonp(url);
       if(d.error) throw d.error;
       return d.response;
-    } catch (err) {
-      throw err; 
-    }
+    } catch (err) { throw err; }
   }
 }
 
-// --- ВЛОЖЕНИЯ ---
+// --- ВЛОЖЕНИЯ И ФОРВАРДЫ ---
 function parseAttachments(m) {
   let html = '';
+  
+  // Пересланные сообщения
+  if(m.fwd_messages && m.fwd_messages.length) {
+    html += `<div class="fwd-box">`;
+    m.fwd_messages.forEach(f => {
+      html += `<div class="fwd-author">${esc(names[f.from_id] || 'Переслано')}</div>`;
+      html += `<div style="margin-bottom:8px;">${esc(f.text)}</div>`;
+      if(f.attachments) html += parseAttachments(f); // Рекурсия для вложений внутри форварда
+    });
+    html += `</div>`;
+  }
+
+  // Ответы на сообщения
+  if(m.reply_message) {
+    html += `<div class="fwd-box" style="border-left-color: var(--mute);">
+      <div class="fwd-author">${esc(names[m.reply_message.from_id] || 'Ответ')}</div>
+      <div>${esc(m.reply_message.text)}</div>
+    </div>`;
+  }
+
   if(m.attachments) {
     m.attachments.forEach(a => {
       if(a.type === 'photo') {
@@ -294,27 +433,55 @@ function parseAttachments(m) {
         const url = sizes[sizes.length-1].url;
         html += `<img src="${url}" class="att-img" onclick="window.open('${url}')">`;
       } else if(a.type === 'video') {
-        html += `<div class="att-doc" onclick="window.open('https://vk.com/video${a.video.owner_id}_${a.video.id}')">🎬 Видео: ${esc(a.video.title)}</div>`;
+        const thumb = a.video.photo_800 || a.video.photo_320;
+        const videoId = a.video.owner_id + '_' + a.video.id;
+        html += `<div class="att-card" onclick="window.open('https://vk.com/video${videoId}')">
+          ${thumb ? `<img src="${thumb}" class="att-img" style="margin-top:0; margin-bottom:8px;">` : ''}
+          <div class="att-card-title">🎬 ${esc(a.video.title)}</div>
+          <div class="att-card-desc">Видео</div>
+        </div>`;
       } else if(a.type === 'audio_message') {
-        html += `<audio class="att-audio" controls src="${a.audio_message.link_mp3}"></audio>`;
+        html += `<div class="audio-wrap">
+          <audio class="att-audio" controls src="${a.audio_message.link_mp3}"></audio>
+          <button class="speed-btn" onclick="toggleSpeed(this)">1x</button>
+        </div>`;
       } else if(a.type === 'video_message') {
-        html += `<video class="att-img" controls src="${a.video_message.link_mp4}"></video>`;
+        html += `<video class="att-img" controls src="${a.video_message.link_mp4}" style="border-radius:50%; width:150px; height:150px;"></video>`;
       } else if(a.type === 'doc') {
-        html += `<div class="att-doc" onclick="downloadFile('${a.doc.url}', '${esc(a.doc.title)}')">📄 ${esc(a.doc.title)}</div>`;
+        if(a.doc.ext === 'gif') {
+          html += `<video class="att-img" autoplay loop muted playsinline src="${a.doc.url}"></video>`;
+        } else {
+          html += `<div class="att-card" onclick="downloadFile('${a.doc.url}', '${esc(a.doc.title)}')">
+            <div class="att-card-title">📄 ${esc(a.doc.title)}</div>
+            <div class="att-card-desc">${a.doc.ext.toUpperCase()} • ${Math.round(a.doc.size/1024)} KB</div>
+          </div>`;
+        }
       } else if(a.type === 'wall') {
-        html += `<div class="att-doc" onclick="window.open('https://vk.com/wall${a.wall.from_id}_${a.wall.id}')">📝 Запись на стене</div>`;
+        html += `<div class="att-card" onclick="window.open('https://vk.com/wall${a.wall.from_id}_${a.wall.id}')">
+          <div class="att-card-title">📝 Запись на стене</div>
+        </div>`;
       } else if(a.type === 'link') {
-        html += `<div class="att-doc" onclick="window.open('${a.link.url}')">🔗 ${esc(a.link.title)}</div>`;
+        html += `<div class="att-card" onclick="window.open('${a.link.url}')">
+          <div class="att-card-title">🔗 ${esc(a.link.title || a.link.url)}</div>
+          ${a.link.description ? `<div class="att-card-desc">${esc(a.link.description)}</div>` : ''}
+        </div>`;
+      } else if(a.type === 'sticker') {
+        html += `<img src="${a.sticker.images[2].url}" style="width:100px; height:100px; margin-top:8px;">`;
       } else {
-        html += `<div class="att-doc">[${a.type}]</div>`;
+        html += `<div class="att-card">[${a.type}]</div>`;
       }
     });
   }
-  if(m.fwd_messages && m.fwd_messages.length) {
-    html += `<div class="fwd">Пересланные:<br>${m.fwd_messages.map(f => esc(f.text)).join('<br>')}</div>`;
-  }
   return html;
 }
+
+// Ускорение голосовых
+window.toggleSpeed = (btn) => {
+  const audio = btn.previousElementSibling;
+  if(audio.playbackRate === 1) { audio.playbackRate = 1.5; btn.textContent = '1.5x'; }
+  else if(audio.playbackRate === 1.5) { audio.playbackRate = 2; btn.textContent = '2x'; }
+  else { audio.playbackRate = 1; btn.textContent = '1x'; }
+};
 
 async function downloadFile(url, name) {
   try {
@@ -325,7 +492,7 @@ async function downloadFile(url, name) {
       reader.onloadend = async () => {
         const base64 = reader.result.split(',')[1];
         await Capacitor.Plugins.Filesystem.writeFile({ path: name, data: base64, directory: 'DOCUMENTS' });
-        alert('Скачано в Documents: ' + name);
+        alert('Скачано: ' + name);
       };
       reader.readAsDataURL(blob);
     } else {
@@ -385,7 +552,6 @@ function renderDialogs() {
   
   box.innerHTML = list.map(d => {
     const av = d.photo ? `<img src="${d.photo}">` : d.name[0].toUpperCase();
-    const count = msgCounts[d.peer] ? `<span class="d-count">${msgCounts[d.peer]} сообщ.</span>` : '';
     return `
       <div class="dialog" onclick="openChat(${d.peer}, '${esc(d.name)}')">
         <div class="avatar">${av}</div>
@@ -393,80 +559,88 @@ function renderDialogs() {
           <div class="d-top"><div class="d-name">${esc(d.name)}</div><div class="d-time">${fmtDate(d.date)}</div></div>
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <div class="d-preview">${d.out?'Вы: ':''}${esc(d.text)}</div>
-            ${d.unread ? `<div class="d-badge">${d.unread}</div>` : count}
+            ${d.unread ? `<div class="d-badge">${d.unread}</div>` : ''}
           </div>
         </div>
       </div>`;
   }).join('');
 }
 
-// --- ЧАТ ---
+// --- ЧАТ (СКРОЛЛ И ПОДГРУЗКА) ---
 async function openChat(peer, name) {
   curChat = peer;
   $('ctitle').textContent = name;
   $('main').classList.add('hidden');
   $('chat').classList.remove('hidden');
   $('chat-search').classList.remove('open');
-  $('search-results').innerHTML = '';
-  $('msgs').innerHTML = '<div style="text-align:center; padding:20px;">Загрузка...</div>';
+  $('msgs').innerHTML = '<div style="text-align:center; padding:20px; color:var(--mute);">Загрузка...</div>';
   
-  // Сброс состояния истории
-  chatHistory = []; chatOffset = 0; chatTotal = 0; currentHighlightId = null;
+  chatHistory = []; chatTotal = 0; currentHighlightId = null; isSearchContext = false;
 
   try {
-    if(!msgCounts[peer]) {
-      const r = await api('messages.getHistory', { peer_id: peer, count: 1 });
-      msgCounts[peer] = r.count;
-      localStorage.setItem('vkd_counts', JSON.stringify(msgCounts));
-      renderDialogs();
-    }
-    await loadHistory(true);
+    await loadHistory('initial');
+    setTimeout(() => { $('msgs').scrollTop = $('msgs').scrollHeight; }, 50);
   } catch(e) {
     $('msgs').innerHTML = '<div style="color:var(--bad); padding:20px;">Ошибка истории</div>';
   }
 }
 window.openChat = openChat;
 
-async function loadHistory(initial) {
+async function loadHistory(mode, startId = null) {
   if (isLoadingHistory) return;
   isLoadingHistory = true;
 
   try {
     const params = { peer_id: curChat, count: 50 };
-    if (!initial && chatHistory.length > 0) {
-        // Загружаем сообщения СТАРШЕ самого первого в списке
-        params.start_message_id = chatHistory[0].id; 
+    if (mode === 'older' && chatHistory.length > 0) {
+      params.start_message_id = chatHistory[0].id; 
+    } else if (mode === 'newer' && chatHistory.length > 0) {
+      params.start_message_id = chatHistory[chatHistory.length-1].id;
+      params.offset = 1; // Берем сообщения ПОСЛЕ последнего
+    } else if (mode === 'jump' && startId) {
+      params.start_message_id = startId;
     }
 
     const r = await api('messages.getHistory', params);
     (r.profiles||[]).forEach(p => names[p.id] = (p.first_name+' '+p.last_name).trim());
     (r.groups||[]).forEach(g => names[-g.id] = g.name);
-    
     chatTotal = r.count;
     
-    // VK отдает от новых к старым. Переворачиваем, чтобы старые были сверху.
-    let newItems = r.items.reverse();
+    let newItems = r.items.reverse(); // От старых к новым
 
-    if (initial) {
+    if (mode === 'initial') {
       chatHistory = newItems;
+      if(newItems.length > 0) newestMsgId = newItems[newItems.length-1].id;
       renderMessages();
-      setTimeout(() => { $('msgs').scrollTop = $('msgs').scrollHeight; }, 50);
-    } else {
-      // Убираем дубликаты (первое сообщение из новой пачки может совпадать с первым из старой)
-      if(newItems.length > 0 && chatHistory.length > 0 && newItems[newItems.length-1].id === chatHistory[0].id) {
-          newItems.pop(); 
-      }
-      
+    } else if (mode === 'older') {
+      if(newItems.length > 0 && chatHistory.length > 0 && newItems[newItems.length-1].id === chatHistory[0].id) newItems.pop(); 
       if (newItems.length > 0) {
         const prevHeight = $('msgs').scrollHeight;
         chatHistory = newItems.concat(chatHistory);
         renderMessages();
-        // Сохраняем позицию скролла
         const newHeight = $('msgs').scrollHeight;
-        $('msgs').scrollTop = newHeight - prevHeight;
-      } else {
-        alert('Больше сообщений нет');
+        $('msgs').scrollTop = newHeight - prevHeight; // Сохраняем позицию
       }
+    } else if (mode === 'newer') {
+      // Убираем дубликаты
+      if(newItems.length > 0 && chatHistory.length > 0 && newItems[0].id === chatHistory[chatHistory.length-1].id) newItems.shift();
+      if (newItems.length > 0) {
+        chatHistory = chatHistory.concat(newItems);
+        if(newItems.length > 0) newestMsgId = newItems[newItems.length-1].id;
+        renderMessages();
+      }
+    } else if (mode === 'jump') {
+      chatHistory = newItems;
+      currentHighlightId = startId;
+      isSearchContext = true; // Позволяем грузить новые вниз
+      renderMessages();
+      setTimeout(() => {
+        const el = $('msg-'+startId);
+        if(el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => el.classList.remove('search-hit'), 3000);
+        }
+      }, 100);
     }
   } catch(e) {
     console.error(e);
@@ -481,9 +655,9 @@ function renderMessages() {
   
   let html = '';
   
-  // Кнопка загрузки старых сообщений
-  if (chatHistory.length < chatTotal) {
-    html += `<button id="btn-load-more" onclick="loadMore()">Загрузить еще</button>`;
+  // Если мы не в поиске и есть старые сообщения - показываем кнопку сверху (или грузим автоматом)
+  if (chatHistory.length < chatTotal && !isSearchContext) {
+    html += `<button id="btn-load-more" onclick="loadMoreOlder()">Загрузить предыдущие</button>`;
   }
 
   html += chatHistory.map(m => {
@@ -503,7 +677,24 @@ function renderMessages() {
   box.innerHTML = html;
 }
 
-window.loadMore = () => loadHistory(false);
+window.loadMoreOlder = () => loadHistory('older');
+
+// Автоподгрузка при скролле
+$('msgs').addEventListener('scroll', function() {
+  if (isLoadingHistory) return;
+  
+  // Скролл вверх (загрузка старых)
+  if (this.scrollTop === 0 && chatHistory.length < chatTotal && !isSearchContext) {
+    loadHistory('older');
+  }
+  
+  // Скролл вниз (если мы в контексте поиска, подгружаем новые)
+  if (isSearchContext && this.scrollTop + this.clientHeight >= this.scrollHeight - 10) {
+    if (chatHistory[chatHistory.length-1].id !== newestMsgId) {
+      loadHistory('newer');
+    }
+  }
+});
 
 // --- ПОИСК В ЧАТЕ ---
 async function searchInChat(q) {
@@ -512,7 +703,7 @@ async function searchInChat(q) {
   resBox.innerHTML = 'Поиск...';
   
   try {
-    const r = await api('messages.search', { q, peer_id: curChat, count: 20 });
+    const r = await api('messages.search', { q, peer_id: curChat, count: 30 });
     if(r.items && r.items.length) {
       resBox.innerHTML = r.items.map(m => `
         <div class="search-item" onclick="jumpToMessage(${m.id})">
@@ -526,37 +717,11 @@ async function searchInChat(q) {
   } catch(e) { resBox.innerHTML = 'Ошибка поиска'; }
 }
 
-// Переход к конкретному сообщению из поиска
 window.jumpToMessage = async (msgId) => {
   $('search-results').innerHTML = '';
   $('chat-search').classList.remove('open');
   $('msgs').innerHTML = '<div style="text-align:center; padding:20px;">Загрузка контекста...</div>';
-  
-  isLoadingHistory = true;
-  try {
-    // Грузим историю начиная с найденного сообщения (и 50 штук вокруг)
-    const r = await api('messages.getHistory', { peer_id: curChat, count: 50, start_message_id: msgId });
-    chatTotal = r.count;
-    chatHistory = r.items.reverse();
-    currentHighlightId = msgId;
-    
-    renderMessages();
-    
-    setTimeout(() => {
-      const el = $('msg-'+msgId);
-      if(el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        // Убираем подсветку через 3 секунды
-        setTimeout(() => {
-          el.classList.remove('search-hit');
-        }, 3000);
-      }
-    }, 100);
-  } catch(e) {
-    alert('Ошибка загрузки контекста');
-  } finally {
-    isLoadingHistory = false;
-  }
+  await loadHistory('jump', msgId);
 };
 
 // --- LONGPOLL И УВЕДОМЛЕНИЯ ---
@@ -648,33 +813,36 @@ $('close-settings').onclick = () => $('settings-panel').classList.remove('open')
 $('logout').onclick = logout;
 $('btn-chat-search').onclick = () => {
     $('chat-search').classList.toggle('open');
-    if(!$('chat-search').classList.contains('open')) {
-        $('search-results').innerHTML = '';
-    } else {
-        $('q-chat').focus();
-    }
+    if(!$('chat-search').classList.contains('open')) $('search-results').innerHTML = '';
+    else $('q-chat').focus();
 };
 $('q-chat').onkeydown = (e) => { if(e.key === 'Enter') searchInChat($('q-chat').value); };
-$('btn-att').onclick = () => {
-  if(!curChat) return;
-  const atts = [];
-  document.querySelectorAll('#msgs .att-img, #msgs .att-doc').forEach(el => atts.push(el.outerHTML));
-  alert('Найдено вложений в загруженных сообщениях: ' + atts.length);
-};
 
 $('set-dark').onchange = e => { settings.dark = e.target.checked; saveSettings(); };
 $('set-acc').oninput = e => { settings.acc = e.target.value; saveSettings(); };
 $('set-bg').oninput = e => { settings.bg = e.target.value; saveSettings(); };
 $('set-font').oninput = e => { settings.font = +e.target.value; saveSettings(); };
 $('set-radius').oninput = e => { settings.radius = +e.target.value; saveSettings(); };
-$('set-border').oninput = e => { settings.border = +e.target.value; saveSettings(); };
 $('set-notif').onchange = e => { settings.notif = e.target.checked; notifEnabled = e.target.checked; saveSettings(); if(notifEnabled) startLongPoll(); else clearTimeout(lpTimer); };
 $('set-auto').onchange = e => { settings.auto = e.target.checked; saveSettings(); if(settings.auto) autoTimer = setInterval(loadDialogs, 30000); else clearInterval(autoTimer); };
 
+// Запуск
 try {
   token = localStorage.getItem('vkd_token');
   me = +localStorage.getItem('vkd_me') || 0;
-  if(token) startApp();
+  
+  // Проверка блокировки
+  if(localStorage.getItem('vkd_pin') && token) {
+    showLock();
+    // Ждем ввода пина, дальше в pressPin() вызывается скрытие и старт
+    const originalPress = window.pressPin;
+    window.pressPin = (num) => {
+      originalPress(num);
+      if($('lock-screen').classList.contains('hidden')) startApp();
+    };
+  } else if(token) {
+    startApp();
+  }
 } catch(e) {}
 
 })();
