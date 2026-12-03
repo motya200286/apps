@@ -828,7 +828,7 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
 
   <!-- НЕЙТРАЛЬНЫЙ ЭКРАН -->
   <div id="neutral" class="screen hidden" style="z-index:1000;background:var(--bg)">
-    <div class="bar"><div class="wordmark"><img src="icon.png" alt=""><span id="neutral-title">Калькулятор</span></div><button class="ib" id="neutral-close" title="Открыть приложение"><svg class="i"><use href="#i-lock"/></svg></button></div>
+    <div class="bar"><div class="wordmark"><img src="icon.png" alt=""><span id="neutral-title">Калькулятор</span></div></div>
     <div class="scroll" style="padding:24px 20px">
       <div id="neutral-calc">
         <input id="calc-display" class="big-title" value="0" readonly style="width:100%;border:0;background:transparent;text-align:right;font-size:34px;color:var(--txt);font-weight:800;outline:0">
@@ -842,7 +842,6 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
       </div>
       <div id="neutral-notes" class="hidden"><div class="label">Заметки</div><textarea id="neutral-note" rows="14" placeholder="Запишите что-нибудь…" style="width:100%;resize:vertical"></textarea></div>
       <div id="neutral-weather" class="hidden"><div class="hero"><h2>Сегодня</h2><p id="neutral-weather-text">Погода доступна после подключения к интернету</p></div></div>
-      <p style="color:var(--mute);font-size:12px;text-align:center;margin-top:22px">Удерживайте левый и правый верхние углы одновременно 3 секунды</p>
     </div>
   </div>
 
@@ -1713,13 +1712,13 @@ function msgHTML(m, ctx, newSender, isNew){
   const reply = m.reply_message ? quoteHTML(m.reply_message, true, counter) : '';
   const own = restHTML(rest);
   const fwd = (m.fwd_messages || []).map(f => quoteHTML(f, false, counter)).join('');
+  const deleted = m.deleted || m.is_deleted;
   const text = deleted ? '<div class="text">Сообщение удалено в VK, сохранено в кэше</div>' : (m.text ? `<div class="text">${linkify(esc(m.text))}</div>` : '');
   const hasBubble = !!(reply || own || fwd || text);
   const showWho = ctx.isChat && !out && newSender;
   const who = showWho ? `<div class="who" style="color:${userColor(m.from_id)}">${esc(names[m.from_id] || 'id' + m.from_id)}</div>` : '';
   const tick = out ? (m.id <= ctx.outRead ? ic('check2') : ic('check')) : '';
   const edited = m.update_time ? ' <span title="Изменено">(изм. ' + fmtTime(m.update_time) + ')</span>' : '';
-  const deleted = m.deleted || m.is_deleted;
   const time = `<span class="time">${edited || fmtTime(m.date)}${tick}</span>`;
   const side = out ? 'out' : 'in';
   const extra = `${showWho ? ' ns' : ''}${isNew ? ' new' : ''}${deleted ? ' deleted' : ''}`;
@@ -2574,7 +2573,6 @@ document.querySelectorAll('[data-calc]').forEach(b => b.onclick=() => calcPress(
 ['pointerup','pointercancel','touchend'].forEach(ev => $('neutral').addEventListener(ev, e => { neutralCorner(0,false); neutralCorner(1,false); }, {passive:true}));
 let tapTimes=[]; document.addEventListener('pointerup', () => { const now=Date.now(); tapTimes=tapTimes.filter(t=>now-t<650); tapTimes.push(now); if(tapTimes.length>=3){tapTimes=[];quickHide();} });
 if(window.DeviceMotionEvent) window.addEventListener('devicemotion', e => { const a=e.accelerationIncludingGravity; if(a && a.z < -8 && Math.abs(a.x)<3 && Math.abs(a.y)<3) quickHide(); }, {passive:true});
-$('neutral-close').onclick = hideNeutral;
 $('set-neutral').onchange = e => { settings.neutral=e.target.value; saveSettings(); if(settings.neutral==='off') hideNeutral(); else showNeutral(); };
 $('neutral-note').value = localStorage.getItem('vkd_neutral_note') || ''; $('neutral-note').oninput = e => localStorage.setItem('vkd_neutral_note', e.target.value);
 function neutralCorner(i, down){ neutralCorners[i]=down; clearTimeout(neutralHoldTimer); if(neutralCorners[0]&&neutralCorners[1]) neutralHoldTimer=setTimeout(() => { neutralCorners=[false,false]; hideNeutral(); },3000); }
