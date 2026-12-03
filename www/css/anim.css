@@ -1,0 +1,92 @@
+/* ===== композер: капля ===== */
+#composer{padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:0}
+#cmp-goo{position:relative;flex:1;min-width:0;display:flex;align-items:flex-end}
+#cmp-goo .gl{position:absolute;inset:0;pointer-events:none}
+#composer.morph .gl{filter:url(#goo)}
+.gp{position:absolute;left:0;top:0;bottom:0;right:0;border-radius:23px;background:var(--surface2);transition:right .55s cubic-bezier(.34,1.45,.5,1)}
+.gd{position:absolute;right:0;bottom:0;width:46px;height:46px;border-radius:50%;background:var(--acc);opacity:0;transform:translateX(-64px) scale(.25);transition:transform .6s cubic-bezier(.34,1.5,.5,1),opacity .25s,background .3s}
+#composer.has .gp,#composer.recording .gp{right:54px}
+#composer.has .gd{opacity:1;transform:none;animation:blob 3.4s ease-in-out .7s infinite}
+#composer.recording .gd{opacity:1;transform:scale(1.12);background:var(--bad);animation:ping 1.2s infinite}
+@keyframes blob{0%,100%{border-radius:50%;translate:0 0}25%{border-radius:46% 54% 52% 48%;translate:-1.5px -1px}50%{border-radius:54% 46% 48% 52%;translate:1px -1.5px}75%{border-radius:48% 52% 54% 46%;translate:1.5px .5px}}
+#cmp-ta{position:relative;z-index:1;flex:1;min-width:0;min-height:46px;background:transparent!important;border:0!important;box-shadow:none!important;padding:12px 18px;margin-right:0;transition:margin-right .55s cubic-bezier(.34,1.45,.5,1)}
+#composer.has #cmp-ta{margin-right:54px}
+#cmp-send{position:absolute;right:0;bottom:0;z-index:2;width:46px;height:46px;border-radius:50%;background:none!important;box-shadow:none!important;opacity:1!important;color:var(--text2);animation:none!important;transform:none!important;display:flex;align-items:center;justify-content:center}
+#composer.recording #cmp-send{transform:none!important}
+#cmp-send svg{position:absolute;width:22px;height:22px;stroke-width:2.1;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+#cmp-send .ic-up{opacity:0;transform:scale(.3) rotate(-90deg);color:#fff}
+#cmp-send .ic-mic{opacity:1}
+#composer.has #cmp-send .ic-up{opacity:1;transform:none}
+#composer.has #cmp-send .ic-mic{opacity:0;transform:scale(.3)}
+#composer.recording #cmp-send .ic-mic{color:#fff}
+#cmp-send.press .ic-mic{transform:scale(1.25)}
+#cmp-send.fly .ic-up{animation:flyUp .45s ease}
+@keyframes flyUp{45%{transform:translateY(-22px) scale(.8);opacity:0}46%{transform:translateY(18px);opacity:0}100%{transform:none;opacity:1}}
+#rec-strip{right:64px;left:10px}
+
+/* ===== колода меню: выпуклая ===== */
+#stack{perspective:none}
+.sc{transform-origin:50% 50%;backface-visibility:hidden;will-change:transform;transition:none}
+
+/* ===== аккаунты: галочка ===== */
+.acc-card .go{width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--on-acc,#fff);display:flex;align-items:center;justify-content:center;flex:none;margin-right:6px;box-shadow:0 3px 8px -2px color-mix(in srgb,var(--acc) 60%,transparent);animation:popIn .45s cubic-bezier(.34,1.56,.64,1)}
+.acc-card .go svg{width:16px;height:16px;stroke-width:3}
+.acc-card .x{width:34px;height:34px;color:var(--text2)}
+.acc-card .x svg{width:18px;height:18px}
+
+/* ===== настройки: две колонки ===== */
+.grp.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:none!important;box-shadow:none!important;border:0!important;padding:0 14px;border-radius:0}
+.grp.cmp .row{min-width:0;min-height:56px;padding:8px 10px;gap:9px;border:0!important;border-radius:16px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.06),0 3px 10px -6px rgba(0,0,0,.18);overflow:hidden;transition:transform .15s,background .2s}
+.grp.cmp .row:active{transform:scale(.97);background:var(--surface2)}
+.grp.cmp .row::before,.grp.cmp .row::after{display:none!important}
+.grp.cmp .ri{width:30px;height:30px;border-radius:10px;flex:none}
+.grp.cmp .ri svg{width:16px;height:16px}
+.grp.cmp .rl{min-width:0;font-size:13px;line-height:1.2;font-weight:500}
+.grp.cmp .rl small{display:block;font-size:10.5px;line-height:1.25;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
+.grp.cmp .rv svg{width:14px;height:14px}
+.grp.cmp .row:has(input[type=range]),.grp.cmp .row:has(input[type=password]),.grp.cmp .row:has(select){grid-column:1/-1}
+.grp.cmp .row:has(input[type=range]) .rl small,.grp.cmp .row:has(select) .rl small{white-space:normal}
+.grp.cmp .row:nth-last-child(1):nth-child(odd){grid-column:1/-1}
+.grp.cmp .switch{width:36px;height:22px;margin-left:auto;flex:none}
+.grp.cmp .switch span::before{left:3px;top:3px;width:16px;height:16px}
+.grp.cmp .switch input:checked + span::before{transform:translateX(14px)}
+.grp.cmp .row:has(.switch) .rl{padding-right:2px}
+.grp.cmp .color-dot{width:18px;height:18px}
+#set-scroll .label{margin-top:14px;margin-bottom:6px}
+
+/* ===== анимации (дёшево: только transform/opacity) ===== */
+@keyframes popIn{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes riseIn{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes slideIn{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes msgL{from{transform:translateX(-14px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+@keyframes msgR{from{transform:translateX(14px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes navPop{0%{transform:scale(1)}40%{transform:scale(1.22) translateY(-3px)}100%{transform:scale(1)}}
+@keyframes pillGrow{from{transform:scaleX(.4);opacity:0}to{transform:none;opacity:1}}
+@keyframes dotBeat{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.6}}
+@keyframes shimmer{0%{opacity:.4}50%{opacity:.8}100%{opacity:.4}}
+@keyframes toastIn{from{transform:translate(-50%,16px) scale(.92);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+#list>*:nth-child(-n+10),.dlg:nth-child(-n+10){animation:riseIn .38s cubic-bezier(.2,.8,.2,1) both}
+.dlg:nth-child(2){animation-delay:.04s}.dlg:nth-child(3){animation-delay:.08s}.dlg:nth-child(4){animation-delay:.12s}.dlg:nth-child(5){animation-delay:.16s}.dlg:nth-child(6){animation-delay:.2s}.dlg:nth-child(7){animation-delay:.24s}.dlg:nth-child(8){animation-delay:.28s}
+.grp.cmp .row:nth-child(-n+8),.cd:nth-child(-n+6),.kpi:nth-child(-n+6){animation:popIn .4s cubic-bezier(.2,.9,.3,1.15) both}
+.grp.cmp .row:nth-child(2n){animation-delay:.05s}.grp.cmp .row:nth-child(3){animation-delay:.1s}.grp.cmp .row:nth-child(5){animation-delay:.15s}
+.msg.in:last-child,.m.in:last-child{animation:msgL .3s cubic-bezier(.2,.9,.3,1.1)}
+.msg.out:last-child,.m.out:last-child{animation:msgR .3s cubic-bezier(.2,.9,.3,1.1)}
+#bnav button.on svg{animation:navPop .42s cubic-bezier(.3,1.4,.5,1)}
+#bnav button.on{animation:pillGrow .3s ease-out}
+.cnt:not(.hidden),.badge,.unr{animation:popIn .4s cubic-bezier(.34,1.56,.64,1)}
+.online,.dot-on,.av .on{animation:dotBeat 2.4s ease-in-out infinite}
+button,.row,.dlg,.tap{-webkit-tap-highlight-color:transparent}
+.ib:active,.sc:active,.tile:active,.chip:active{transform:scale(.94);transition:transform .12s}
+.btn:active{transform:scale(.96)}
+.empty-chat .ec-e{animation:floaty 3.2s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+.skel,.loading i{animation:shimmer 1.4s ease-in-out infinite}
+.switch span{transition:background .25s}
+.switch span::before,.switch span::after{transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.grp.cmp .rl{flex:1 1 0;min-width:0;overflow:hidden;overflow-wrap:anywhere}.grp.cmp .rl{display:block}
+.grp.cmp .row:has(.switch){display:grid;grid-template-columns:1fr auto;grid-template-areas:"ic sw" "tx tx";row-gap:6px;align-items:center;min-height:80px}
+.grp.cmp .row:has(.switch) .ri{grid-area:ic}
+.grp.cmp .row:has(.switch) .switch{grid-area:sw;margin:0}
+.grp.cmp .row:has(.switch) .rl{grid-area:tx;flex:none;overflow:hidden;overflow-wrap:normal}

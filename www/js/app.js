@@ -5,6 +5,31 @@
 const $ = id => document.getElementById(id);
 const Cap = window.Capacitor;
 const PL = (Cap && Cap.Plugins) || {};
+/* ================= ХРАНИЛИЩЕ ТОКЕНОВ В ПАМЯТИ УСТРОЙСТВА ================= */
+const VAULT = 'vkd_vault.json';
+const vaultOn = () => { try { const st = JSON.parse(localStorage.getItem('vkd_settings') || '{}'); return st.vault !== false; } catch(e){ return true; } };
+let vaultTm = 0;
+function vaultSave(){
+  if (!PL.Filesystem || !vaultOn()) return; clearTimeout(vaultTm);
+  vaultTm = setTimeout(() => {
+    try {
+      const data = JSON.stringify({ v: 1, t: Date.now(), cur: +localStorage.getItem('vkd_cur') || 0, accounts: (JSON.parse(localStorage.getItem('vkd_accounts') || '[]')).filter(a => a.token).map(a => ({ id: a.id, name: a.name, photo: a.photo, token: a.token, added: a.added })), gh: (JSON.parse(localStorage.getItem('vkd_settings') || '{}')).ghToken || '' });
+      PL.Filesystem.writeFile({ path: VAULT, data, directory: 'DATA', encoding: 'utf8' }).catch(() => {});
+    } catch(e){}
+  }, 400);
+}
+async function vaultRestore(){
+  if (!PL.Filesystem) return;
+  try {
+    const r = await Promise.race([PL.Filesystem.readFile({ path: VAULT, directory: 'DATA', encoding: 'utf8' }), new Promise((_, rej) => setTimeout(rej, 1500))]);
+    const v = JSON.parse(r.data); if (!v || !v.accounts) return;
+    const cur = JSON.parse(localStorage.getItem('vkd_accounts') || '[]');
+    if (!cur.some(a => a.token) && v.accounts.length){ localStorage.setItem('vkd_accounts', JSON.stringify(v.accounts)); localStorage.setItem('vkd_cur', v.cur || v.accounts[0].id); }
+    const st = JSON.parse(localStorage.getItem('vkd_settings') || '{}');
+    if (!st.ghToken && v.gh){ st.ghToken = v.gh; localStorage.setItem('vkd_settings', JSON.stringify(st)); }
+  } catch(e){}
+}
+
 const API = 'https://api.vk.com/method/', V = '5.199';
 const INIT_RENDER = 50, STEP_RENDER = 40, CACHE_MAX = 3000;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -36,7 +61,7 @@ function loadSettings(){
   if (settings.acc === '#3e88ec' || settings.acc === '#6d5efc') settings.acc = '#4b73c9';
   applySettings();
 }
-function saveSettings(){ localStorage.setItem('vkd_settings', JSON.stringify(settings)); applySettings(); }
+function saveSettings(){ localStorage.setItem('vkd_settings', JSON.stringify(settings)); applySettings(); vaultSave(); }
 function applySettings(){
   const r = document.documentElement;
   r.style.setProperty('--acc', settings.acc);
@@ -169,7 +194,7 @@ function loadAccounts(){
   const cur = +localStorage.getItem('vkd_cur');
   acc = accounts.find(a => a.id === cur && a.token && !a.expired) || null;
 }
-function saveAccounts(){ localStorage.setItem('vkd_accounts', JSON.stringify(accounts)); }
+function saveAccounts(){ localStorage.setItem('vkd_accounts', JSON.stringify(accounts)); vaultSave(); }
 function accCard(a, inSheet){
   const isCur = acc && a.id === acc.id;
   const sub = a.expired ? '<span style="color:var(--bad)">Токен устарел — войдите заново</span>' : isCur ? '<span class="cur">Текущий аккаунт</span>' : 'id' + a.id;
@@ -1592,7 +1617,7 @@ function renderSettings(){
   $('set-dark').checked = settings.dark;
   $('set-font').value = settings.font; $('font-v').textContent = settings.font + ' px';
   $('set-notif').checked = settings.notif; $('set-auto').checked = settings.auto;
-  $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = settings.vkDot; $('set-notrace').checked = settings.noTrace !== false; $('set-lock-mins').value = settings.autoLockMins || 0; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена'; $('set-neutral').value = settings.neutral || 'off';
+  $('set-vault').checked = settings.vault !== false; $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = settings.vkDot; $('set-notrace').checked = settings.noTrace !== false; $('set-lock-mins').value = settings.autoLockMins || 0; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена'; $('set-neutral').value = settings.neutral || 'off';
   $('set-neutral-start').checked = settings.neutralOnStart !== false; $('set-qh-tap').checked = !!settings.qhTap; $('set-qh-flip').checked = !!settings.qhFlip; $('set-cover').checked = settings.cover !== false; $('set-qh-shake').checked = !!settings.qhShake; $('set-blurpv').checked = settings.blurPv !== false; $('set-intruder').checked = !!settings.intruder; $('set-notif-mode').value = settings.notifMode || 'all'; $('set-gh-token').value = settings.ghToken || ''; $('row-pin2-s').textContent = decoyPin() ? 'Включён' : 'Выключен';
   $('pin-state').textContent = savedPin() ? 'Включён' : 'Выключен';
   $('bio-state').textContent = !savedPin() ? 'Сначала задайте ПИН-код' : settings.bio ? 'Включён' : 'Выключен';
@@ -1612,6 +1637,7 @@ $('set-auto').onchange = e => { settings.auto = e.target.checked; saveSettings()
 $('set-relock').onchange = e => { settings.relock = e.target.checked; saveSettings(); };
 $('set-notrace').onchange = e => { settings.noTrace = e.target.checked; saveSettings(); toast(e.target.checked ? 'Режим «без следа» включён' : 'Режим «без следа» выключен'); };
 $('set-lock-mins').oninput = e => { settings.autoLockMins = +e.target.value; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена'; saveSettings(); resetActivityTimer(); };
+$('set-vault').onchange = e => { settings.vault = e.target.checked; saveSettings(); if (!e.target.checked && PL.Filesystem) PL.Filesystem.deleteFile({ path: VAULT, directory: 'DATA' }).catch(() => {}); toast(e.target.checked ? 'Токены хранятся в памяти устройства' : 'Токены удалены из памяти'); };
 $('set-vkdot').onchange = e => { settings.vkDot = e.target.checked; saveSettings(); renderDialogs(); renderHome(); };
 $('set-notif').onchange = async e => {
   if (e.target.checked){ const ok = await ensureNotif(); if (!ok){ e.target.checked = false; return; } }
@@ -3060,6 +3086,8 @@ async function sendVoice(blob, peer, dur){
   sendBtn.addEventListener('pointerup', e => end(e, false));
   sendBtn.addEventListener('pointercancel', e => end(e, true));
 })();
+/* капля отправки: на время перетекания включаем «липкий» фильтр */
+(function(){ let had = false, tm = 0; new MutationObserver(() => { const h = cmpBox.classList.contains('has'); if (h === had) return; had = h; cmpBox.classList.add('morph'); clearTimeout(tm); tm = setTimeout(() => cmpBox.classList.remove('morph'), 700); }).observe(cmpBox, { attributes: true, attributeFilter: ['class'] }); })();
 taEl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && navigator.maxTouchPoints === 0){ e.preventDefault(); sendText(); } });
 
 /* черновики и пустой чат */
@@ -3099,8 +3127,11 @@ $('friends-body').addEventListener('click', e => {
   function measure(){ const cards = inner.children; if (!cards.length) return; const f = cards[0], s = cards[n] || cards[0]; copyH = n > 0 && cards[n] ? cards[n].offsetTop - f.offsetTop : 0; tops = [...cards].map(c => c.offsetTop + c.offsetHeight / 2); CH = f.offsetHeight; }
   function upd(){
     raf = 0; if (!tops.length) return; const h = host.clientHeight || 1, c = host.scrollTop + h / 2; let best = 0, bd = 1e9;
-    for (let i = 0; i < tops.length; i++){ const d = Math.abs(tops[i] - c); if (d < bd){ bd = d; best = i; } if (d > h * .8) continue; const k = Math.min(1, d / (h * .55)), el = inner.children[i];
-      el.style.transform = `scale(${(1 - .12 * k).toFixed(3)})`; el.style.opacity = (1 - .15 * k).toFixed(2); el.style.zIndex = 100 - Math.round(k * 90) ; }
+    for (let i = 0; i < tops.length; i++){ const d = Math.abs(tops[i] - c); if (d < bd){ bd = d; best = i; } if (d > h * .9){ const f = inner.children[i]; if (f._in){ f._in = 0; f.style.zIndex = 1; f.style.opacity = '.75'; } continue; } const sd = tops[i] - c, t = Math.max(-1.3, Math.min(1.3, sd / (h * .5))), a = Math.abs(t), el = inner.children[i]; el._in = 1;
+      /* выпуклая колода: центр ближе всех, соседи прячутся за ним и выезжают плавно */
+      const ty = 0, rot = -Math.max(-1, Math.min(1, t)) * 24, sc = 1 - .1 * Math.min(a, 1.2);
+      el.style.transform = `perspective(900px) translate3d(0,${ty.toFixed(1)}px,${(-a * 40).toFixed(1)}px) rotateX(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+      el.style.opacity = (1 - .22 * Math.min(a, 1.2)).toFixed(2); el.style.zIndex = 1000 - Math.round(d); }
     if (best !== lastC){ if (lastC >= 0) buzz(7); lastC = best; }
     clearTimeout(idle); idle = setTimeout(wrap, 120);
   }
@@ -3139,10 +3170,13 @@ function boot2(){
   if (acc){ token = acc.token; me = acc.id; startApp(); if (settings.notif) ensureNotif(); }
   else showLogin();
 }
+(async () => {
+await vaultRestore();
 try {
   loadSettings(); loadAccounts(); resetActivityTimer(); applyBranding(); applySecure();
   if (settings.neutral && settings.neutral !== 'off' && settings.neutralOnStart !== false) showNeutral();
   if (savedPin() && acc) showLock('unlock'); else boot2();
 } catch(e){ console.error(e); showLogin(); }
+})();
 
 })();
