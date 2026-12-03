@@ -2811,6 +2811,149 @@ document.addEventListener('click', async e => {
 });
 
 
+
+/* ================= НОВЫЕ РАЗДЕЛЫ: без ответа, закладки, скорость ответов, календарь, дни рождения ================= */
+const NEWP = {};
+const dkey = ts => { const d = new Date(ts * 1000); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+const fmtAgo = sec => { sec = Math.max(0, sec); const m = Math.round(sec / 60); if (m < 60) return (m || 1) + ' мин'; const h = Math.round(m / 60); if (h < 48) return h + ' ч'; return Math.round(h / 24) + ' дн'; };
+const fmtWait = sec => sec < 90 ? Math.round(sec) + ' с' : sec < 5400 ? Math.round(sec / 60) + ' мин' : sec < 172800 ? (sec / 3600).toFixed(1).replace('.', ',') + ' ч' : Math.round(sec / 86400) + ' дн';
+const peerKind = p => p < 0 ? 'group' : p >= 2e9 ? 'chat' : 'user';
+const realMsgs = c => (c.items || []).filter(m => !m.action && m.date);
+const lastReal = c => { const a = realMsgs(c); return a[a.length - 1]; };
+const rowOf = (peer, title, sub, extra) => `<button class="row" data-peer="${peer}"><div class="ri" style="background:none;padding:0">${avatarHTML(peer, nmOf(peer), (dmap[peer] || {}).photo)}</div><div class="rl">${esc(title)}<small>${sub}</small></div>${extra || ''}</button>`;
+const chipsHTML = (key, cur, arr) => `<div class="chips-row" style="padding:0 16px 10px">${arr.map(([v, l]) => `<button class="chip${String(cur) === String(v) ? ' on' : ''}" data-fk="${key}" data-fv="${v}">${l}</button>`).join('')}</div>`;
+function bindPanel(body, redraw){
+  body.onclick = e => {
+    const f = e.target.closest('[data-fk]'); if (f){ redraw(f.dataset.fk, f.dataset.fv); return; }
+    const x = e.target.closest('[data-do]'); if (x){ e.stopPropagation(); redraw('do', x.dataset.do); return; }
+    const p = e.target.closest('[data-peer]'); if (p){ const peer = +p.dataset.peer, mid = +(p.dataset.mid || 0); ['unans', 'bm', 'resp', 'heat', 'bday'].forEach(k => closePanel(k + '-panel')); show('main', false); openChat(peer).then(() => { if (mid) setTimeout(() => jumpTo(mid), 700); }); return; }
+    const u = e.target.closest('[data-profile]'); if (u && window.openProfile) openProfile(+u.dataset.profile);
+  };
+}
+
+/* 1. Без ответа */
+NEWP['unans-panel'] = async function(){
+  const body = $('unans-body'); const doneKey = 'vkd_ua:' + me; let st = lsGet('vkd_uaf:' + me, { age: 1, kind: 'all' });
+  const chats = await readCachedChats(); const done = lsGet(doneKey, {});
+  const draw = () => {
+    const now = Date.now() / 1000, minAge = +st.age * 3600;
+    const list = chats.map(c => ({ c, m: lastReal(c) })).filter(x => x.m && !isOut(x.m) && x.m.from_id !== me && now - x.m.date >= minAge && done[x.c.peer] !== x.m.id && (st.kind === 'all' || peerKind(x.c.peer) === st.kind))
+      .sort((a, b) => a.m.date - b.m.date);
+    body.innerHTML = `<div class="pad" style="padding-top:4px"><div class="note" style="margin:0 16px 10px">Чаты, где последнее сообщение от собеседника и вы ещё не ответили. Данные берутся из сохранённых переписок.</div>
+      ${chipsHTML('age', st.age, [[0, 'Все'], [1, '1 ч+'], [6, '6 ч+'], [24, 'Сутки+'], [72, '3 дня+']])}${chipsHTML('kind', st.kind, [['all', 'Все чаты'], ['user', 'Личные'], ['chat', 'Беседы'], ['group', 'Сообщества']])}
+      <div class="grp">${list.length ? list.slice(0, 120).map(x => rowOf(x.c.peer, nmOf(x.c.peer), esc((x.m.text || preview(x.m) || 'Вложение').slice(0, 80)) + ' · ждёт ' + fmtAgo(now - x.m.date), `<span class="rv"><span class="pill" data-do="${x.c.peer}:${x.m.id}">Готово</span></span>`)).join('') : '<div class="nothing">Всё отвечено</div>'}</div>
+      ${list.length ? `<div style="padding:12px 16px"><button class="btn ghost" data-do="all" style="width:100%">Отметить все как готовые</button></div>` : ''}</div>`;
+    bindPanel(body, (k, v) => {
+      if (k === 'age' || k === 'kind'){ st[k] = v; lsSet('vkd_uaf:' + me, st); }
+      else if (k === 'do'){ if (v === 'all') list.forEach(x => done[x.c.peer] = x.m.id); else { const [p, id] = v.split(':'); done[p] = +id; } lsSet(doneKey, done); }
+      draw();
+    });
+  };
+  draw();
+};
+
+/* 2. Закладки */
+const bmKey = () => 'vkd_bm:' + me;
+const getBm = () => lsGet(bmKey(), []);
+function addBookmark(mid){
+  const m = chatAll.find(x => x.id === mid); if (!m) return;
+  const L = getBm(); if (L.some(b => b.peer === curChat && b.id === mid)){ toast('Уже в закладках'); return; }
+  const note = prompt('Заметка к закладке (можно пусто)') ; if (note === null) return;
+  L.unshift({ peer: curChat, id: mid, date: m.date, from: isOut(m) ? me : m.from_id, text: (m.text || preview(m) || 'Вложение').slice(0, 600), note: note.trim(), ts: Date.now() });
+  lsSet(bmKey(), L.slice(0, 500)); toast('Добавлено в закладки');
+}
+NEWP['bm-panel'] = function(){
+  const body = $('bm-body'); let q = '';
+  const draw = () => {
+    const L = getBm().filter(b => !q || (b.text + ' ' + b.note + ' ' + nmOf(b.peer)).toLowerCase().includes(q));
+    body.innerHTML = `<div class="pad" style="padding-top:4px"><div class="search" style="margin:0 16px 10px"><svg class="i"><use href="#i-search"/></svg><input id="bm-q" placeholder="Поиск по закладкам" value="${esc(q)}" autocomplete="off"></div>
+      <div class="note" style="margin:0 16px 10px">Чтобы добавить, удерживайте сообщение в чате и выберите «В закладки». Закладки хранятся только на этом устройстве.</div>
+      <div class="grp">${L.length ? L.map(b => `<button class="row" data-peer="${b.peer}" data-mid="${b.id}"><div class="rl"><b>${esc(nmOf(b.peer))}</b><small>${esc(b.text)}</small>${b.note ? `<small style="color:var(--acc);font-weight:700">${esc(b.note)}</small>` : ''}<small>${new Date(b.date * 1000).toLocaleDateString('ru-RU')} ${fmtTime(b.date)}</small></div><span class="rv"><span class="pill" data-do="${b.peer}:${b.id}">Убрать</span></span></button>`).join('') : '<div class="nothing">Закладок пока нет</div>'}</div>
+      ${L.length ? `<div style="padding:12px 16px"><button class="btn ghost" data-do="export" style="width:100%">Скопировать все закладки</button></div>` : ''}</div>`;
+    const inp = $('bm-q'); inp.oninput = () => { q = inp.value.toLowerCase().trim(); const pos = inp.selectionStart; draw(); const n = $('bm-q'); n.focus(); n.setSelectionRange(pos, pos); };
+    bindPanel(body, (k, v) => {
+      if (k === 'do'){
+        if (v === 'export'){ copyText(getBm().map(b => `${nmOf(b.peer)}, ${new Date(b.date * 1000).toLocaleString('ru-RU')}\n${b.text}${b.note ? '\nЗаметка: ' + b.note : ''}`).join('\n\n')); return; }
+        const [p, id] = v.split(':'); lsSet(bmKey(), getBm().filter(b => !(b.peer === +p && b.id === +id))); draw();
+      }
+    });
+  };
+  draw();
+};
+
+/* 3. Скорость ответов */
+NEWP['resp-panel'] = async function(){
+  const body = $('resp-body'); body.innerHTML = '<div class="nothing">Считаем…</div>';
+  const chats = await readCachedChats(); const GAP = 12 * 3600;
+  const med = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
+  const rows = chats.map(c => {
+    const a = realMsgs(c), mine = [], theirs = [];
+    for (let i = 1; i < a.length; i++){ const p = a[i - 1], q = a[i], dt = q.date - p.date; if (dt <= 0 || dt > GAP) continue; const po = isOut(p), qo = isOut(q); if (po !== qo) (qo ? mine : theirs).push(dt); }
+    return { peer: c.peer, mine: med(mine), theirs: med(theirs), nm: mine.length, nt: theirs.length };
+  }).filter(r => r.nm + r.nt >= 3);
+  const allMine = [], allTheirs = []; chats.forEach(c => { const a = realMsgs(c); for (let i = 1; i < a.length; i++){ const dt = a[i].date - a[i - 1].date; if (dt <= 0 || dt > GAP) continue; const po = isOut(a[i - 1]), qo = isOut(a[i]); if (po !== qo) (qo ? allMine : allTheirs).push(dt); } });
+  let sort = 'theirs';
+  const draw = () => {
+    const list = rows.filter(r => r[sort] != null).sort((a, b) => a[sort] - b[sort]);
+    body.innerHTML = `<div class="pad" style="padding-top:4px"><div class="tiles" style="grid-template-columns:1fr 1fr;padding:0 16px 10px"><div class="kpi"><b>${med(allMine) == null ? '—' : fmtWait(med(allMine))}</b><small>вы отвечаете (медиана)</small></div><div class="kpi"><b>${med(allTheirs) == null ? '—' : fmtWait(med(allTheirs))}</b><small>вам отвечают (медиана)</small></div></div>
+      <div class="note" style="margin:0 16px 10px">Считаются ответы, пришедшие в течение 12 часов после сообщения собеседника, по сохранённым перепискам.</div>
+      ${chipsHTML('sort', sort, [['theirs', 'Кто отвечает мне быстрее'], ['mine', 'Кому отвечаю быстрее']])}
+      <div class="grp">${list.length ? list.slice(0, 60).map((r, i) => rowOf(r.peer, (i + 1) + '. ' + nmOf(r.peer), 'вы: ' + (r.mine == null ? '—' : fmtWait(r.mine)) + ' · собеседник: ' + (r.theirs == null ? '—' : fmtWait(r.theirs)), `<span class="rv"><b>${fmtWait(r[sort])}</b></span>`)).join('') : '<div class="nothing">Недостаточно сохранённых переписок</div>'}</div></div>`;
+    bindPanel(body, (k, v) => { if (k === 'sort'){ sort = v; draw(); } });
+  };
+  draw();
+};
+
+/* 4. Календарь активности */
+NEWP['heat-panel'] = async function(){
+  const body = $('heat-body'); body.innerHTML = '<div class="nothing">Считаем…</div>';
+  const chats = await readCachedChats(); const by = {}, perDayChat = {};
+  chats.forEach(c => realMsgs(c).forEach(m => { const k = dkey(m.date); by[k] = (by[k] || 0) + 1; (perDayChat[k] = perDayChat[k] || {})[c.peer] = (perDayChat[k][c.peer] || 0) + 1; }));
+  const WEEKS = 26, today = new Date(); today.setHours(0, 0, 0, 0);
+  const dow = (today.getDay() + 6) % 7; const start = new Date(today); start.setDate(start.getDate() - dow - (WEEKS - 1) * 7);
+  const max = Math.max(1, ...Object.values(by)); const cells = [];
+  for (let w = 0; w < WEEKS; w++) for (let d = 0; d < 7; d++){ const dt = new Date(start); dt.setDate(start.getDate() + w * 7 + d); if (dt > today){ cells.push(null); continue; } const k = dkey(dt / 1000), n = by[k] || 0; cells.push({ k, n, lv: n ? Math.min(4, 1 + Math.floor(n / max * 3.999)) : 0 }); }
+  const keys = Object.keys(by).sort(); let best = 0, run = 0, prev = null;
+  keys.forEach(k => { const d = new Date(k + 'T00:00:00'); run = prev && (d - prev) === 86400000 ? run + 1 : 1; best = Math.max(best, run); prev = d; });
+  let cur = 0; const t = new Date(today); if (!by[dkey(t / 1000)]) t.setDate(t.getDate() - 1); while (by[dkey(t / 1000)]){ cur++; t.setDate(t.getDate() - 1); }
+  const total = Object.values(by).reduce((a, b) => a + b, 0), topDay = keys.sort((a, b) => by[b] - by[a])[0];
+  const draw = sel => {
+    const det = sel ? (() => { const L = Object.entries(perDayChat[sel] || {}).sort((a, b) => b[1] - a[1]).slice(0, 8); return `<div class="cd"><div class="cd-h">${new Date(sel + 'T00:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })} · ${by[sel] || 0}</div>${L.map(([p, n]) => `<div class="line"><span>${esc(nmOf(+p))}</span><b>${n}</b></div>`).join('') || '<div class="nothing">Нет сообщений</div>'}</div>`; })() : '';
+    body.innerHTML = `<div class="pad" style="padding-top:4px"><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr));padding:0 16px 10px"><div class="kpi"><b>${cur}</b><small>дней подряд</small></div><div class="kpi"><b>${best}</b><small>лучшая серия</small></div><div class="kpi"><b>${keys.length}</b><small>активных дней</small></div></div>
+      <div class="cd" style="margin:0 16px 12px"><div class="cd-h">Последние ${WEEKS} недель</div><div class="heat">${cells.map(c => c ? `<i class="l${c.lv}${c.k === sel ? ' sel' : ''}" data-day="${c.k}"></i>` : '<i class="nil"></i>').join('')}</div>
+      <div class="lead">${total} сообщений в кэше${topDay ? ' · рекорд ' + by[topDay] + ' (' + new Date(topDay + 'T00:00:00').toLocaleDateString('ru-RU') + ')' : ''}</div></div><div style="margin:0 16px">${det}</div></div>`;
+    body.onclick = e => { const d = e.target.closest('[data-day]'); if (d) draw(d.dataset.day); };
+  };
+  draw('');
+};
+
+/* 5. Дни рождения */
+NEWP['bday-panel'] = async function(){
+  const body = $('bday-body'); body.innerHTML = '<div class="nothing">Загружаем друзей…</div>';
+  let fr = []; try { const r = await api('friends.get', { fields: 'bdate,photo_100', count: 5000 }); fr = r.items || r || []; } catch(e){ body.innerHTML = '<div class="nothing">Не удалось загрузить список друзей</div>'; return; }
+  const now = new Date(); now.setHours(0, 0, 0, 0); const list = [];
+  fr.forEach(f => { if (!f.bdate) return; const [d, m, y] = f.bdate.split('.').map(Number); if (!d || !m) return; let nx = new Date(now.getFullYear(), m - 1, d); if (nx < now) nx = new Date(now.getFullYear() + 1, m - 1, d); list.push({ f, d, m, y, nx, days: Math.round((nx - now) / 86400000), age: y ? nx.getFullYear() - y : null }); });
+  list.sort((a, b) => a.days - b.days); let span = 30;
+  const draw = () => {
+    const L = list.filter(x => x.days <= span);
+    body.innerHTML = `<div class="pad" style="padding-top:4px">${chipsHTML('span', span, [[7, 'Неделя'], [30, 'Месяц'], [90, '3 месяца'], [366, 'Год']])}
+      <div class="grp">${L.length ? L.map(x => `<button class="row" data-profile="${x.f.id}"><div class="ri" style="background:none;padding:0">${avatarHTML(x.f.id, x.f.first_name + ' ' + x.f.last_name, x.f.photo_100)}</div><div class="rl">${esc(x.f.first_name + ' ' + x.f.last_name)}<small>${x.nx.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}${x.age ? ' · исполнится ' + x.age : ''}</small></div><span class="rv"><b style="color:${x.days === 0 ? 'var(--acc)' : 'inherit'}">${x.days === 0 ? 'Сегодня' : x.days === 1 ? 'Завтра' : 'через ' + x.days + ' дн'}</b></span></button>`).join('') : '<div class="nothing">В этом периоде дней рождения нет</div>'}</div>
+      <div class="note" style="margin:10px 16px">Показаны друзья, у которых открыта дата рождения: ${list.length} из ${fr.length}.</div></div>`;
+    bindPanel(body, (k, v) => { if (k === 'span'){ span = +v; draw(); } });
+  };
+  draw();
+};
+
+const _openPanelN = openPanel;
+openPanel = function(id){ _openPanelN(id); if (NEWP[id]) NEWP[id](); };
+const _goBackN = goBack;
+goBack = function(){ const o = Object.keys(NEWP).find(id => isOpen(id)); if (o) return closePanel(o); return _goBackN(); };
+(function(){
+  const orig = openMsgSheet;
+  openMsgSheet = function(mid){ orig(mid); const g = $('msg-sheet-body').querySelector('.grp'); if (!g) return;
+    const b = document.createElement('button'); b.className = 'row'; b.innerHTML = `<div class="ri g-orange">${ic('heart')}</div><div class="rl">В закладки</div>`; b.onclick = () => { closeMsgSheet(); addBookmark(mid); }; g.appendChild(b); };
+})();
+
 /* индикатор сети */
 (function(){ const el = $('offline'); const upd = () => el.classList.toggle('on', !navigator.onLine); addEventListener('online', upd); addEventListener('offline', upd); upd(); })();
 /* ================= СТАРТ ================= */
