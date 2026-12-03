@@ -2810,27 +2810,6 @@ document.addEventListener('click', async e => {
   else if (b.dataset.ci === 'online') openOnline(curChat, nmOf(curChat));
 });
 
-/* ================= КОЛОДА РАЗДЕЛОВ (листающийся стек) ================= */
-(function(){
-  const deck = document.querySelector('.tiles'); if (!deck) return;
-  const tiles = [...deck.children]; const dots = document.createElement('div'); dots.className = 'deck-dots';
-  dots.innerHTML = tiles.map(() => '<i></i>').join(''); deck.after(dots);
-  let raf = 0, cur = -1, mids = [];
-  const measure = () => { const w = deck.clientWidth; mids = tiles.map(t => t.offsetLeft + t.offsetWidth / 2); return w; };
-  const upd = () => {
-    raf = 0; const w = deck.clientWidth || 1, c = deck.scrollLeft + w / 2; let best = 0, bd = 1e9;
-    tiles.forEach((t, i) => {
-      const d = Math.abs(mids[i] - c) / (w * .72), k = Math.min(1, d);
-      t.style.setProperty('--s', (1 - .1 * k).toFixed(3)); t.style.setProperty('--o', (1 - .35 * k).toFixed(3));
-      t.style.zIndex = 10 - Math.round(k * 9);
-      if (d < bd){ bd = d; best = i; }
-    });
-    if (best !== cur){ cur = best; [...dots.children].forEach((d, i) => d.classList.toggle('on', i === best)); }
-  };
-  deck.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(upd); }, { passive: true });
-  const init = () => { measure(); upd(); };
-  new ResizeObserver(init).observe(deck); init(); setTimeout(init, 300);
-})();
 /* ================= СТАРТ ================= */
 function boot2(){
   if (acc){ token = acc.token; me = acc.id; startApp(); if (settings.notif) ensureNotif(); }
