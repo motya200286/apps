@@ -1717,6 +1717,13 @@ function neutralCorner(i, down){ neutralCorners[i]=down; clearTimeout(neutralHol
 $('pin-pad').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) pressPin(b.dataset.k); });
 $('lock-cancel').onclick = () => { afterPinSet = null; pinKey = 'vkd_pin'; hideLock(); };
 $('go').onclick = () => addAccount($('link').value.trim());
+const VK_AUTH = 'https://oauth.vk.com/authorize?client_id=2685278&redirect_uri=https://api.vk.com/blank.html&display=page&scope=offline,friends,messages,video,notify,photos,audio,status,wall,docs,groups,notifications,stats,email,phone&response_type=token';
+$('vk-oauth').onclick = async () => {
+  if (Identity && Identity.vkAuth){
+    try { const r = await Identity.vkAuth({ url: VK_AUTH, stop: 'https://api.vk.com/blank.html' }); if (r && r.url){ $('link').value = r.url; addAccount(r.url); } }
+    catch(e){ if (!/cancel/i.test(String(e && e.message || e))) toast('Не удалось открыть вход ВК'); }
+  } else { window.open(VK_AUTH, '_blank'); toast('Скопируйте адрес после входа и вставьте ниже'); }
+};
 $('login-back').onclick = () => acc && show('home', true);
 function accClick(e){
   const rm = e.target.closest('[data-rm]'); if (rm){ e.stopPropagation(); removeAccount(+rm.dataset.rm); return; }

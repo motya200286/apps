@@ -33,6 +33,15 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
 
+import android.app.Dialog;
+import android.graphics.Color;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.webkit.CookieManager;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -255,5 +264,56 @@ public class AppIdentityPlugin extends Plugin {
                 call.reject(e.getMessage() == null ? "ошибка загрузки" : e.getMessage());
             }
         }).start();
+    }
+
+    private boolean vkDone = false;
+
+    @PluginMethod
+    public void vkAuth(PluginCall call) {
+        final String url = call.getString("url", "");
+        final String stop = call.getString("stop", "https://api.vk.com/blank.html");
+        vkDone = false;
+        getActivity().runOnUiThread(() -> {
+            try {
+                final Dialog d = new Dialog(getActivity(), android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+                FrameLayout root = new FrameLayout(getActivity());
+                root.setBackgroundColor(Color.WHITE);
+                final WebView wv = new WebView(getActivity());
+                wv.getSettings().setJavaScriptEnabled(true);
+                wv.getSettings().setDomStorageEnabled(true);
+                CookieManager.getInstance().setAcceptCookie(true);
+                wv.setWebViewClient(new WebViewClient() {
+                    private boolean check(String u) {
+                        if (u != null && !vkDone && (u.startsWith(stop) || u.contains("access_token="))) {
+                            vkDone = true;
+                            JSObject o = new JSObject();
+                            o.put("url", u);
+                            call.resolve(o);
+                            d.dismiss();
+                            return true;
+                        }
+                        return false;
+                    }
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                        return check(r.getUrl().toString());
+                    }
+                    @Override
+                    public void onPageStarted(WebView v, String u, Bitmap f) {
+                        check(u);
+                    }
+                });
+                root.addView(wv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                d.setContentView(root);
+                d.setOnDismissListener(x -> {
+                    if (!vkDone) { vkDone = true; call.reject("cancelled"); }
+                    wv.destroy();
+                });
+                d.show();
+                wv.loadUrl(url);
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? "ошибка окна входа" : e.getMessage());
+            }
+        });
     }
 }
