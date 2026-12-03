@@ -782,6 +782,7 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
         <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-finger"/></svg></div><div class="rl">Вход по отпечатку<small id="bio-state">Нужен ПИН-код</small></div><label class="switch"><input type="checkbox" id="set-bio"><span></span></label></div>
         <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-sync"/></svg></div><div class="rl">Блокировать при выходе<small>Через 30 секунд в фоне</small></div><label class="switch"><input type="checkbox" id="set-relock"><span></span></label></div>
         <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Автоблокировка<small id="lock-mins-v">Выключена</small></div><input type="range" id="set-lock-mins" min="0" max="60" step="1"></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Нейтральный экран<small>Показывается при запуске и быстром скрытии</small></div><select id="set-neutral" class="rv"><option value="off">Выключен</option><option value="calculator">Калькулятор</option><option value="notes">Заметки</option><option value="weather">Погода</option></select></div>
       </div>
 
       <div class="label" style="padding-left:20px">Поведение</div>
@@ -806,6 +807,26 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
         <button class="row danger" id="row-logout"><div class="ri g-red"><svg class="i"><use href="#i-out"/></svg></div><div class="rl">Удалить аккаунт с устройства</div></button>
       </div>
       <div class="foot">Диалоги · данные хранятся только на устройстве</div>
+    </div>
+  </div>
+
+  <!-- НЕЙТРАЛЬНЫЙ ЭКРАН -->
+  <div id="neutral" class="screen hidden" style="z-index:1000;background:var(--bg)">
+    <div class="bar"><div class="wordmark"><img src="icon.png" alt=""><span id="neutral-title">Калькулятор</span></div><button class="ib" id="neutral-close" title="Открыть приложение"><svg class="i"><use href="#i-lock"/></svg></button></div>
+    <div class="scroll" style="padding:24px 20px">
+      <div id="neutral-calc">
+        <input id="calc-display" class="big-title" value="0" readonly style="width:100%;border:0;background:transparent;text-align:right;font-size:34px;color:var(--txt);font-weight:800;outline:0">
+        <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:8px;margin-top:20px">
+          <button class="btn" data-calc="C">C</button><button class="btn" data-calc="⌫">⌫</button><button class="btn" data-calc="%">%</button><button class="btn" data-calc="/">÷</button>
+          <button class="btn" data-calc="7">7</button><button class="btn" data-calc="8">8</button><button class="btn" data-calc="9">9</button><button class="btn" data-calc="*">×</button>
+          <button class="btn" data-calc="4">4</button><button class="btn" data-calc="5">5</button><button class="btn" data-calc="6">6</button><button class="btn" data-calc="-">−</button>
+          <button class="btn" data-calc="1">1</button><button class="btn" data-calc="2">2</button><button class="btn" data-calc="3">3</button><button class="btn" data-calc="+">+</button>
+          <button class="btn" data-calc="0" style="grid-column:span 2">0</button><button class="btn" data-calc=".">.</button><button class="btn" data-calc="=">=</button>
+        </div>
+      </div>
+      <div id="neutral-notes" class="hidden"><div class="label">Заметки</div><textarea id="neutral-note" rows="14" placeholder="Запишите что-нибудь…" style="width:100%;resize:vertical"></textarea></div>
+      <div id="neutral-weather" class="hidden"><div class="hero"><h2>Сегодня</h2><p id="neutral-weather-text">Погода доступна после подключения к интернету</p></div></div>
+      <p style="color:var(--mute);font-size:12px;text-align:center;margin-top:22px">Удерживайте левый и правый верхние углы одновременно 3 секунды</p>
     </div>
   </div>
 
@@ -884,9 +905,9 @@ const PRESETS = [
   ['#6d5efc','Аврора'],['#2f6bff','Сапфир'],['#0ea5a4','Лагуна'],['#16a34a','Изумруд'],
   ['#c9973a','Шампань'],['#e0245e','Рубин'],['#8b5cf6','Аметист'],['#3f3f46','Графит']
 ];
-const defaults = { dark:false, acc:'#6d5efc', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, animStickers:true };
+const defaults = { dark:false, acc:'#6d5efc', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', animStickers:true };
 let settings = { ...defaults };
-let activityTimer = null, lastActivityAt = Date.now();
+let activityTimer = null, lastActivityAt = Date.now(), calcExpr = '', neutralCorners = [false, false], neutralHoldTimer = null;
 function loadPins(){ try { pinnedChats = JSON.parse(localStorage.getItem('vkd_pins:' + me) || '{}'); } catch(e){ pinnedChats = {}; } }
 function savePins(){ localStorage.setItem('vkd_pins:' + me, JSON.stringify(pinnedChats)); }
 function togglePin(peer){ pinnedChats[peer] = !pinnedChats[peer]; if (!pinnedChats[peer]) delete pinnedChats[peer]; savePins(); dialogs.sort((a,b) => (+!!pinnedChats[b.peer] - +!!pinnedChats[a.peer]) || (b.date - a.date)); renderDialogs(); renderHome(); toast(pinnedChats[peer] ? 'Чат закреплён' : 'Чат откреплён'); }
@@ -2431,7 +2452,7 @@ function renderSettings(){
   $('set-dark').checked = settings.dark;
   $('set-font').value = settings.font; $('font-v').textContent = settings.font + ' px';
   $('set-notif').checked = settings.notif; $('set-auto').checked = settings.auto;
-  $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = settings.vkDot; $('set-notrace').checked = settings.noTrace !== false; $('set-lock-mins').value = settings.autoLockMins || 0; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена';
+  $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = settings.vkDot; $('set-notrace').checked = settings.noTrace !== false; $('set-lock-mins').value = settings.autoLockMins || 0; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена'; $('set-neutral').value = settings.neutral || 'off';
   $('pin-state').textContent = savedPin() ? 'Включён' : 'Выключен';
   $('bio-state').textContent = !savedPin() ? 'Сначала задайте ПИН-код' : settings.bio ? 'Включён' : 'Выключен';
   $('acc-state').textContent = acc ? (acc.name || 'id' + acc.id) + ' · всего ' + accounts.length : '';
@@ -2495,6 +2516,19 @@ $('row-logout').onclick = () => acc && removeAccount(acc.id);
 
 function resetActivityTimer(){ lastActivityAt = Date.now(); clearInterval(activityTimer); if (settings.autoLockMins && savedPin()) activityTimer = setInterval(() => { if (started && appActive && Date.now() - lastActivityAt >= settings.autoLockMins * 60000 && $('lock').classList.contains('hidden')) showLock('unlock'); }, 5000); }
 ['click','pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, () => { lastActivityAt = Date.now(); } , { passive:true }));
+function showNeutral(){ const mode=settings.neutral || 'off'; if(mode==='off') return; $('neutral').classList.remove('hidden'); [['calculator','neutral-calc'],['notes','neutral-notes'],['weather','neutral-weather']].forEach(([x,id]) => $(id).classList.toggle('hidden', x!==mode)); $('neutral-title').textContent = mode==='calculator' ? 'Калькулятор' : mode==='notes' ? 'Заметки' : 'Погода'; }
+function hideNeutral(){ $('neutral').classList.add('hidden'); }
+function quickHide(){ if(settings.neutral && settings.neutral!=='off'){ showNeutral(); toast('Экран скрыт'); } }
+function calcPress(k){ const d=$('calc-display'); if(k==='C'){calcExpr='';d.value='0';return} if(k==='⌫'){calcExpr=calcExpr.slice(0,-1);d.value=calcExpr||'0';return} if(k==='='){ if(!/^[0-9+*/.()% -]+$/.test(calcExpr)) return; try { const v=Function('"use strict";return ('+calcExpr.replace(/%/g,'/100')+')')(); calcExpr=String(Number.isFinite(v)?Math.round(v*1e10)/1e10:'Ошибка'); d.value=calcExpr; } catch(e){d.value='Ошибка';calcExpr='';} return } if(calcExpr==='Ошибка') calcExpr=''; calcExpr += k; d.value=calcExpr; }
+document.querySelectorAll('[data-calc]').forEach(b => b.onclick=() => calcPress(b.dataset.calc));
+['pointerdown','touchstart'].forEach(ev => $('neutral').addEventListener(ev, e => { if(e.clientX < 60) neutralCorner(0,true); if(e.clientX > innerWidth-60) neutralCorner(1,true); }, {passive:true}));
+['pointerup','pointercancel','touchend'].forEach(ev => $('neutral').addEventListener(ev, e => { neutralCorner(0,false); neutralCorner(1,false); }, {passive:true}));
+let tapTimes=[]; document.addEventListener('pointerup', () => { const now=Date.now(); tapTimes=tapTimes.filter(t=>now-t<650); tapTimes.push(now); if(tapTimes.length>=3){tapTimes=[];quickHide();} });
+if(window.DeviceMotionEvent) window.addEventListener('devicemotion', e => { const a=e.accelerationIncludingGravity; if(a && a.z < -8 && Math.abs(a.x)<3 && Math.abs(a.y)<3) quickHide(); }, {passive:true});
+$('neutral-close').onclick = hideNeutral;
+$('set-neutral').onchange = e => { settings.neutral=e.target.value; saveSettings(); if(settings.neutral==='off') hideNeutral(); else showNeutral(); };
+$('neutral-note').value = localStorage.getItem('vkd_neutral_note') || ''; $('neutral-note').oninput = e => localStorage.setItem('vkd_neutral_note', e.target.value);
+function neutralCorner(i, down){ neutralCorners[i]=down; clearTimeout(neutralHoldTimer); if(neutralCorners[0]&&neutralCorners[1]) neutralHoldTimer=setTimeout(() => { neutralCorners=[false,false]; hideNeutral(); },3000); }
 /* ================= ОБРАБОТЧИКИ ================= */
 $('pin-pad').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) pressPin(b.dataset.k); });
 $('lock-cancel').onclick = () => { afterPinSet = null; hideLock(); };
@@ -2587,6 +2621,7 @@ function boot2(){
 }
 try {
   loadSettings(); loadAccounts(); resetActivityTimer();
+  if (settings.neutral && settings.neutral !== 'off') showNeutral();
   if (savedPin() && acc) showLock('unlock'); else boot2();
 } catch(e){ console.error(e); showLogin(); }
 
