@@ -608,6 +608,7 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></symbol>
   <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4"/><path d="M3 8h13a4 4 0 0 1 4 4"/><path d="M17 20l4-4-4-4"/><path d="M21 16H8a4 4 0 0 1-4-4"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></symbol>
@@ -780,6 +781,7 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
         <button class="row" id="row-pin"><div class="ri g-gray"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">ПИН-код<small id="pin-state">Выключен</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-finger"/></svg></div><div class="rl">Вход по отпечатку<small id="bio-state">Нужен ПИН-код</small></div><label class="switch"><input type="checkbox" id="set-bio"><span></span></label></div>
         <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-sync"/></svg></div><div class="rl">Блокировать при выходе<small>Через 30 секунд в фоне</small></div><label class="switch"><input type="checkbox" id="set-relock"><span></span></label></div>
+        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Автоблокировка<small id="lock-mins-v">Выключена</small></div><input type="range" id="set-lock-mins" min="0" max="60" step="1"></div>
       </div>
 
       <div class="label" style="padding-left:20px">Поведение</div>
@@ -787,6 +789,7 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
         <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">Уведомления<small>О новых сообщениях</small></div><label class="switch"><input type="checkbox" id="set-notif"><span></span></label></div>
         <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-refresh"/></svg></div><div class="rl">Автообновление<small>Каждые 30 секунд</small></div><label class="switch"><input type="checkbox" id="set-auto"><span></span></label></div>
         <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Режим «только чтение»<small>Прочтение отмечается только в приложении — в ВК сообщения остаются непрочитанными</small></div><span class="rv" style="color:var(--ok)">Всегда</span></div>
+        <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Режим «без следа»<small>Не отправлять действия чтения и присутствия в VK</small></div><label class="switch"><input type="checkbox" id="set-notrace"><span></span></label></div>
         <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-dot"/></svg></div><div class="rl">Метка «не прочитано в ВК»<small>Кольцо в списке у чатов, прочитанных только здесь</small></div><label class="switch"><input type="checkbox" id="set-vkdot"><span></span></label></div>
       </div>
 
@@ -794,6 +797,7 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
       <div class="grp">
         <div class="row"><div class="ri g-violet"><svg class="i"><use href="#i-db"/></svg></div><div class="rl">Сохранённые чаты<small id="cache-info">Считаем…</small></div></div>
         <button class="row danger" id="row-clear"><div class="ri g-red"><svg class="i"><use href="#i-x"/></svg></div><div class="rl">Очистить кэш чатов</div></button>
+        <button class="row danger" id="row-emergency"><div class="ri g-red"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Экстренная очистка<small>Кэш, токены и локальные данные</small></div></button>
       </div>
 
       <div class="label" style="padding-left:20px">Аккаунт</div>
@@ -880,8 +884,9 @@ const PRESETS = [
   ['#6d5efc','Аврора'],['#2f6bff','Сапфир'],['#0ea5a4','Лагуна'],['#16a34a','Изумруд'],
   ['#c9973a','Шампань'],['#e0245e','Рубин'],['#8b5cf6','Аметист'],['#3f3f46','Графит']
 ];
-const defaults = { dark:false, acc:'#6d5efc', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, animStickers:true };
+const defaults = { dark:false, acc:'#6d5efc', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, animStickers:true };
 let settings = { ...defaults };
+let activityTimer = null, lastActivityAt = Date.now();
 function loadPins(){ try { pinnedChats = JSON.parse(localStorage.getItem('vkd_pins:' + me) || '{}'); } catch(e){ pinnedChats = {}; } }
 function savePins(){ localStorage.setItem('vkd_pins:' + me, JSON.stringify(pinnedChats)); }
 function togglePin(peer){ pinnedChats[peer] = !pinnedChats[peer]; if (!pinnedChats[peer]) delete pinnedChats[peer]; savePins(); dialogs.sort((a,b) => (+!!pinnedChats[b.peer] - +!!pinnedChats[a.peer]) || (b.date - a.date)); renderDialogs(); renderHome(); toast(pinnedChats[peer] ? 'Чат закреплён' : 'Чат откреплён'); }
@@ -2426,7 +2431,7 @@ function renderSettings(){
   $('set-dark').checked = settings.dark;
   $('set-font').value = settings.font; $('font-v').textContent = settings.font + ' px';
   $('set-notif').checked = settings.notif; $('set-auto').checked = settings.auto;
-  $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = settings.vkDot;
+  $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = settings.vkDot; $('set-notrace').checked = settings.noTrace !== false; $('set-lock-mins').value = settings.autoLockMins || 0; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена';
   $('pin-state').textContent = savedPin() ? 'Включён' : 'Выключен';
   $('bio-state').textContent = !savedPin() ? 'Сначала задайте ПИН-код' : settings.bio ? 'Включён' : 'Выключен';
   $('acc-state').textContent = acc ? (acc.name || 'id' + acc.id) + ' · всего ' + accounts.length : '';
@@ -2448,6 +2453,8 @@ $('set-dark').onchange = e => { settings.dark = e.target.checked; saveSettings()
 $('set-font').oninput = e => { settings.font = +e.target.value; $('font-v').textContent = settings.font + ' px'; saveSettings(); };
 $('set-auto').onchange = e => { settings.auto = e.target.checked; saveSettings(); clearInterval(autoTimer); if (settings.auto) autoTimer = setInterval(() => appActive && loadDialogs(true), 30000); };
 $('set-relock').onchange = e => { settings.relock = e.target.checked; saveSettings(); };
+$('set-notrace').onchange = e => { settings.noTrace = e.target.checked; saveSettings(); toast(e.target.checked ? 'Режим «без следа» включён' : 'Режим «без следа» выключен'); };
+$('set-lock-mins').oninput = e => { settings.autoLockMins = +e.target.value; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена'; saveSettings(); resetActivityTimer(); };
 $('set-vkdot').onchange = e => { settings.vkDot = e.target.checked; saveSettings(); renderDialogs(); renderHome(); };
 $('set-notif').onchange = async e => {
   if (e.target.checked){ const ok = await ensureNotif(); if (!ok){ e.target.checked = false; return; } }
@@ -2479,9 +2486,15 @@ $('row-clear').onclick = async () => {
   if (!confirm('Удалить сохранённые чаты для этого аккаунта? Они загрузятся заново при открытии.')) return;
   await DB.delPrefix('chats', me + ':'); cacheInfo(); renderHome(); toast('Кэш очищен');
 };
+$('row-emergency').onclick = async () => {
+  if (!confirm('Экстренная очистка удалит все аккаунты, токены, кэш и настройки на этом устройстве. Продолжить?')) return;
+  await DB.delPrefix('chats', ''); await DB.delPrefix('kv', ''); localStorage.clear(); accounts=[]; acc=null; token=''; me=0; started=false; stopAll(); closePanel('settings-panel'); showLogin(); toast('Локальные данные удалены');
+};
 $('row-accounts').onclick = openSheet;
 $('row-logout').onclick = () => acc && removeAccount(acc.id);
 
+function resetActivityTimer(){ lastActivityAt = Date.now(); clearInterval(activityTimer); if (settings.autoLockMins && savedPin()) activityTimer = setInterval(() => { if (started && appActive && Date.now() - lastActivityAt >= settings.autoLockMins * 60000 && $('lock').classList.contains('hidden')) showLock('unlock'); }, 5000); }
+['click','pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, () => { lastActivityAt = Date.now(); } , { passive:true }));
 /* ================= ОБРАБОТЧИКИ ================= */
 $('pin-pad').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) pressPin(b.dataset.k); });
 $('lock-cancel').onclick = () => { afterPinSet = null; hideLock(); };
@@ -2561,7 +2574,7 @@ if (PL.App){
     if (!st.isActive){ hiddenAt = Date.now(); return; }
     if (settings.relock && savedPin() && hiddenAt && Date.now() - hiddenAt > 30000 && lockMode === 'unlock' && started) showLock('unlock');
     if (started && acc && hiddenAt && Date.now() - hiddenAt > 20000){ loadDialogs(true); startLongPoll(); if (curChat && !jumpMode) syncNewest(chatGen, 30).catch(() => {}); }
-    hiddenAt = 0;
+    hiddenAt = 0; resetActivityTimer();
   });
 } else {
   document.addEventListener('visibilitychange', () => { appActive = !document.hidden; });
@@ -2573,7 +2586,7 @@ function boot2(){
   else showLogin();
 }
 try {
-  loadSettings(); loadAccounts();
+  loadSettings(); loadAccounts(); resetActivityTimer();
   if (savedPin() && acc) showLock('unlock'); else boot2();
 } catch(e){ console.error(e); showLogin(); }
 
