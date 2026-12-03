@@ -131,10 +131,10 @@ function jsonp(url){
     document.head.appendChild(s);
   });
 }
-// Приложение только читает: любые методы, кроме перечисленных, заблокированы
-const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual|getRequests)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.(get|getComments|getById)|groups\.getById|video\.(get|getAlbums)|likes\.getList|utils\.resolveScreenName)$/;
+// Разрешены только чтение и отправка сообщений (messages.send, загрузка голосового): остальные методы заблокированы
+const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual|getRequests)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.(get|getComments|getById)|groups\.getById|video\.(get|getAlbums)|likes\.getList|utils\.resolveScreenName|messages\.send|docs\.(getMessagesUploadServer|save))$/;
 async function api(method, params = {}, tries = 0){
-  if (!READ_ONLY.test(method)) throw { error_code: -1, error_msg: 'Метод ' + method + ' запрещён: приложение работает только на чтение' };
+  if (!READ_ONLY.test(method)) throw { error_code: -1, error_msg: 'Метод ' + method + ' запрещён' };
   const q = new URLSearchParams({ ...params, access_token: token, v: V }).toString();
   const url = API + method + '?' + q;
   let d;
@@ -2952,6 +2952,184 @@ goBack = function(){ const o = Object.keys(NEWP).find(id => isOpen(id)); if (o) 
   const orig = openMsgSheet;
   openMsgSheet = function(mid){ orig(mid); const g = $('msg-sheet-body').querySelector('.grp'); if (!g) return;
     const b = document.createElement('button'); b.className = 'row'; b.innerHTML = `<div class="ri g-orange">${ic('heart')}</div><div class="rl">В закладки</div>`; b.onclick = () => { closeMsgSheet(); addBookmark(mid); }; g.appendChild(b); };
+})();
+
+
+/* ================= ОТПРАВКА СООБЩЕНИЙ: текст и голосовые ================= */
+const rand = a => a[Math.floor(Math.random() * a.length)];
+const errText = e => (e && (e.error_msg || e.message)) ? String(e.error_msg || e.message).slice(0, 140) : 'Не удалось отправить';
+const rid = () => Math.floor(Math.random() * 2147483000) + 1;
+const taEl = $('cmp-ta'), sendBtn = $('cmp-send'), cmpBox = $('composer'), recStrip = $('rec-strip');
+function autosize(){ taEl.style.height = 'auto'; taEl.style.height = Math.min(taEl.scrollHeight, 130) + 'px'; }
+taEl.addEventListener('input', () => { autosize(); if (curChat) lsSet('vkd_dr:' + me + ':' + curChat, taEl.value); cmpBox.classList.toggle('has', !!taEl.value.trim()); });
+function loadDraft(){ const d = curChat ? (lsGet('vkd_dr:' + me + ':' + curChat, '') || '') : ''; taEl.value = d; autosize(); cmpBox.classList.toggle('has', !!d.trim()); }
+async function afterSend(){ try { const g = chatGen; await syncNewest(g, 30); const b = $('msgs'); b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); } catch(e){} }
+async function sendText(){
+  const t = taEl.value.trim(); if (!t){ if (!lsGet('vkd_hint_voice', 0)){ lsSet('vkd_hint_voice', 1); toast('Удерживайте самолётик, чтобы записать голосовое'); } return; }
+  if (!curChat) return; const peer = curChat; taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); buzz(12); sendBtn.classList.add('fly'); setTimeout(() => sendBtn.classList.remove('fly'), 400);
+  try { await api('messages.send', { peer_id: peer, random_id: rid(), message: t }); if (peer === curChat) await afterSend(); }
+  catch(e){ taEl.value = t; autosize(); cmpBox.classList.add('has'); toast(errText(e)); }
+}
+
+/* --- WebM(Opus) -> Ogg(Opus): VK принимает голосовые только в .ogg --- */
+function webmToOgg(buf){
+  const u = new Uint8Array(buf); let pos = 0; const frames = []; let head = null;
+  const vint = (keep) => { const b = u[pos]; let len = 1, mask = 0x80; while (len <= 8 && !(b & mask)){ len++; mask >>= 1; } let v = keep ? b : (b & (mask - 1)); let unk = !keep && (b & (mask - 1)) === mask - 1; for (let i = 1; i < len; i++){ const x = u[pos + i]; v = v * 256 + x; if (x !== 255) unk = false; } pos += len; return { v, len, unk }; };
+  const CONT = new Set([0x18538067, 0x1F43B675, 0x1654AE6B, 0xAE, 0xA0]);
+  const walk = end => {
+    while (pos < end && pos < u.length){
+      const id = vint(true).v, sz = vint(false), start = pos, stop = sz.unk ? end : Math.min(end, start + sz.v);
+      if (CONT.has(id)) walk(stop);
+      else if (id === 0x63A2){ head = u.slice(start, stop); }
+      else if (id === 0xA3 || id === 0xA1){ let p = start; const tl = (() => { let l = 1, m = 0x80; while (!(u[p] & m) && l < 8){ l++; m >>= 1; } return l; })(); p += tl + 3; if (p < stop) frames.push(u.slice(p, stop)); }
+      pos = stop;
+    }
+  };
+  walk(u.length);
+  if (!frames.length) throw new Error('Пустая запись');
+  const crcT = new Uint32Array(256); for (let i = 0; i < 256; i++){ let r = i << 24; for (let j = 0; j < 8; j++) r = (r & 0x80000000) ? ((r << 1) ^ 0x04C11DB7) : (r << 1); crcT[i] = r >>> 0; }
+  const crc = a => { let c = 0; for (let i = 0; i < a.length; i++) c = ((c << 8) ^ crcT[((c >>> 24) ^ a[i]) & 255]) >>> 0; return c; };
+  const tocSamples = f => { const t = f[0], cfg = t >> 3, code = t & 3; let ms; if (cfg < 12) ms = [10, 20, 40, 60][cfg % 4]; else if (cfg < 16) ms = (cfg % 2) ? 20 : 10; else ms = [2.5, 5, 10, 20][cfg % 4]; const n = code === 0 ? 1 : code === 3 ? (f[1] & 63) : 2; return Math.round(ms * 48 * n); };
+  const out = []; const serial = 0x56444b31; let seq = 0;
+  const page = (type, gran, pkts) => {
+    const segs = []; pkts.forEach(p => { let l = p.length; while (l >= 255){ segs.push(255); l -= 255; } segs.push(l); });
+    const size = 27 + segs.length + pkts.reduce((s, p) => s + p.length, 0), a = new Uint8Array(size), dv = new DataView(a.buffer);
+    a.set([79, 103, 103, 83, 0, type]); dv.setUint32(6, gran % 4294967296, true); dv.setUint32(10, Math.floor(gran / 4294967296), true); dv.setUint32(14, serial, true); dv.setUint32(18, seq++, true); a[26] = segs.length; segs.forEach((s, i) => a[27 + i] = s);
+    let o = 27 + segs.length; pkts.forEach(p => { a.set(p, o); o += p.length; }); dv.setUint32(22, crc(a), true); out.push(a);
+  };
+  let oh = head && String.fromCharCode(...head.slice(0, 8)) === 'OpusHead' ? head : (() => { const h = new Uint8Array(19); h.set([79, 112, 117, 115, 72, 101, 97, 100, 1, 1, 56, 1]); new DataView(h.buffer).setUint32(12, 48000, true); return h; })();
+  page(2, 0, [oh]);
+  const tg = new TextEncoder().encode('VKDialogs'); const tags = new Uint8Array(8 + 4 + tg.length + 4); tags.set([79, 112, 117, 115, 84, 97, 103, 115]); new DataView(tags.buffer).setUint32(8, tg.length, true); tags.set(tg, 12); page(0, 0, [tags]);
+  let gran = 0, batch = [], segCount = 0;
+  frames.forEach((f, i) => { const sc = Math.floor(f.length / 255) + 1; if (batch.length && (segCount + sc > 240 || batch.length >= 25)){ page(0, gran, batch); batch = []; segCount = 0; } batch.push(f); segCount += sc; gran += tocSamples(f); });
+  page(4, gran, batch);
+  return new Blob(out, { type: 'audio/ogg' });
+}
+
+/* --- запись --- */
+let rec = null;
+async function startRec(){
+  if (!curChat) return false;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const mt = ['audio/webm;codecs=opus', 'audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    if (!mt) throw new Error('Запись не поддерживается');
+    const mr = new MediaRecorder(stream, { mimeType: mt, audioBitsPerSecond: 32000 }), chunks = [];
+    mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec = { mr, stream, chunks, t0: Date.now(), peer: curChat, cancel: false, held: true };
+    mr.start(250); buzz(25); cmpBox.classList.add('recording'); recStrip.classList.remove('cancel');
+    rec.timer = setInterval(() => { const s = Math.floor((Date.now() - rec.t0) / 1000); $('rec-time').textContent = Math.floor(s / 60) + ':' + p2(s % 60); if (s >= 300) stopRec(true); }, 200); $('rec-time').textContent = '0:00';
+    return true;
+  } catch(e){ toast(e && e.name === 'NotAllowedError' ? 'Разрешите доступ к микрофону в настройках Android' : 'Микрофон недоступен'); rec = null; return false; }
+}
+function stopRec(send){
+  const r = rec; if (!r) return; rec = null; clearInterval(r.timer); cmpBox.classList.remove('recording');
+  const dur = (Date.now() - r.t0) / 1000;
+  r.mr.onstop = async () => {
+    r.stream.getTracks().forEach(t => t.stop());
+    if (!send){ return; }
+    if (dur < 1){ toast('Слишком коротко'); return; }
+    await sendVoice(new Blob(r.chunks, { type: 'audio/webm' }), r.peer, Math.round(dur));
+  };
+  try { r.mr.stop(); } catch(e){ r.stream.getTracks().forEach(t => t.stop()); }
+}
+async function sendVoice(blob, peer, dur){
+  const prog = document.createElement('div'); prog.className = 'sending'; prog.textContent = 'Отправка голосового…'; $('composer').before(prog);
+  try {
+    const ogg = webmToOgg(await blob.arrayBuffer());
+    const srv = await api('docs.getMessagesUploadServer', { type: 'audio_message', peer_id: peer });
+    const fd = new FormData(); fd.append('file', ogg, 'voice.ogg');
+    const up = await fetch(srv.upload_url, { method: 'POST', body: fd }); const j = await up.json();
+    if (!j.file) throw { error_msg: 'Сервер ВК не принял запись' };
+    const sv = await api('docs.save', { file: j.file, title: 'voice' });
+    const d = sv.audio_message || sv.doc || sv;
+    await api('messages.send', { peer_id: peer, random_id: rid(), attachment: 'doc' + d.owner_id + '_' + d.id + (d.access_key ? '_' + d.access_key : '') });
+    buzz(14); if (peer === curChat) await afterSend();
+  } catch(e){ toast(errText(e)); }
+  prog.remove();
+}
+(function(){
+  let timer = 0, sx = 0, started = false;
+  sendBtn.addEventListener('contextmenu', e => e.preventDefault());
+  sendBtn.addEventListener('pointerdown', e => {
+    e.preventDefault(); try { sendBtn.setPointerCapture(e.pointerId); } catch(_){} sx = e.clientX; started = false; sendBtn.classList.add('press');
+    timer = setTimeout(async () => { started = true; const ok = await startRec(); if (!ok) started = false; }, 300);
+  });
+  sendBtn.addEventListener('pointermove', e => { if (!rec) return; const c = e.clientX - sx < -80; rec.cancel = c; recStrip.classList.toggle('cancel', c); });
+  const end = (e, cancel) => { clearTimeout(timer); sendBtn.classList.remove('press'); if (started || rec){ started = false; stopRec(rec ? !(cancel || rec.cancel) : false); } else if (!cancel) sendText(); };
+  sendBtn.addEventListener('pointerup', e => end(e, false));
+  sendBtn.addEventListener('pointercancel', e => end(e, true));
+})();
+taEl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && navigator.maxTouchPoints === 0){ e.preventDefault(); sendText(); } });
+
+/* черновики и пустой чат */
+const _openChatS = openChat;
+openChat = async function(peer){ const p = _openChatS(peer); loadDraft(); return p; };
+const EMPTY_EM = ['🤔', '😶', '🫥', '🦗', '🌵', '🫠', '🧐', '😴', '👀', '🪹', '🤷', '🐌', '🌫️', '🧘'];
+const EMPTY_TX = ['Здесь пока тихо', 'Чат пустой', 'Ни одного сообщения'];
+const _syncNewestS = syncNewest;
+syncNewest = async function(gen, count){ await _syncNewestS(gen, count); if (gen === chatGen && curChat && !chatAll.length && !jumpMode) $('msgs').innerHTML = `<div class="empty-chat"><div class="ec-e">${rand(EMPTY_EM)}</div><b>${rand(EMPTY_TX)}</b><small>Напишите первым, это можно сделать прямо ниже</small></div>`; };
+
+/* друзья: одно нажатие открывает чат */
+$('friends-body').addEventListener('click', e => {
+  const r = e.target.closest('.dlg[data-profile]'); if (!r || e.target.closest('.av, [data-act]') ) return;
+  e.stopPropagation(); e.preventDefault(); const id = +r.dataset.profile; closePanel('friends-panel'); if (screen !== 'chat') show('main', false); openChat(id);
+}, true);
+
+/* ================= ВЕРТИКАЛЬНАЯ БЕСКОНЕЧНАЯ КОЛОДА МЕНЮ ================= */
+(function(){
+  const src = document.querySelector('.tiles'), host = $('stack'), inner = $('stk-in'); if (!src || !host) return;
+  const defs = [...src.querySelectorAll('.tile')].map(b => ({ key: b.dataset.open ? 'o:' + b.dataset.open : 'g:' + b.dataset.go, el: b, attr: b.dataset.open ? ['data-open', b.dataset.open] : ['data-go', b.dataset.go], icon: (b.querySelector('use') || {}).getAttribute ? b.querySelector('use').getAttribute('href') : '#i-chat', title: b.querySelector('b').textContent }));
+  const palette = ['#6d5efc', '#ff5e8a', '#12b886', '#ff8a1f', '#0aa5c9', '#9b5cff', '#e0489a', '#3f6df2', '#5b6478'];
+  const cfgKey = () => 'vkd_menu:' + (me || 0);
+  const getCfg = () => { const c = lsGet(cfgKey(), {}) || {}; const keys = defs.map(d => d.key); let order = (c.order || []).filter(k => keys.includes(k)); keys.forEach(k => { if (!order.includes(k)) order.push(k); }); return { order, hidden: (c.hidden || []).filter(k => keys.includes(k)) }; };
+  const COPIES = 5; let n = 1, copyH = 0, tops = [], raf = 0, lastC = -1, idle = 0, CH = 92, STEP = 66;
+  const visible = () => { const c = getCfg(); return c.order.filter(k => !c.hidden.includes(k)).map(k => defs.find(d => d.key === k)); };
+  function build(){
+    const list = visible(); n = list.length; if (!n){ inner.innerHTML = ''; return; }
+    const one = list.map((d, i) => `<button class="sc" ${d.attr[0]}="${d.attr[1]}" data-k="${d.key}" style="--c:${palette[defs.indexOf(d) % palette.length]}"><span class="sc-ic"><svg class="i"><use href="${d.icon}"/></svg></span><span class="sc-tx"><b>${esc(d.title)}</b><small></small></span><span class="sc-cnt"></span><svg class="i sc-ar"><use href="#i-right"/></svg></button>`).join('');
+    inner.innerHTML = one.repeat(COPIES); sync(); measure(); host.scrollTop = copyH * 2 + 4; upd();
+  }
+  function sync(){
+    const cards = inner.children; const list = visible(); if (!list.length) return;
+    for (let i = 0; i < cards.length; i++){ const d = list[i % list.length], o = d.el; const sm = o.querySelector('small'), cn = o.querySelector('.cnt'); const c = cards[i];
+      const t = sm ? sm.textContent : ''; if (c._t !== t){ c._t = t; c.querySelector('small').textContent = t; }
+      const cv = cn && !cn.classList.contains('hidden') ? cn.textContent : ''; if (c._c !== cv){ c._c = cv; const e = c.querySelector('.sc-cnt'); e.textContent = cv; e.style.display = cv ? 'flex' : 'none'; } }
+  }
+  function measure(){ const cards = inner.children; if (!cards.length) return; const f = cards[0], s = cards[n] || cards[0]; copyH = n > 0 && cards[n] ? cards[n].offsetTop - f.offsetTop : 0; tops = [...cards].map(c => c.offsetTop + c.offsetHeight / 2); CH = f.offsetHeight; }
+  function upd(){
+    raf = 0; if (!tops.length) return; const h = host.clientHeight || 1, c = host.scrollTop + h / 2; let best = 0, bd = 1e9;
+    for (let i = 0; i < tops.length; i++){ const d = Math.abs(tops[i] - c); if (d < bd){ bd = d; best = i; } if (d > h * .8) continue; const k = Math.min(1, d / (h * .55)), el = inner.children[i];
+      el.style.transform = `scale(${(1 - .12 * k).toFixed(3)})`; el.style.opacity = (1 - .3 * k).toFixed(2); el.style.zIndex = 100 - Math.round(k * 90) ; }
+    if (best !== lastC){ if (lastC >= 0) buzz(7); lastC = best; }
+    clearTimeout(idle); idle = setTimeout(wrap, 120);
+  }
+  function wrap(){ if (!copyH) return; const s = host.scrollTop, lo = copyH * 1, hi = copyH * 4; if (s < lo || s > hi){ const m = ((s - copyH * 2) % copyH + copyH) % copyH; host.scrollTop = copyH * 2 + m; } }
+  host.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(upd); if (host.scrollTop < copyH * .3 || host.scrollTop > copyH * 4.7) wrap(); }, { passive: true });
+  new ResizeObserver(() => { measure(); upd(); }).observe(host);
+  setInterval(() => { if (host.offsetParent) sync(); }, 1500);
+  build(); window.rebuildStack = build;
+
+  /* порядок: карандаш */
+  const pen = $('menu-edit'); if (!pen) return;
+  function openOrder(){
+    const c = getCfg();
+    const rows = () => { const cc = getCfg(); return cc.order.map((k, i) => { const d = defs.find(x => x.key === k), hid = cc.hidden.includes(k); return `<div class="ord${hid ? ' off' : ''}" data-k="${k}"><span class="sc-ic" style="--c:${palette[defs.indexOf(d) % palette.length]}"><svg class="i"><use href="${d.icon}"/></svg></span><b>${esc(d.title)}</b><button data-a="up" ${i === 0 ? 'disabled' : ''}>${ic('down')}</button><button data-a="down" ${i === cc.order.length - 1 ? 'disabled' : ''}>${ic('down')}</button><button data-a="eye" class="${hid ? '' : 'on'}">${ic('eye')}</button></div>`; }).join(''); };
+    const sh = $('ord-sheet'); sh.innerHTML = `<div class="grab"></div><h3>Порядок меню</h3><div class="note" style="margin:0 0 10px">Стрелки меняют место, глаз скрывает пункт из колоды.</div><div id="ord-list">${rows()}</div><button class="btn ghost" id="ord-reset" style="width:100%;margin-top:12px">Сбросить порядок</button>`;
+    sh.onclick = e => {
+      const r = e.target.closest('.ord'), a = e.target.closest('[data-a]'); const cc = getCfg();
+      if (e.target.closest('#ord-reset')){ lsSet(cfgKey(), {}); }
+      else if (r && a && !a.disabled){ const k = r.dataset.k, i = cc.order.indexOf(k); const j = a.dataset.a === 'up' ? i - 1 : i + 1;
+        if (a.dataset.a === 'eye'){ const hset = new Set(cc.hidden); hset.has(k) ? hset.delete(k) : hset.add(k); if (defs.length - hset.size < 1) return; cc.hidden = [...hset]; }
+        else { cc.order.splice(i, 1); cc.order.splice(j, 0, k); }
+        lsSet(cfgKey(), cc); buzz(8); }
+      else return;
+      $('ord-list').innerHTML = rows(); build();
+    };
+    $('msg-backdrop').classList.add('open'); sh.classList.add('open'); $('msg-backdrop').onclick = closeOrder;
+  }
+  function closeOrder(){ $('ord-sheet').classList.remove('open'); $('msg-backdrop').classList.remove('open'); $('msg-backdrop').onclick = closeMsgSheet; }
+  pen.onclick = () => { buzz(10); openOrder(); };
 })();
 
 /* индикатор сети */
