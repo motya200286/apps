@@ -702,6 +702,12 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
     </div>
     <div id="chat-search">
       <input id="q-chat" placeholder="Поиск по сообщениям" enterkeyhint="search" autocomplete="off">
+      <div style="display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap">
+        <input id="q-chat-from" type="date" title="Дата от" style="flex:1;min-width:112px;height:34px">
+        <input id="q-chat-to" type="date" title="Дата до" style="flex:1;min-width:112px;height:34px">
+        <select id="q-chat-author" title="Автор" style="flex:1;min-width:120px;height:34px"><option value="">Все авторы</option></select>
+        <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute);font-weight:700"><input id="q-chat-att" type="checkbox"> вложения</label>
+      </div>
       <div id="search-results"></div>
     </div>
     <div id="msgs"></div>
@@ -1809,6 +1815,12 @@ function fileIcon(o){
 function fileCard(o, fb){
   return `<div class="card file${fb ? ' fbk' : ''}" data-act="doc" data-url="${esc(o.url)}" data-name="${esc(o.title)}">${fileIcon(o)}<div class="ct"><b>${esc(o.title)}</b><small>${esc((o.ext || '').toUpperCase())} · ${fmtSize(o.size || 0)}</small></div><span class="dl">${ic('dl')}</span></div>`;
 }
+function pollHTML(o){
+  const answers = Array.isArray(o.answers) ? o.answers : [];
+  const total = Number(o.votes || answers.reduce((n,a) => n + Number(a.votes || 0), 0) || 0);
+  const rows = answers.map(a => { const votes=Number(a.votes || 0); const rate = total ? Math.round(votes * 1000 / total) / 10 : Number(a.rate || 0); return `<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(a.text || 'Вариант')}</span><b>${rate}%</b></div><div style="height:5px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:${Math.max(0,Math.min(100,rate))}%;background:var(--acc)"></i></div></div>`; }).join('');
+  return `<div class="card" style="display:block"><b>${esc(o.question || 'Опрос')}</b><small style="display:block;margin-top:4px">${total} ${plural(total, 'голос', 'голоса', 'голосов')}${o.anonymous ? ' · анонимный' : ''}</small>${rows || '<small style="display:block;margin-top:8px">Результаты пока недоступны</small>'}</div>`;
+}
 function restHTML(atts){
   let h = '';
   atts.forEach(a => {
@@ -1828,7 +1840,7 @@ function restHTML(atts){
     } else if (t === 'gift'){
       h += `<img class="sticker" src="${esc(o.thumb_256 || o.thumb_96 || '')}" onerror="__imgErr(this)" alt="">`;
     } else if (t === 'poll'){
-      h += `<div class="card"><div class="ci">${ic('grid')}</div><div class="ct"><b>${esc(o.question || 'Опрос')}</b><small>Опрос · ${o.votes || 0} ${plural(o.votes || 0, 'голос', 'голоса', 'голосов')}</small></div></div>`;
+      h += pollHTML(o);
     } else if (t === 'call'){
       h += `<div class="card"><div class="ci">${ic('bell')}</div><div class="ct"><b>${o.video ? 'Видеозвонок' : 'Звонок'}</b><small>${o.state === 'reached' ? fmtDur(o.duration) : 'Пропущенный'}</small></div></div>`;
     } else {
@@ -2087,21 +2099,34 @@ async function globalSearch(q){
 function toggleSearch(on){
   const el = $('chat-search');
   el.classList.toggle('open', on);
-  if (on) setTimeout(() => $('q-chat').focus(), 50); else { $('search-results').innerHTML = ''; $('q-chat').value = ''; }
+  if (on) { fillChatAuthors(); setTimeout(() => $('q-chat').focus(), 50); } else { $('search-results').innerHTML = ''; $('q-chat').value = ''; $('q-chat-from').value = ''; $('q-chat-to').value = ''; $('q-chat-author').value = ''; $('q-chat-att').checked = false; }
+}
+function fillChatAuthors(){
+  const sel=$('q-chat-author'), ids=new Set((chatAll || []).map(m => m.from_id).filter(Boolean));
+  if (curChat && dmap[curChat] && dmap[curChat].type === 'user') ids.add(curChat);
+  const current=sel.value; sel.innerHTML='<option value="">Все авторы</option>' + [...ids].sort((a,b)=>(names[a]||'').localeCompare(names[b]||'')).map(id => `<option value="${id}">${esc(id===me ? 'Вы' : (names[id] || 'id'+id))}</option>`).join(''); sel.value=current;
+}
+function hasAttachment(m){ return Array.isArray(m.attachments) && m.attachments.length > 0; }
+function filterChatResults(items){
+  const from=$('q-chat-from').value ? new Date($('q-chat-from').value+'T00:00:00').getTime()/1000 : 0;
+  const to=$('q-chat-to').value ? new Date($('q-chat-to').value+'T23:59:59').getTime()/1000 : Infinity;
+  const author=+$('q-chat-author').value || 0, onlyAtt=$('q-chat-att').checked;
+  return (items || []).filter(m => (!from || m.date >= from) && (!to || m.date <= to) && (!author || m.from_id === author) && (!onlyAtt || hasAttachment(m)));
 }
 async function searchInChat(q){
-  if (!q || !curChat) return;
-  const box = $('search-results');
-  box.innerHTML = '<div class="att-more"><div class="spin"></div></div>';
+  if (!curChat) return;
+  q = String(q || '').trim();
+  const box = $('search-results'); box.innerHTML = '<div class="att-more"><div class="spin"></div></div>'; fillChatAuthors();
   try {
-    const r = await api('messages.search', { q, peer_id: curChat, count: 50, extended:1, fields:'photo_100' });
-    ingest(r);
-    const rx = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
-    box.innerHTML = r.items && r.items.length ? r.items.map(m => `
-      <div class="sr" data-jump="${m.id}"><b>${esc(m.from_id === me ? 'Вы' : (names[m.from_id] || ''))}</b> ${esc(m.text).replace(rx, '<mark>$1</mark>')}<small>${dayLabel(m.date)}, ${fmtTime(m.date)}</small></div>`).join('')
-      : '<div class="nothing" style="padding:20px">Ничего не найдено</div>';
-  } catch(e){ box.innerHTML = '<div class="nothing" style="padding:20px">Ошибка поиска</div>'; }
+    let items=[];
+    if (q){ const r=await api('messages.search', { q, peer_id:curChat, count:100, extended:1, fields:'photo_100' }); ingest(r); items=r.items || []; }
+    else items=(chatAll || []).slice();
+    items=filterChatResults(items);
+    const rx=q ? new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$1') + ')','gi') : null;
+    box.innerHTML = items.length ? items.map(m => { const text=String(m.text || preview(m) || 'Вложение'); const shown=rx ? esc(text).replace(rx,'<mark>$1</mark>') : esc(text); return `<div class="sr" data-jump="${m.id}"><b>${esc(m.from_id===me?'Вы':(names[m.from_id]||''))}</b> ${shown}${hasAttachment(m)?' <small>· вложение</small>':''}<small>${dayLabel(m.date)}, ${fmtTime(m.date)}</small></div>`; }).join('') : '<div class="nothing" style="padding:20px">Ничего не найдено</div>';
+  } catch(e){ box.innerHTML='<div class="nothing" style="padding:20px">Ошибка поиска</div>'; }
 }
+
 async function jumpTo(id){
   toggleSearch(false);
   const gen = ++chatGen;
@@ -2595,6 +2620,7 @@ $('att-close').onclick = () => closePanel('att-panel');
 $('btn-att').onclick = openAttach;
 $('btn-chat-search').onclick = () => toggleSearch(!$('chat-search').classList.contains('open'));
 $('q-chat').onkeydown = e => { if (e.key === 'Enter') searchInChat($('q-chat').value.trim()); };
+['q-chat-from','q-chat-to','q-chat-author','q-chat-att'].forEach(id => $(id).addEventListener('change', () => searchInChat($('q-chat').value.trim())));
 $('search-results').addEventListener('click', e => { const r = e.target.closest('[data-jump]'); if (r) jumpTo(+r.dataset.jump); });
 [['main-scroll','main-bar'],['home-scroll','home-bar'],['set-scroll','set-bar']].forEach(([s, b]) => {
   $(s).addEventListener('scroll', () => $(b).classList.toggle('lined', $(s).scrollTop > 40), { passive:true });
