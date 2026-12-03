@@ -25,14 +25,14 @@ const PRESETS = [
   ['#c9973a','Шампань'],['#e0245e','Рубин'],['#8b5cf6','Аметист'],['#3f3f46','Графит']
 ];
 const APP_BUILD = 0;
-const defaults = { themeMode:'manual', oled:false, chatBg:'plain', bubStyle:'grad', bubbleR:20, msgFs:16, dens:'std', avSize:54, pvLines:1, readMode:false, haptic:true, appIcon:'calc', appName:'', secure:false, cover:true, qhShake:false, blurPv:true, intruder:false, notifMode:'all', ghToken:'', dark:false, acc:'#4b73c9', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', neutralOnStart:true, qhTap:false, qhFlip:false, animStickers:true };
+const defaults = { themeMode:'manual', oled:false, chatBg:'plain', bubStyle:'grad', bubbleR:20, msgFs:16, dens:'std', avSize:54, pvLines:1, readMode:false, haptic:true, appIcon:'default', appName:'', secure:false, cover:true, qhShake:false, blurPv:true, intruder:false, notifMode:'all', ghToken:'', dark:false, acc:'#4b73c9', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', neutralOnStart:true, qhTap:false, qhFlip:false, animStickers:true };
 let settings = { ...defaults };
 let activityTimer = null, lastActivityAt = Date.now(), calcExpr = '', neutralCorners = [false, false], neutralHoldTimer = null;
 function loadPins(){ try { pinnedChats = JSON.parse(localStorage.getItem('vkd_pins:' + me) || '{}'); } catch(e){ pinnedChats = {}; } }
 function savePins(){ localStorage.setItem('vkd_pins:' + me, JSON.stringify(pinnedChats)); }
 function togglePin(peer){ pinnedChats[peer] = !pinnedChats[peer]; if (!pinnedChats[peer]) delete pinnedChats[peer]; savePins(); dialogs.sort((a,b) => (+!!pinnedChats[b.peer] - +!!pinnedChats[a.peer]) || (b.date - a.date)); renderDialogs(); renderHome(); toast(pinnedChats[peer] ? 'Чат закреплён' : 'Чат откреплён'); }
 function loadSettings(){
-  try { const s = localStorage.getItem('vkd_settings'); if (s) settings = { ...defaults, ...JSON.parse(s) }; } catch(e){}
+  try { const s = localStorage.getItem('vkd_settings'); if (s) settings = { ...defaults, ...JSON.parse(s) };  if (settings.appIcon === 'calc' && !settings.appName) settings.appIcon = 'default'; } catch(e){}
   if (settings.acc === '#3e88ec' || settings.acc === '#6d5efc') settings.acc = '#4b73c9';
   applySettings();
 }
@@ -1945,11 +1945,11 @@ function chatStatsHTML(items){
 
 /* ---- значок и название приложения ---- */
 const IDENTITIES = [
-  ['default', 'Swipe', 'icon.png'], ['calc', 'Калькулятор', 'img/alias-calc.png'], ['notes', 'Заметки', 'img/alias-notes.png'],
+  ['default', 'SWIPER', 'icon.png'], ['calc', 'Калькулятор', 'img/alias-calc.png'], ['notes', 'Заметки', 'img/alias-notes.png'],
   ['clock', 'Часы', 'img/alias-clock.png'], ['weather', 'Погода', 'img/alias-weather.png'], ['files', 'Файлы', 'img/alias-files.png']
 ];
 const Identity = (Cap && Cap.registerPlugin) ? (() => { try { return Cap.registerPlugin('AppIdentity'); } catch(e){ return null; } })() : null;
-const appTitle = () => settings.appName || 'Диалоги';
+const appTitle = () => settings.appName || 'SWIPER';
 function applyBranding(){
   const t = appTitle(), icon = settings.appIcon && settings.appIcon !== 'default' ? 'img/alias-' + settings.appIcon + '.png' : 'icon.png';
   document.title = t;

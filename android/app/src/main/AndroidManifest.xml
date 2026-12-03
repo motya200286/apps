@@ -3,16 +3,16 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@mipmap/ic_alias_calc"
-        android:label="Калькулятор"
-        android:roundIcon="@mipmap/ic_alias_calc"
+        android:icon="@mipmap/ic_launcher"
+        android:label="SWIPER"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
             android:name=".MainActivity"
-            android:label="Калькулятор"
+            android:label="SWIPER"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:exported="true"
@@ -21,13 +21,13 @@
         </activity>
 
         <!-- Варианты значка и названия: включён всегда ровно один -->
-        <activity-alias android:name=".Alias_default" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Swipe" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher">
+        <activity-alias android:name=".Alias_default" android:targetActivity=".MainActivity" android:enabled="true" android:exported="true" android:label="SWIPER" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".Alias_calc" android:targetActivity=".MainActivity" android:enabled="true" android:exported="true" android:label="Калькулятор" android:icon="@mipmap/ic_alias_calc" android:roundIcon="@mipmap/ic_alias_calc">
+        <activity-alias android:name=".Alias_calc" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Калькулятор" android:icon="@mipmap/ic_alias_calc" android:roundIcon="@mipmap/ic_alias_calc">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
