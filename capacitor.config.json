@@ -1,5 +1,8 @@
 {
   "appId": "com.matvey.notes",
   "appName": "Диалоги",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
 }
