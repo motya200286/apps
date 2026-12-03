@@ -2,7 +2,7 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths: ['www/**', 'package.json', 'capacitor.config.json', '.github/workflows/build.yml']
+    paths: ['www/**', 'resources/**', 'package.json', 'capacitor.config.json', '.github/workflows/build.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -37,6 +37,10 @@ jobs:
           fi
 
       - run: npx cap add android
+
+      # Иконка приложения
+      - name: App icon
+        run: cp -r resources/android/res/* android/app/src/main/res/
 
       # Разрешения: отпечаток, уведомления, сохранение файлов
       - name: Android permissions

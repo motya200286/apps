@@ -84,6 +84,8 @@ input::placeholder,textarea::placeholder{color:var(--mute)}
   box-shadow:0 22px 44px -18px var(--acc),inset 0 1px 0 rgba(255,255,255,.35)}
 .logo::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(160deg,rgba(255,255,255,.35),transparent 45%)}
 .logo svg{width:44px;height:44px;stroke-width:1.7}
+.logo{background:none;overflow:hidden}.logo img{width:100%;height:100%;display:block}.logo::after{display:none}
+.wordmark img{width:30px;height:30px;border-radius:9px;box-shadow:0 6px 14px -6px var(--acc)}
 .brand h1{font-size:32px;font-weight:800;letter-spacing:-.04em;margin:20px 0 6px}
 .brand p{margin:0;color:var(--mute);font-size:15px;max-width:300px}
 .label{font-size:12.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);padding:20px 4px 10px}
@@ -428,6 +430,148 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
   background:color-mix(in oklab,var(--text) 92%,transparent);color:var(--bg);padding:12px 18px;border-radius:16px;font-weight:700;font-size:14.5px;max-width:86vw;text-align:center;
   box-shadow:0 18px 40px -16px rgba(0,0,0,.5);transition:.3s cubic-bezier(.2,.9,.3,1.2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ================= СТЕКЛО (Liquid Glass) ================= */
+:root{
+  --bg:#eef0f6;
+  --surface:rgba(255,255,255,.58); --surface2:rgba(120,120,150,.11);
+  --glass:rgba(246,247,252,.55);
+  --g-brd:rgba(255,255,255,.75); --g-hl:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.25);
+  --g-blur:blur(24px) saturate(190%);
+  --shadow:0 1px 1px rgba(30,30,60,.03),0 12px 34px -16px rgba(30,30,70,.22);
+  --b-in:rgba(255,255,255,.72);
+  --ambient:
+    radial-gradient(55% 38% at 0% 0%,color-mix(in oklab,var(--acc) 26%,transparent),transparent 72%),
+    radial-gradient(50% 36% at 100% 22%,color-mix(in oklab,var(--acc2) 22%,transparent),transparent 72%),
+    radial-gradient(60% 40% at 30% 100%,color-mix(in oklab,#ff8fc6 18%,transparent),transparent 72%),
+    radial-gradient(50% 30% at 100% 90%,color-mix(in oklab,#6ad6ff 16%,transparent),transparent 72%);
+}
+html[data-theme="dark"]{
+  --bg:#07070b;
+  --surface:rgba(38,36,52,.48); --surface2:rgba(255,255,255,.07);
+  --glass:rgba(14,13,20,.5);
+  --g-brd:rgba(255,255,255,.09); --g-hl:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(255,255,255,.02);
+  --shadow:0 14px 36px -16px rgba(0,0,0,.75);
+  --b-in:rgba(44,42,58,.62);
+  --ambient:
+    radial-gradient(55% 38% at 0% 0%,color-mix(in oklab,var(--acc) 30%,transparent),transparent 72%),
+    radial-gradient(50% 36% at 100% 22%,color-mix(in oklab,var(--acc2) 20%,transparent),transparent 72%),
+    radial-gradient(60% 40% at 30% 100%,color-mix(in oklab,#ff5fae 13%,transparent),transparent 72%),
+    radial-gradient(50% 30% at 100% 90%,color-mix(in oklab,#3fb8ff 12%,transparent),transparent 72%);
+}
+.screen,.panel,#chat{background:var(--ambient),var(--bg);background-attachment:fixed}
+/* стеклянные поверхности */
+.tile,.card-list,.acc-card,.grp,.chip,.seg,.sheet,#to-bottom,.cell.tile2,.cell.voicec,.svc span,.day span,.search input,#chat-search input,.btn.ghost{
+  background:var(--surface);border:1px solid var(--g-brd);box-shadow:var(--g-hl),var(--shadow);
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.chip.on{background:var(--text);color:var(--bg);border-color:transparent;box-shadow:0 8px 20px -10px rgba(0,0,0,.45)}
+.seg .ind{background:var(--b-in);border:1px solid var(--g-brd);box-shadow:var(--g-hl),0 4px 14px -6px rgba(0,0,0,.25)}
+html[data-theme="dark"] .seg .ind{background:rgba(255,255,255,.12)}
+.bar{background:linear-gradient(180deg,var(--glass),color-mix(in oklab,var(--glass) 70%,transparent));
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border-bottom:1px solid transparent}
+.bar.lined,.bar.always{border-bottom-color:var(--g-brd);box-shadow:0 1px 0 rgba(0,0,0,.03)}
+html[data-theme="dark"] .bar.lined,html[data-theme="dark"] .bar.always{border-bottom-color:rgba(255,255,255,.07)}
+.ib:active{background:var(--surface)}
+.tile{border-radius:26px}
+.tile::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(150deg,rgba(255,255,255,.5),transparent 42%)}
+html[data-theme="dark"] .tile::before{background:linear-gradient(150deg,rgba(255,255,255,.07),transparent 42%)}
+.tile .ic{background:color-mix(in oklab,var(--acc) 16%,transparent);border:1px solid color-mix(in oklab,var(--acc) 18%,transparent)}
+.hero{border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 26px 50px -26px var(--acc)}
+.stat{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.sheet{border-bottom:0;border-radius:32px 32px 0 0;background:color-mix(in oklab,var(--bg) 72%,transparent)}
+.backdrop{background:rgba(0,0,0,.3);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#toast{background:color-mix(in oklab,var(--text) 78%,transparent);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid rgba(255,255,255,.14)}
+.dlg:active{background:var(--surface)}
+.badge,.tile .cnt{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 12px -5px var(--acc)}
+.vkdot{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid color-mix(in oklab,var(--acc) 65%,transparent);margin-right:5px}
+/* пузыри */
+.m.in{background:var(--b-in);border:1px solid var(--g-brd);box-shadow:var(--g-hl),0 6px 18px -12px rgba(20,20,50,.25)}
+html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
+.m.out{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px -12px var(--acc)}
+.m.out::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.14),transparent 50%)}
+.m.out > *{position:relative;z-index:1}
+#to-bottom{border-radius:50%}
+.svc span,.day span{border-radius:999px}
+
+/* ================= МЕДИА БЕЗ ПУЗЫРЯ ================= */
+.m.media{padding:0;background:none!important;box-shadow:none!important;border:0!important;display:flex;flex-direction:column;gap:4px;max-width:min(82%,340px)}
+.m.media::after{display:none}
+.m.media.in{align-items:flex-start}.m.media.out{align-items:flex-end}
+.m.media .who{padding:2px 6px 2px;font-size:13px}
+.m.media .album,.m.media .vthumb,.qmedia .album,.qmedia .vthumb{border-radius:20px;box-shadow:0 0 0 1px var(--g-brd),0 14px 30px -18px rgba(0,0,0,.5)}
+.m.media .time{position:absolute;right:10px;bottom:10px;margin:0;background:rgba(0,0,0,.38);color:#fff;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%)}
+.m.media:has(> .round:last-of-type) .time,.m.media:has(> .stk:last-of-type) .time{position:static;align-self:inherit;margin-top:2px}
+.m.media.in .time{align-self:flex-start}
+.m.cap{margin-top:2px}
+.m.media + .m.cap.in{border-top-left-radius:8px}.m.media + .m.cap.out{border-top-right-radius:8px}
+.qmedia{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+.album .ph .ext{position:absolute;left:8px;top:8px;font-size:11px;font-weight:800;color:#fff;background:rgba(0,0,0,.4);padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);letter-spacing:.02em}
+.album.gif .ph video,.album.gif .ph img{width:100%;height:100%;object-fit:cover;display:block;opacity:1}
+.album.gif .ph{aspect-ratio:var(--ar,1)}
+.docimg .card.fbk{display:none}
+.docimg.dead,.docimg .ph.dead{box-shadow:none!important;background:none}
+.docimg .ph.dead{aspect-ratio:auto!important;cursor:default;background:none}
+.docimg .ph.dead .ext{display:none}
+.docimg .ph.dead .card.fbk{display:flex;margin:0;background:var(--b-in);border:1px solid var(--g-brd);box-shadow:var(--g-hl),var(--shadow);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border-radius:20px;padding:11px 12px;min-width:240px;color:var(--text)}
+.m.media:has(.docimg .ph.dead) .time{position:static;align-self:flex-end;background:none;color:var(--t-in);border:0;padding:0 4px}
+/* стикеры */
+.stk{position:relative;width:140px;height:140px}
+.stk .sticker{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.12))}
+.stk .stk-fb{display:none}
+.stk.dead .stk-fb{display:flex;position:absolute;inset:12px;border-radius:28px;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mute);font-size:12px;font-weight:800;background:var(--surface);border:1px solid var(--g-brd)}
+.stk.dead .stk-fb svg{width:30px;height:30px;color:var(--acc)}
+.stk .lbox{position:absolute;inset:0;opacity:0;transition:opacity .25s}
+.stk.anim-on .lbox{opacity:1}.stk.anim-on .sticker{opacity:0}
+.sticker{width:128px;height:128px;object-fit:contain;display:block}
+/* видео */
+.vthumb{width:min(290px,66vw);aspect-ratio:var(--ar,1.778);max-height:62vh;border-radius:20px}
+.vthumb.loading .pl{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(.88);opacity:.6}}
+.vthumb video,.vthumb iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000;object-fit:contain}
+.vthumb.live{cursor:default}
+.vfull{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.42);color:#fff;border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:3}
+.vfull svg{width:17px;height:17px}
+.vthumb .pl{width:56px;height:56px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 24px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%)}
+/* кружки */
+.round{position:relative;width:220px;height:220px;border-radius:50%;overflow:hidden;cursor:pointer;flex:none;background:#111;
+  box-shadow:0 0 0 1px var(--g-brd),0 16px 34px -16px rgba(0,0,0,.6)}
+.round img,.round video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.round .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none;z-index:2}
+.round .ring circle{fill:none;stroke:rgba(255,255,255,.9);stroke-width:3;stroke-linecap:round;stroke-dasharray:305;stroke-dashoffset:305;transition:stroke-dashoffset .25s linear}
+.round .rpl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;z-index:2;display:flex;align-items:center;justify-content:center;color:#fff;
+  background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);transition:opacity .2s,transform .2s}
+.round .rpl svg{width:22px;height:22px;fill:#fff;stroke:none;margin-left:3px}
+.round.playing .rpl{opacity:0;transform:translate(-50%,-50%) scale(.7)}
+.round.loading .rpl{animation:pulse 1s ease-in-out infinite}
+.round .du{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:2;font-size:11.5px;font-weight:800;color:#fff;background:rgba(0,0,0,.4);padding:3px 9px;border-radius:999px;font-variant-numeric:tabular-nums;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* иконки файлов */
+.card.file{min-width:230px}
+.fi{position:relative;width:40px;height:48px;flex:none;display:flex;align-items:flex-end;justify-content:center}
+.fi svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 8px color-mix(in oklab,var(--fc) 35%,transparent))}
+.fi .pg{fill:var(--fc)}
+.fi .fd{fill:rgba(255,255,255,.45)}
+.fi .gl{fill:rgba(255,255,255,.85)}
+.fi b{position:relative;font-size:9.5px;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;line-height:1}
+.fi:has(.gl) b{display:none}
+.m.out .card.file{background:rgba(255,255,255,.16)}
+.card .dl{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in oklab,currentColor 10%,transparent)}
+.card .dl svg{width:18px;height:18px}
+/* плеер на весь экран */
+#vplayer{position:fixed;inset:0;z-index:720;background:#000;color:#fff;display:flex;flex-direction:column}
+.vp-top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px}
+.vp-top .ib{color:#fff}
+.vp-t{flex:1;min-width:0;font-weight:800;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vp-q{display:flex;gap:6px}
+.vp-q button{height:30px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16)}
+.vp-q button.on{background:#fff;color:#000}
+.vp-body{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding-bottom:env(safe-area-inset-bottom)}
+.vp-body video,.vp-body iframe{width:100%;height:100%;border:0;background:#000}
+.vp-err{opacity:.7;font-weight:700;padding:30px;text-align:center}
+.cell.dead{background:var(--surface)}
+.cell.tile2.img .nm{display:none}
+.cell.tile2.img.dead{padding:8px}
+.cell.tile2.img.dead .ext{position:static}
+.cell.tile2.img.dead .nm{display:-webkit-box}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -468,6 +612,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></symbol>
   <symbol id="i-del" viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17.5 9.5l-5 5M12.5 9.5l5 5"/></symbol>
   <symbol id="i-goto" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z"/><path d="M9 11.5h6M12.5 9l2.5 2.5-2.5 2.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
 </svg>
 
@@ -478,7 +625,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
     <div class="bar"><button class="ib hidden" id="login-back"><svg class="i"><use href="#i-back"/></svg></button><div class="t"></div></div>
     <div class="scroll">
       <div class="brand">
-        <div class="logo"><svg class="i"><use href="#i-chat"/></svg></div>
+        <div class="logo"><img src="icon.png" alt=""></div>
         <h1>Диалоги</h1>
         <p>Ваши переписки ВКонтакте в изящном оформлении</p>
       </div>
@@ -497,7 +644,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
   <!-- ГЛАВНОЕ МЕНЮ -->
   <div id="home" class="screen hidden">
     <div class="bar" id="home-bar">
-      <div class="wordmark"><i><svg class="i"><use href="#i-chat"/></svg></i>Диалоги</div>
+      <div class="wordmark"><img src="icon.png" alt="">Диалоги</div>
       <button class="ib" id="home-refresh"><svg class="i"><use href="#i-refresh"/></svg></button>
       <button class="ib" data-open="settings"><svg class="i"><use href="#i-gear"/></svg></button>
     </div>
@@ -602,6 +749,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
       <div class="grp">
         <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">Уведомления<small>О новых сообщениях</small></div><label class="switch"><input type="checkbox" id="set-notif"><span></span></label></div>
         <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-refresh"/></svg></div><div class="rl">Автообновление<small>Каждые 30 секунд</small></div><label class="switch"><input type="checkbox" id="set-auto"><span></span></label></div>
+        <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Режим «только чтение»<small>Прочтение отмечается только в приложении — в ВК сообщения остаются непрочитанными</small></div><span class="rv" style="color:var(--ok)">Всегда</span></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-dot"/></svg></div><div class="rl">Метка «не прочитано в ВК»<small>Кольцо в списке у чатов, прочитанных только здесь</small></div><label class="switch"><input type="checkbox" id="set-vkdot"><span></span></label></div>
       </div>
 
       <div class="label" style="padding-left:20px">Хранилище</div>
@@ -647,6 +796,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
     <div class="v-bot"><div class="cap" id="v-cap"></div></div>
   </div>
 
+  <div id="vplayer" class="hidden">
+    <div class="vp-top">
+      <button class="ib" id="vp-close"><svg class="i"><use href="#i-x"/></svg></button>
+      <div class="vp-t" id="vp-title">Видео</div>
+      <div class="vp-q" id="vp-q"></div>
+    </div>
+    <div class="vp-body" id="vp-body"></div>
+  </div>
+
   <div class="backdrop" id="backdrop"></div>
   <div class="sheet" id="acc-sheet">
     <div class="grab"></div>
@@ -685,7 +843,7 @@ const PRESETS = [
   ['#6d5efc','Аврора'],['#2f6bff','Сапфир'],['#0ea5a4','Лагуна'],['#16a34a','Изумруд'],
   ['#c9973a','Шампань'],['#e0245e','Рубин'],['#8b5cf6','Аметист'],['#3f3f46','Графит']
 ];
-const defaults = { dark:false, acc:'#6d5efc', font:16, notif:false, auto:true, bio:false, relock:false };
+const defaults = { dark:false, acc:'#6d5efc', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, animStickers:true };
 let settings = { ...defaults };
 function loadSettings(){
   try { const s = localStorage.getItem('vkd_settings'); if (s) settings = { ...defaults, ...JSON.parse(s) }; } catch(e){}
@@ -787,7 +945,10 @@ function jsonp(url){
     document.head.appendChild(s);
   });
 }
+// Приложение только читает: любые методы, кроме перечисленных, заблокированы
+const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|groups\.getById|video\.get)$/;
 async function api(method, params = {}, tries = 0){
+  if (!READ_ONLY.test(method)) throw { error_code: -1, error_msg: 'Метод ' + method + ' запрещён: приложение работает только на чтение' };
   const q = new URLSearchParams({ ...params, access_token: token, v: V }).toString();
   const url = API + method + '?' + q;
   let d;
@@ -894,6 +1055,7 @@ const isOpen = id => $(id).classList.contains('open');
 function openSheet(){ renderSaved(); $('backdrop').classList.add('open'); $('acc-sheet').classList.add('open'); }
 function closeSheet(){ $('backdrop').classList.remove('open'); $('acc-sheet').classList.remove('open'); }
 function goBack(){
+  if (!$('vplayer').classList.contains('hidden')) return closeVideoFull();
   if (!$('viewer').classList.contains('hidden')) return closeViewer();
   if (!$('lock').classList.contains('hidden')){ if (lockMode !== 'unlock') hideLock(); else if (PL.App) PL.App.minimizeApp ? PL.App.minimizeApp() : PL.App.exitApp(); return; }
   if ($('acc-sheet').classList.contains('open')) return closeSheet();
@@ -957,7 +1119,7 @@ async function tryBio(){
 
 /* ================= ЗАПУСК ================= */
 function startApp(){
-  started = true;
+  started = true; loadLR();
   loadDialogsFromCache().then(() => { renderHome(); renderDialogs(); });
   show('home'); renderHome();
   loadDialogs(); refreshProfile(); startLongPoll();
@@ -968,7 +1130,8 @@ async function refreshProfile(){
   try {
     const u = (await api('users.get', { fields:'photo_200' }))[0];
     acc.name = (u.first_name + ' ' + u.last_name).trim(); acc.photo = u.photo_200 || ''; acc.id = u.id;
-    me = u.id; localStorage.setItem('vkd_cur', u.id);
+    if (me !== u.id){ me = u.id; loadLR(); }
+    localStorage.setItem('vkd_cur', u.id);
     const i = accounts.findIndex(a => a.token === acc.token); if (i >= 0) accounts[i] = acc; saveAccounts(); renderHome();
   } catch(e){}
 }
@@ -999,7 +1162,7 @@ function buildDialogs(items, P, G){
     else if (peer.type === 'group'){ const g = G[peer.local_id] || G[-peer.id]; name = g ? g.name : 'Сообщество'; photo = (g && g.photo_100) || ''; }
     else if (peer.type === 'chat'){ const cs = c.chat_settings || {}; name = cs.title || 'Беседа'; photo = (cs.photo && (cs.photo.photo_100 || cs.photo.photo_50)) || ''; }
     else name = 'Диалог';
-    return { peer: peer.id, type: peer.type, name, photo, unread: c.unread_count || 0, date: m.date || 0, text: preview(m), out: m.out === 1,
+    return { peer: peer.id, type: peer.type, name, photo, vkUnread: c.unread_count || 0, unread: c.unread_count || 0, date: m.date || 0, text: preview(m), out: m.out === 1,
       from: m.from_id || 0, outRead: c.out_read || 0, members: (c.chat_settings && c.chat_settings.members_count) || 0, lastId: m.id || 0 };
   });
 }
@@ -1008,7 +1171,28 @@ async function loadDialogsFromCache(){
   if (n){ names = { ...n.names, ...names }; avatars = { ...n.avatars, ...avatars }; }
   if (d && d.dialogs && !dialogs.length){ dialogs = d.dialogs; indexDialogs(); }
 }
-function indexDialogs(){ dmap = {}; dialogs.forEach(d => { dmap[d.peer] = d; if (!names[d.peer]) names[d.peer] = d.name; if (d.photo && !avatars[d.peer]) avatars[d.peer] = d.photo; }); }
+/* --- локальное прочтение: в ВК ничего не отправляется --- */
+let LR = {};
+const lrKey = () => 'vkd_lr:' + me;
+function loadLR(){ try { LR = JSON.parse(localStorage.getItem(lrKey()) || '{}'); } catch(e){ LR = {}; } }
+function saveLR(){ localStorage.setItem(lrKey(), JSON.stringify(LR)); }
+function effUnread(d){
+  const vk = d.vkUnread != null ? d.vkUnread : (d.unread || 0), r = LR[d.peer];
+  if (!vk || !r) return vk;
+  if (d.lastId && d.lastId <= r.id) return 0;
+  return vk >= r.u ? vk - r.u : vk;
+}
+function markLocalRead(peer){
+  const d = dmap[peer]; if (!d) return;
+  const lastIn = chatAll.length && curChat === peer ? chatAll[chatAll.length - 1].id : d.lastId;
+  const id = Math.max(d.lastId || 0, lastIn || 0);
+  const prev = LR[peer];
+  if (prev && prev.id >= id && prev.u === (d.vkUnread || 0)) { d.unread = 0; return; }
+  if (!d.vkUnread){ if (prev){ delete LR[peer]; saveLR(); } d.unread = 0; return; }
+  LR[peer] = { id, u: d.vkUnread || 0 }; saveLR();
+  d.unread = 0;
+}
+function indexDialogs(){ dmap = {}; dialogs.forEach(d => { if (d.vkUnread == null) d.vkUnread = d.unread || 0; d.unread = effUnread(d); dmap[d.peer] = d; if (!names[d.peer]) names[d.peer] = d.name; if (d.photo && !avatars[d.peer]) avatars[d.peer] = d.photo; }); }
 let dlgLoading = false;
 async function loadDialogs(silent){
   if (dlgLoading) return; dlgLoading = true;
@@ -1044,7 +1228,7 @@ function dlgRow(d, i, anim){
   return `<div class="dlg${d.unread ? ' un' : ''}${anim ? ' list-in' : ''}" style="--i:${Math.min(i, 14)}" data-peer="${d.peer}">
     ${avatarHTML(d.peer, d.name, d.photo)}
     <div class="inf"><div class="top"><div class="nm">${esc(d.name)}</div><div class="tm">${tick}${fmtList(d.date)}</div></div>
-    <div class="bot"><div class="pv">${pre}${esc(d.text)}</div>${d.unread ? `<div class="badge">${d.unread > 999 ? '999+' : d.unread}</div>` : ''}</div></div>
+    <div class="bot"><div class="pv">${pre}${esc(d.text)}</div>${d.unread ? `<div class="badge">${d.unread > 999 ? '999+' : d.unread}</div>` : d.vkUnread && settings.vkDot ? '<i class="vkdot" title="Не прочитано в ВК"></i>' : ''}</div></div>
   </div>`;
 }
 let listAnimated = false;
@@ -1117,6 +1301,7 @@ async function openChat(peer){
     renderStart = Math.max(0, chatAll.length - INIT_RENDER);
     fullRender(true);
   }
+  markLocalRead(peer);
   setSub(true);
   try { await syncNewest(gen, chatAll.length ? 100 : 30); }
   catch(e){ if (gen === chatGen && !chatAll.length) box.innerHTML = '<div class="nothing">Не удалось загрузить историю.<br>Проверьте интернет.</div>'; }
@@ -1133,7 +1318,9 @@ async function syncNewest(gen, count){
   ingest(r);
   chatTotal = r.count;
   const conv = (r.conversations || [])[0];
-  if (conv && dmap[curChat]){ dmap[curChat].outRead = conv.out_read || dmap[curChat].outRead; dmap[curChat].unread = conv.unread_count || 0; }
+  if (conv && dmap[curChat]){ dmap[curChat].outRead = conv.out_read || dmap[curChat].outRead; dmap[curChat].vkUnread = conv.unread_count || 0; }
+  if (dmap[curChat] && r.items[0]) dmap[curChat].lastId = Math.max(dmap[curChat].lastId || 0, r.items[0].id);
+  if (screen === 'chat' && dmap[curChat]) markLocalRead(curChat);
   const fresh = r.items.slice().reverse();
   const box = $('msgs'), atBottom = nearBottom();
   if (!fresh.length || fresh.length >= r.count){
@@ -1252,6 +1439,7 @@ function bindImgs(root){
     else img.onload = () => img.classList.add('ld');
     img.removeAttribute('data-fade');
   });
+  bindStickers(root);
 }
 
 /* --- размеры фото --- */
@@ -1274,21 +1462,27 @@ function msgPhotos(m, out = []){
   return out;
 }
 function msgHTML(m, ctx, newSender, isNew){
-  if (m.action) return `<div class="svc" id="msg-${m.id}"><span>${esc(actionText(m))}</span></div>`;
+  if (m.action) return `<div class="svc" id="msg-${m.id}" data-mid="${m.id}"><span>${esc(actionText(m))}</span></div>`;
   const out = m.out === 1 || m.from_id === me;
   const counter = { i: 0, mid: m.id };
+  const atts = m.attachments || [];
+  const media = atts.filter(isMediaAtt), rest = atts.filter(a => !isMediaAtt(a));
+  const mediaH = media.length ? mediaHTML(media, counter) : '';
   const reply = m.reply_message ? quoteHTML(m.reply_message, true, counter) : '';
-  const own = attsHTML(m.attachments || [], counter);
+  const own = restHTML(rest);
   const fwd = (m.fwd_messages || []).map(f => quoteHTML(f, false, counter)).join('');
   const text = m.text ? `<div class="text">${linkify(esc(m.text))}</div>` : '';
-  const atts = m.attachments || [];
-  const bare = !m.text && !reply && !fwd && atts.length === 1 && ['sticker','graffiti','video_message'].includes(atts[0].type);
-  const media = !bare && !m.text && !reply && !fwd && atts.length && atts.every(a => a.type === 'photo');
-  const who = ctx.isChat && !out && newSender ? `<div class="who" style="color:${userColor(m.from_id)}">${esc(names[m.from_id] || 'id' + m.from_id)}</div>` : '';
+  const hasBubble = !!(reply || own || fwd || text);
+  const showWho = ctx.isChat && !out && newSender;
+  const who = showWho ? `<div class="who" style="color:${userColor(m.from_id)}">${esc(names[m.from_id] || 'id' + m.from_id)}</div>` : '';
   const tick = out ? (m.id <= ctx.outRead ? ic('check2') : ic('check')) : '';
   const time = `<span class="time">${m.update_time ? 'изм. ' : ''}${fmtTime(m.date)}${tick}</span>`;
-  const cls = `m ${out ? 'out' : 'in'}${bare ? ' bare' : ''}${media ? ' media' : ''}${!out && newSender && ctx.isChat ? ' ns' : ''}${isNew ? ' new' : ''}`;
-  return `<div class="${cls}" id="msg-${m.id}">${who}${reply}${text}${own}${fwd}${time}</div>`;
+  const side = out ? 'out' : 'in';
+  const extra = `${showWho ? ' ns' : ''}${isNew ? ' new' : ''}`;
+  let h = '';
+  if (mediaH) h += `<div class="m ${side} media${extra}" id="msg-${m.id}" data-mid="${m.id}">${who}${mediaH}${hasBubble ? '' : time}</div>`;
+  if (hasBubble) h += `<div class="m ${side}${mediaH ? ' cap' : extra}"${mediaH ? '' : ` id="msg-${m.id}"`} data-mid="${m.id}">${mediaH ? '' : who}${reply}${text}${own}${fwd}${time}</div>`;
+  return h;
 }
 function quoteHTML(q, isReply, counter){
   const nm = names[q.from_id] || (q.from_id === me ? 'Вы' : 'Сообщение');
@@ -1297,7 +1491,48 @@ function quoteHTML(q, isReply, counter){
   if (!isReply && q.fwd_messages && q.fwd_messages.length) inner += q.fwd_messages.map(f => quoteHTML(f, false, counter)).join('');
   return `<div class="q${isReply ? ' reply' : ''}"><div class="qa">${esc(nm)}</div>${text ? `<div class="qt">${linkify(text)}</div>` : ''}${inner}</div>`;
 }
-function attsHTML(atts, counter){
+/* --- вложения --- */
+const IMG_EXT = /^(jpe?g|png|webp|gif|heic|heif|bmp|avif)$/i;
+const VIDS = {};
+function docPreview(o){
+  const ps = o.preview && o.preview.photo && o.preview.photo.sizes;
+  return ps && ps.length ? { sizes: ps.map(x => ({ ...x, url: x.src || x.url })) } : null;
+}
+function isRoundVideo(t, o){
+  if (t === 'video_message') return true;
+  if (t !== 'video') return false;
+  if (o.type === 'video_message' || o.is_video_message || o.round) return true;
+  const im = (o.image || [])[0] || {};
+  const w = o.width || im.width, h = o.height || im.height;
+  return !!(w && w === h && (o.duration || 0) <= 90 && (!o.title || /видео\s*сообщ|кружок/i.test(o.title)));
+}
+function isMediaAtt(a){
+  const t = a.type, o = a[t] || {};
+  if (['photo','video','video_message','sticker','graffiti'].includes(t)) return true;
+  if (t === 'doc') return !!(o.ext === 'gif' || (o.preview && o.preview.video) || (IMG_EXT.test(o.ext || '') && docPreview(o)));
+  return false;
+}
+function vidKey(o){ return (o.owner_id || 0) + '_' + (o.id || 0) + (o.access_key ? '_' + o.access_key : ''); }
+function vidThumb(o, want){
+  const imgs = (o.image || o.first_frame || []).slice().sort((x, y) => x.width - y.width);
+  const im = imgs.find(x => x.width >= want) || imgs[imgs.length - 1] || {};
+  return im.url || o.photo_800 || o.photo_640 || o.photo_320 || o.photo_130 || o.preview || '';
+}
+function stickerHTML(o){
+  const imgs = (o.images || []).slice().sort((x, y) => x.width - y.width);
+  const bg = (o.images_with_background || []).slice().sort((x, y) => x.width - y.width);
+  const want = 128 * DPR;
+  const pickS = arr => (arr.find(x => x.width >= want) || arr[arr.length - 1] || {}).url || '';
+  const alts = [pickS(imgs), pickS(bg)];
+  if (o.sticker_id){
+    const sz = want > 256 ? 352 : 256;
+    alts.push(`https://vk.com/sticker/1-${o.sticker_id}-${sz}`, `https://vk.ru/sticker/1-${o.sticker_id}-${sz}`, `https://vk.com/sticker/1-${o.sticker_id}-${sz}b`);
+  }
+  const list = [...new Set(alts.filter(Boolean))];
+  const anim = settings.animStickers && o.animation_url ? ` data-anim="${esc(o.animation_url)}"` : '';
+  return `<div class="stk"${anim}>${list.length ? `<img class="sticker" src="${esc(list[0])}" data-alt="${esc(list.slice(1).join('|'))}" onerror="__imgErr(this)" alt="">` : ''}<div class="stk-fb">${ic('sparkle')}<span>Стикер</span></div></div>`;
+}
+function mediaHTML(atts, counter){
   let h = '';
   const photos = atts.filter(a => a.type === 'photo');
   if (photos.length){
@@ -1312,39 +1547,70 @@ function attsHTML(atts, counter){
   atts.forEach(a => {
     const t = a.type, o = a[t] || {};
     if (t === 'photo') return;
-    if (t === 'video'){
-      const img = (o.image && (o.image.find(x => x.width >= 400) || o.image[o.image.length - 1])) || {};
-      const th = img.url || o.photo_800 || o.photo_320 || '';
-      h += `<div class="vthumb" data-act="video" data-url="https://vk.com/video${o.owner_id}_${o.id}">${th ? `<img src="${esc(th)}" loading="lazy" alt="">` : ''}<div class="pl">${ic('play')}</div>${o.duration ? `<span class="du">${fmtDur(o.duration)}</span>` : ''}${o.title ? `<div class="vt">${esc(o.title)}</div>` : ''}</div>`;
-    } else if (t === 'audio_message'){
-      h += voiceHTML(o);
-    } else if (t === 'video_message'){
-      h += `<video class="round" src="${esc(o.link_mp4 || '')}" playsinline controls preload="none"></video>`;
+    if (isRoundVideo(t, o)){
+      const k = vidKey(o); VIDS[k] = o;
+      const th = vidThumb(o, 240 * DPR);
+      h += `<div class="round" data-act="round" data-v="${esc(k)}">${th ? `<img src="${esc(th)}" loading="lazy" alt="">` : ''}
+        <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.5"/></svg>
+        <div class="rpl">${ic('play')}</div><span class="du">${fmtDur(o.duration || 0)}</span></div>`;
+    } else if (t === 'video'){
+      const k = vidKey(o); VIDS[k] = o;
+      const th = vidThumb(o, 300 * DPR);
+      const im = (o.image || [])[0] || {};
+      let ar = (o.width && o.height) ? o.width / o.height : (im.width && im.height ? im.width / im.height : 16 / 9);
+      ar = Math.max(.62, Math.min(1.8, ar));
+      h += `<div class="vthumb" data-act="video" data-v="${esc(k)}" style="--ar:${ar.toFixed(3)}">${th ? `<img src="${esc(th)}" loading="lazy" alt="">` : ''}<div class="pl">${ic('play')}</div>${o.duration ? `<span class="du">${fmtDur(o.duration)}</span>` : (o.live ? '<span class="du">LIVE</span>' : '')}${o.title ? `<div class="vt">${esc(o.title)}</div>` : ''}</div>`;
     } else if (t === 'sticker'){
-      const imgs = o.images || o.images_with_background || [];
-      const im = imgs.find(x => x.width >= 256) || imgs[imgs.length - 1] || {};
-      h += `<img class="sticker" src="${esc(im.url || '')}" loading="lazy" alt="">`;
+      h += stickerHTML(o);
     } else if (t === 'graffiti'){
-      h += `<img class="sticker" style="width:180px;height:auto" src="${esc(o.url || '')}" loading="lazy" alt="">`;
+      h += `<img class="sticker" style="width:180px;height:auto" src="${esc(o.url || '')}" onerror="__imgErr(this)" loading="lazy" alt="">`;
     } else if (t === 'doc'){
-      if (o.ext === 'gif' || (o.preview && o.preview.video)){
-        const src = (o.preview && o.preview.video && o.preview.video.src) || o.url;
-        h += o.preview && o.preview.video ? `<video class="album n1" style="display:block;border-radius:14px" autoplay loop muted playsinline src="${esc(src)}"></video>`
-          : `<img class="album n1" style="display:block;border-radius:14px" src="${esc(src)}" loading="lazy" alt="">`;
+      if (o.preview && o.preview.video){
+        const pv = o.preview.video;
+        let ar = pv.width && pv.height ? pv.width / pv.height : 1; ar = Math.max(.62, Math.min(1.8, ar));
+        h += `<div class="album n1 gif"><div class="ph" style="--ar:${ar.toFixed(3)}"><video autoplay loop muted playsinline src="${esc(pv.src)}"></video><span class="ext">GIF</span></div></div>`;
+      } else if (o.ext === 'gif'){
+        h += `<div class="album n1 gif"><div class="ph"><img src="${esc(o.url)}" loading="lazy" alt=""><span class="ext">GIF</span></div></div>`;
       } else {
-        const pv = o.preview && o.preview.photo && o.preview.photo.sizes ? (pick({ sizes: o.preview.photo.sizes.map(s => ({ ...s, url: s.src })) }, 100) || {}).url : '';
-        h += `<div class="card" data-act="doc" data-url="${esc(o.url)}" data-name="${esc(o.title)}"><div class="ci">${pv ? `<img src="${esc(pv)}" alt="">` : esc((o.ext || 'file').slice(0, 4))}</div><div class="ct"><b>${esc(o.title)}</b><small>${esc((o.ext || '').toUpperCase())} · ${fmtSize(o.size || 0)}</small></div></div>`;
+        const pv = docPreview(o), s = pick(pv, 280 * DPR) || {}, b = biggest(pv) || s;
+        let ar = (b.w && b.h) ? b.w / b.h : 1; ar = Math.max(.62, Math.min(1.8, ar));
+        h += `<div class="album n1 docimg"><div class="ph" data-act="docimg" data-url="${esc(o.url)}" data-full="${esc(b.url || '')}" data-name="${esc(o.title || 'file')}" data-date="${o.date || 0}" style="--ar:${ar.toFixed(3)}">
+          <img data-fade src="${esc(s.url || '')}" data-alt="${esc(b.url && b.url !== s.url ? b.url : '')}" onerror="__imgErr(this)" loading="lazy" alt="">
+          <span class="ext">${esc((o.ext || '').toUpperCase())} · ${fmtSize(o.size || 0)}</span>
+          ${fileCard(o, true)}</div></div>`;
       }
+    }
+  });
+  return h;
+}
+const EXT_COLORS = { pdf:'#ff5a52', doc:'#3b82f6', docx:'#3b82f6', xls:'#22a565', xlsx:'#22a565', csv:'#22a565', ppt:'#f2711c', pptx:'#f2711c', zip:'#a26bff', rar:'#a26bff', '7z':'#a26bff', apk:'#3ddc84', mp3:'#ec4899', ogg:'#ec4899', wav:'#ec4899', mp4:'#0ea5e9', mov:'#0ea5e9', txt:'#8d8a9b' };
+function fileIcon(o){
+  const ext = (o.ext || 'file').toLowerCase().slice(0, 4);
+  const img = IMG_EXT.test(ext);
+  const col = img ? '#14b8a6' : (EXT_COLORS[ext] || 'var(--acc)');
+  return `<div class="fi" style="--fc:${col}"><svg viewBox="0 0 40 48"><path class="pg" d="M6 2h20l12 12v28a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4z"/><path class="fd" d="M26 2v8a4 4 0 0 0 4 4h8"/>${img ? '<circle class="gl" cx="14" cy="21" r="3.2"/><path class="gl" d="M7 37l8-9 6 6 4-4 8 7z"/>' : ''}</svg><b>${esc(ext)}</b></div>`;
+}
+function fileCard(o, fb){
+  return `<div class="card file${fb ? ' fbk' : ''}" data-act="doc" data-url="${esc(o.url)}" data-name="${esc(o.title)}">${fileIcon(o)}<div class="ct"><b>${esc(o.title)}</b><small>${esc((o.ext || '').toUpperCase())} · ${fmtSize(o.size || 0)}</small></div><span class="dl">${ic('dl')}</span></div>`;
+}
+function restHTML(atts){
+  let h = '';
+  atts.forEach(a => {
+    const t = a.type, o = a[t] || {};
+    if (t === 'audio_message'){
+      h += voiceHTML(o);
+    } else if (t === 'doc'){
+      h += fileCard(o);
     } else if (t === 'link'){
       const th = o.photo ? (pick(o.photo, 100) || {}).url : '';
-      let host = ''; try { host = new URL(o.url).hostname.replace(/^www\./, ''); } catch(e){}
-      h += `<div class="card" data-act="url" data-url="${esc(o.url)}"><div class="ci">${th ? `<img src="${esc(th)}" alt="">` : ic('link')}</div><div class="ct"><b>${esc(o.title || host)}</b><small>${esc(o.caption || host)}</small></div></div>`;
+      let host = ''; try { host = new URL(o.url).hostname.replace(/^www\.vk\.com$/,'vk.com').replace(/^www\./, ''); } catch(e){}
+      h += `<div class="card" data-act="url" data-url="${esc(o.url)}"><div class="ci">${th ? `<img src="${esc(th)}" onerror="this.remove()" alt="">` : ic('link')}</div><div class="ct"><b>${esc(o.title || host)}</b><small>${esc(o.caption || host)}</small></div></div>`;
     } else if (t === 'wall'){
       h += `<div class="card" data-act="url" data-url="https://vk.com/wall${o.from_id || o.owner_id || o.to_id}_${o.id}"><div class="ci">${ic('file')}</div><div class="ct"><b>Запись на стене</b><small>${esc((o.text || '').slice(0, 80) || 'Открыть запись')}</small></div></div>`;
     } else if (t === 'audio'){
       h += `<div class="card"><div class="ci">${ic('play')}</div><div class="ct"><b>${esc(o.title || 'Аудиозапись')}</b><small>${esc(o.artist || '')}${o.duration ? ' · ' + fmtDur(o.duration) : ''}</small></div></div>`;
     } else if (t === 'gift'){
-      h += `<img class="sticker" src="${esc(o.thumb_256 || o.thumb_96 || '')}" alt="">`;
+      h += `<img class="sticker" src="${esc(o.thumb_256 || o.thumb_96 || '')}" onerror="__imgErr(this)" alt="">`;
     } else if (t === 'poll'){
       h += `<div class="card"><div class="ci">${ic('grid')}</div><div class="ct"><b>${esc(o.question || 'Опрос')}</b><small>Опрос · ${o.votes || 0} ${plural(o.votes || 0, 'голос', 'голоса', 'голосов')}</small></div></div>`;
     } else if (t === 'call'){
@@ -1355,6 +1621,148 @@ function attsHTML(atts, counter){
   });
   return h;
 }
+function attsHTML(atts, counter){
+  const media = atts.filter(isMediaAtt);
+  return (media.length ? `<div class="qmedia">${mediaHTML(media, counter)}</div>` : '') + restHTML(atts.filter(a => !isMediaAtt(a)));
+}
+
+/* --- картинки: запасные адреса и загрузка в обход WebView --- */
+window.__imgErr = function(img){
+  const alts = (img.dataset.alt || '').split('|').filter(Boolean);
+  if (alts.length){ img.dataset.alt = alts.slice(1).join('|'); img.src = alts[0]; return; }
+  const src = img.currentSrc || img.src || '';
+  if (!img.dataset.nat && PL.CapacitorHttp && /^https?:/.test(src)){
+    img.dataset.nat = '1';
+    nativeImg(src).then(u => { if (u) img.src = u; else imgDead(img); });
+    return;
+  }
+  imgDead(img);
+};
+async function nativeImg(url){
+  try {
+    const r = await PL.CapacitorHttp.request({ url, method:'GET', responseType:'blob', headers:{ 'User-Agent':'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36' } });
+    if (!r || r.status >= 400 || !r.data || typeof r.data !== 'string') return '';
+    const hd = r.headers || {}, ct = hd['Content-Type'] || hd['content-type'] || 'image/png';
+    if (!/^image\//.test(ct)) return '';
+    return 'data:' + ct.split(';')[0] + ';base64,' + r.data;
+  } catch(e){ return ''; }
+}
+function imgDead(img){
+  img.onerror = null;
+  const host = img.closest('.stk, .docimg, .ph, .vthumb, .round, .cell');
+  if (host) host.classList.add('dead');
+  img.remove();
+}
+
+/* --- анимированные стикеры (Lottie), загружаются только когда видны --- */
+let lottieP = null;
+function loadLottie(){
+  if (window.lottie) return Promise.resolve(window.lottie);
+  if (!lottieP) lottieP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'lib/lottie_light.min.js'; sc.onload = () => res(window.lottie); sc.onerror = rej; document.head.appendChild(sc); });
+  return lottieP;
+}
+const animCache = {};
+const stkIO = 'IntersectionObserver' in window ? new IntersectionObserver(ents => ents.forEach(en => {
+  const el = en.target;
+  if (en.isIntersecting){
+    if (el._anim){ el._anim.play(); return; }
+    if (el._loading) return; el._loading = true;
+    const url = el.dataset.anim;
+    (animCache[url] || (animCache[url] = fetch(url).then(r => { if (!r.ok) throw 0; return r.json(); }))).then(data => loadLottie().then(L => {
+      if (!el.isConnected) return;
+      const box = document.createElement('div'); box.className = 'lbox'; el.appendChild(box);
+      el._anim = L.loadAnimation({ container: box, renderer:'svg', loop:true, autoplay:true, animationData: JSON.parse(JSON.stringify(data)), rendererSettings:{ progressiveLoad:true } });
+      el._anim.addEventListener('DOMLoaded', () => el.classList.add('anim-on'));
+    })).catch(() => { delete animCache[url]; });
+  } else if (el._anim) el._anim.pause();
+}), { root: null, rootMargin:'120px' }) : null;
+function bindStickers(root){ if (stkIO) root.querySelectorAll('.stk[data-anim]:not([data-obs])').forEach(el => { el.dataset.obs = 1; stkIO.observe(el); }); }
+
+/* --- видео и кружки прямо в чате --- */
+const vCache = {};
+async function resolveVideo(key){
+  if (vCache[key]) return vCache[key];
+  const o = VIDS[key] || {};
+  let v = o;
+  const hasMp4 = f => f && Object.keys(f).some(k => /^mp4_/.test(k) && f[k]);
+  if (o.link_mp4) v = { ...o, files: { mp4_480: o.link_mp4 } };
+  else if (!hasMp4(o.files)){
+    try { const r = await api('video.get', { videos: key, extended: 0 }); if (r && r.items && r.items[0]) v = { ...o, ...r.items[0] }; } catch(e){}
+  }
+  const f = v.files || {};
+  const order = ['mp4_720','mp4_480','mp4_1080','mp4_360','mp4_240','mp4_144','mp4_1440','mp4_2160'];
+  const mp4 = order.map(k => f[k]).find(Boolean) || '';
+  const qual = order.filter(k => f[k]).map(k => ({ q: k.slice(4), url: f[k] })).sort((a, b) => a.q - b.q);
+  const res = { mp4, qual, hls: f.hls || f.hls_ondemand || '', player: v.player || '', external: f.external || '', title: v.title || '' };
+  if (mp4 || res.player || res.hls) vCache[key] = res;
+  return res;
+}
+let activeMedia = null;
+function stopActiveMedia(except){
+  if (!activeMedia || activeMedia === except) return;
+  const el = activeMedia; activeMedia = null;
+  if (el._restore){ el.innerHTML = el._restore; el.classList.remove('playing','loading','live'); delete el._restore; }
+}
+function playerSrc(u){ return u + (u.includes('?') ? '&' : '?') + 'autoplay=1&hd=2'; }
+async function playInline(el){
+  if (el.classList.contains('live')) return;
+  stopVoice(); stopActiveMedia(el);
+  const key = el.dataset.v;
+  el.classList.add('loading');
+  const r = await resolveVideo(key);
+  el.classList.remove('loading');
+  if (!el.isConnected) return;
+  el._restore = el.innerHTML; activeMedia = el; el.classList.add('live');
+  const poster = vidThumb(VIDS[key] || {}, 600);
+  if (r.mp4){
+    el.innerHTML = `<video src="${esc(r.mp4)}" poster="${esc(poster)}" controls autoplay playsinline preload="auto"></video><button class="vfull" data-act="vfull" title="На весь экран">${ic('full')}</button>`;
+    const v = el.querySelector('video'); v.play().catch(() => {});
+  } else if (r.player || r.external){
+    el.innerHTML = `<iframe src="${esc(playerSrc(r.player || r.external))}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="origin"></iframe><button class="vfull" data-act="vfull" title="На весь экран">${ic('full')}</button>`;
+  } else if (r.hls){
+    el.innerHTML = `<video src="${esc(r.hls)}" poster="${esc(poster)}" controls autoplay playsinline></video>`;
+  } else {
+    el.innerHTML = el._restore; delete el._restore; activeMedia = null; el.classList.remove('live');
+    toast('ВКонтакте не отдал это видео — оно закрыто или удалено');
+  }
+}
+async function playRound(el){
+  const v0 = el.querySelector('video');
+  if (v0){ if (v0.paused){ stopVoice(); v0.play().catch(() => {}); } else v0.pause(); return; }
+  stopVoice(); stopActiveMedia(el);
+  el.classList.add('loading');
+  const r = await resolveVideo(el.dataset.v);
+  el.classList.remove('loading');
+  if (!el.isConnected) return;
+  const src = r.mp4 || r.hls;
+  if (!src){ if (r.player) return openVideoFull(el.dataset.v); return toast('Не удалось загрузить видеосообщение'); }
+  el._restore = el.innerHTML; activeMedia = el;
+  const ring = el.querySelector('.ring circle');
+  const v = document.createElement('video');
+  v.src = src; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+  el.insertBefore(v, el.firstChild);
+  el.classList.add('playing');
+  const du = el.querySelector('.du');
+  v.ontimeupdate = () => { const p = v.currentTime / (v.duration || 1); if (ring) ring.style.strokeDashoffset = (305 * (1 - p)).toFixed(1); if (du) du.textContent = fmtDur(Math.floor(v.currentTime)); };
+  v.onplay = () => el.classList.add('playing'); v.onpause = () => el.classList.remove('playing');
+  v.onended = () => { stopActiveMedia(); };
+  v.play().catch(() => toast('Не удалось воспроизвести'));
+}
+async function openVideoFull(key){
+  stopVoice(); stopActiveMedia();
+  const box = $('vplayer'), body = $('vp-body');
+  box.classList.remove('hidden'); body.innerHTML = '<div class="spin" style="border-color:rgba(255,255,255,.2);border-top-color:#fff"></div>';
+  $('vp-title').textContent = (VIDS[key] && VIDS[key].title) || 'Видео';
+  const r = await resolveVideo(key);
+  if (box.classList.contains('hidden')) return;
+  if (r.mp4){
+    body.innerHTML = `<video src="${esc(r.mp4)}" controls autoplay playsinline></video>`;
+    $('vp-q').innerHTML = r.qual.length > 1 ? r.qual.map(x => `<button data-q="${esc(x.url)}" class="${x.url === r.mp4 ? 'on' : ''}">${x.q}p</button>`).join('') : '';
+  } else if (r.player || r.external){ body.innerHTML = `<iframe src="${esc(playerSrc(r.player || r.external))}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>`; $('vp-q').innerHTML = ''; }
+  else if (r.hls){ body.innerHTML = `<video src="${esc(r.hls)}" controls autoplay playsinline></video>`; $('vp-q').innerHTML = ''; }
+  else { body.innerHTML = '<div class="vp-err">Видео недоступно — оно закрыто автором или удалено</div>'; $('vp-q').innerHTML = ''; }
+}
+function closeVideoFull(){ $('vplayer').classList.add('hidden'); $('vp-body').innerHTML = ''; }
 
 /* --- голосовые --- */
 const player = new Audio(); let voiceEl = null, voiceSpeed = 1;
@@ -1408,7 +1816,16 @@ $('msgs').addEventListener('click', e => {
   else if (act === 'vspeed'){
     voiceSpeed = voiceSpeed === 1 ? 1.5 : voiceSpeed === 1.5 ? 2 : 1; player.playbackRate = voiceSpeed;
     document.querySelectorAll('.vspeed').forEach(b => b.textContent = voiceSpeed + 'x');
-  } else if (act === 'url' || act === 'video') openUrl(decode(t.dataset.url));
+  } else if (act === 'video') playInline(t);
+  else if (act === 'round') playRound(t);
+  else if (act === 'vfull'){ const host = t.closest('[data-v]'); const k = host && host.dataset.v; const vv = host && host.querySelector('video'); if (vv) vv.pause(); stopActiveMedia(); if (k) openVideoFull(k); }
+  else if (act === 'docimg'){
+    const full = decode(t.dataset.full), name = decode(t.dataset.name);
+    if (!full || t.closest('.dead')) return downloadFile(decode(t.dataset.url), name);
+    const m = t.closest('[data-mid]');
+    openViewer([{ thumb: full, full, date: +t.dataset.date, from: 0, mid: m ? +m.dataset.mid : 0, text: name, url: decode(t.dataset.url), name }], 0);
+  }
+  else if (act === 'url') openUrl(decode(t.dataset.url));
   else if (act === 'doc') downloadFile(t.dataset.url, decode(t.dataset.name));
 });
 function photoItem(ph, m, mid){
@@ -1431,7 +1848,7 @@ $('msgs').addEventListener('scroll', () => {
 $('to-bottom').onclick = () => { const b = $('msgs'); b.scrollTo({ top: b.scrollHeight, behavior:'smooth' }); };
 $('to-latest').onclick = () => openChat(curChat);
 
-function leaveChat(){ stopVoice(); toggleSearch(false); closePanel('att-panel'); curChat = null; chatGen++; show(prevScreen || 'main', true); renderDialogs(); renderHome(); }
+function leaveChat(){ stopVoice(); stopActiveMedia(); closeVideoFull(); toggleSearch(false); closePanel('att-panel'); curChat = null; chatGen++; show(prevScreen || 'main', true); renderDialogs(); renderHome(); }
 let prevScreen = 'main';
 
 /* --- поиск в чате --- */
@@ -1542,7 +1959,7 @@ function renderAttach(){
   renderMore();
 }
 function cellHTML(type, o, i, it){
-  if (type === 'photo'){ const s = pick(o, 110 * DPR) || {}; return `<div class="cell" data-ai="${i}"><img src="${esc(s.url || '')}" loading="lazy" decoding="async" alt=""></div>`; }
+  if (type === 'photo'){ const s = pick(o, 110 * DPR) || {}; return `<div class="cell" data-ai="${i}"><img src="${esc(s.url || '')}" onerror="__imgErr(this)" loading="lazy" decoding="async" alt=""></div>`; }
   if (type === 'video'){
     const img = (o.image && (o.image.find(x => x.width >= 240) || o.image[o.image.length - 1])) || {};
     const th = img.url || o.photo_320 || '';
@@ -1554,7 +1971,7 @@ function cellHTML(type, o, i, it){
   if (type === 'doc'){
     const ps = o.preview && o.preview.photo && o.preview.photo.sizes;
     const pv = ps ? (pick({ sizes: ps.map(s => ({ ...s, url: s.src })) }, 200) || {}).url : '';
-    if (pv) return `<div class="cell tile2 img" data-ai="${i}"><img src="${esc(pv)}" loading="lazy" alt=""><span class="ext">${esc(o.ext || '')}</span></div>`;
+    if (pv) return `<div class="cell tile2 img" data-ai="${i}"><img src="${esc(pv)}" onerror="__imgErr(this)" loading="lazy" alt=""><span class="ext">${esc(o.ext || '')}</span><div class="nm">${esc(o.title || 'Документ')}</div></div>`;
     return `<div class="cell tile2" data-ai="${i}"><span class="ext">${esc((o.ext || 'file').slice(0, 5))}</span><div class="nm">${esc(o.title || 'Документ')}</div><span class="sz">${fmtSize(o.size || 0)}</span></div>`;
   }
   if (type === 'link'){
@@ -1572,7 +1989,7 @@ $('att-grid').addEventListener('click', e => {
   if (a.type === 'photo'){
     const list = D.items.map(x => photoItem(x.attachment.photo, { date: x.attachment.photo.date, from_id: x.from_id }, x.message_id));
     openViewer(list, +c.dataset.ai, { goto:true });
-  } else if (a.type === 'video') openUrl(`https://vk.com/video${o.owner_id}_${o.id}`);
+  } else if (a.type === 'video'){ const k = vidKey(o); VIDS[k] = o; openVideoFull(k); }
   else if (a.type === 'audio_message') toggleVoiceCell(c);
   else if (a.type === 'doc'){
     const ps = o.preview && o.preview.photo && o.preview.photo.sizes;
@@ -1700,6 +2117,13 @@ function shiftViewer(d){
 }
 vEl.addEventListener('pointerup', endPtr); vEl.addEventListener('pointercancel', endPtr);
 $('v-close').onclick = closeViewer;
+$('vp-close').onclick = closeVideoFull;
+$('vp-q').onclick = e => {
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  const v = $('vp-body').querySelector('video'); if (!v) return;
+  const t = v.currentTime; v.src = b.dataset.q; v.currentTime = t; v.play().catch(() => {});
+  $('vp-q').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+};
 $('v-dl').onclick = () => { const it = vItems[vIdx]; if (it) downloadFile(it.url || it.full, it.name || ('photo_' + (it.mid || Date.now()) + '_' + vIdx + '.jpg')); };
 $('v-goto').onclick = () => { const it = vItems[vIdx]; if (!it || !it.mid) return; closeViewer(); closePanel('att-panel'); jumpTo(it.mid); };
 
@@ -1762,8 +2186,9 @@ function handleLP(u){
     const peer = u[1], id = u[2];
     if (dmap[peer]) dmap[peer].outRead = Math.max(dmap[peer].outRead || 0, id);
     if (curChat === peer) document.querySelectorAll('#msgs .m.out .time use').forEach(us => {
-      const m = us.closest('.m'); if (m && +m.id.slice(4) <= id) us.setAttribute('href', '#i-check2');
+      const m = us.closest('.m'); if (m && +m.dataset.mid <= id) us.setAttribute('href', '#i-check2');
     });
+  } else if (u[0] === 6){ clearTimeout(dlgRefreshT); dlgRefreshT = setTimeout(() => loadDialogs(true), 1200);
   } else if (u[0] === 5 && curChat === u[3] && !jumpMode){ clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNewest(chatGen, 50).catch(() => {}), 300); }
 }
 let notifReady = false;
@@ -1795,7 +2220,7 @@ function renderSettings(){
   $('set-dark').checked = settings.dark;
   $('set-font').value = settings.font; $('font-v').textContent = settings.font + ' px';
   $('set-notif').checked = settings.notif; $('set-auto').checked = settings.auto;
-  $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock;
+  $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = settings.vkDot;
   $('pin-state').textContent = savedPin() ? 'Включён' : 'Выключен';
   $('bio-state').textContent = !savedPin() ? 'Сначала задайте ПИН-код' : settings.bio ? 'Включён' : 'Выключен';
   $('acc-state').textContent = acc ? (acc.name || 'id' + acc.id) + ' · всего ' + accounts.length : '';
@@ -1817,6 +2242,7 @@ $('set-dark').onchange = e => { settings.dark = e.target.checked; saveSettings()
 $('set-font').oninput = e => { settings.font = +e.target.value; $('font-v').textContent = settings.font + ' px'; saveSettings(); };
 $('set-auto').onchange = e => { settings.auto = e.target.checked; saveSettings(); clearInterval(autoTimer); if (settings.auto) autoTimer = setInterval(() => appActive && loadDialogs(true), 30000); };
 $('set-relock').onchange = e => { settings.relock = e.target.checked; saveSettings(); };
+$('set-vkdot').onchange = e => { settings.vkDot = e.target.checked; saveSettings(); renderDialogs(); renderHome(); };
 $('set-notif').onchange = async e => {
   if (e.target.checked){ const ok = await ensureNotif(); if (!ok){ e.target.checked = false; return; } }
   settings.notif = e.target.checked; saveSettings();

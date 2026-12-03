@@ -3,6 +3,23 @@
   "appName": "Диалоги",
   "webDir": "www",
   "plugins": {
-    "CapacitorHttp": { "enabled": true }
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  },
+  "server": {
+    "allowNavigation": [
+      "vk.com",
+      "*.vk.com",
+      "vk.ru",
+      "*.vk.ru",
+      "vkvideo.ru",
+      "*.vkvideo.ru",
+      "*.userapi.com",
+      "*.vkuser.net",
+      "*.okcdn.ru",
+      "*.mycdn.me",
+      "*.vk-cdn.net"
+    ]
   }
 }
