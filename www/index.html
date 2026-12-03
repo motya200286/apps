@@ -51,6 +51,11 @@
   <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/></symbol>
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-9-9.5A5 5 0 0 1 12 7a5 5 0 0 1 9 3.5C19.5 15.400 12 20 12 20z"/></symbol>
+  <symbol id="i-repost" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.500 11L12 4l8.500 7"/><path d="M5.500 9.500V19a1 1 0 0 0 1 1H10v-5h4v5h3.500a1 1 0 0 0 1-1V9.500"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.500-3.300 8-8 9-4.700-1-8-4.500-8-9V6z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.500" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="18.500" cy="12" r="1.200"/></symbol>
 </svg>
 
 <div id="app">
@@ -116,6 +121,7 @@
     <div class="scroll" id="main-scroll">
       <div class="big-title">Чаты <small id="sub" style="display:block;font-size:13.5px;font-weight:700;color:var(--mute);letter-spacing:0;margin-top:4px">Загрузка…</small></div>
       <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="Поиск по чатам" autocomplete="off"></div>
+      <div id="recent-search"></div>
       <div class="chips" id="chips">
         <button class="chip on" data-f="all">Все</button>
         <button class="chip" data-f="unread">Непрочитанные<em id="chip-un"></em></button>
@@ -182,9 +188,40 @@
   <!-- ЛЕНТА СЕГОДНЯ -->
   <div id="today-panel" class="panel"><div class="bar always"><button class="ib" data-panel-close="today-panel"><svg class="i"><use href="#i-back"/></svg></button><div class="t">Сегодня</div></div><div class="scroll"><div id="today-body"><div class="nothing">Загрузка…</div></div></div></div>
   <!-- СРАВНЕНИЕ ЧАТОВ -->
-  <div id="compare-panel" class="panel"><div class="bar always"><button class="ib" data-panel-close="compare-panel"><svg class="i"><use href="#i-back"/></svg></button><div class="t">Сравнить чаты</div></div><div class="scroll"><div style="padding:16px 20px;display:flex;gap:8px"><select id="compare-a" style="flex:1"></select><select id="compare-b" style="flex:1"></select></div><div id="compare-body"><div class="nothing">Выберите два чата</div></div></div></div>
+  <div id="compare-panel" class="panel"><div class="bar always"><button class="ib" data-panel-close="compare-panel"><svg class="i"><use href="#i-back"/></svg></button><div class="t">Сравнить чаты</div></div>
+    <div class="scroll"><div id="compare-body"></div></div></div>
+
+  <!-- ЗНАЧОК И НАЗВАНИЕ -->
+  <div id="identity-panel" class="panel"><div class="bar always"><button class="ib" data-panel-close="identity-panel"><svg class="i"><use href="#i-back"/></svg></button><div class="t">Значок и название</div></div>
+    <div class="scroll"><div id="identity-body"></div></div></div>
+
   <!-- КАСТОМИЗАЦИЯ -->
-  <div id="customization-panel" class="panel"><div class="bar always"><button class="ib" data-panel-close="customization-panel"><svg class="i"><use href="#i-back"/></svg></button><div class="t">Кастомизация</div></div><div class="scroll"><div class="label" style="padding-left:20px">Цвет оформления</div><div class="grp"><div class="row"><div class="rl">Цветовой круг<small>Можно выбрать любой оттенок</small></div><input type="color" id="custom-color" style="width:48px;height:36px;border:0;background:transparent"></div><div class="row"><div class="rl">HEX</div><input id="custom-hex" class="rv" placeholder="#6d5efc" style="width:100px"></div><div class="row"><div class="rl">RGB</div><input id="custom-rgb" class="rv" placeholder="109, 94, 252" style="width:140px"></div></div><div class="label" style="padding-left:20px">Готовые цвета</div><div class="grp"><div id="custom-swatches" class="swatches"></div></div></div></div>
+  <div id="customization-panel" class="panel"><div class="bar always"><button class="ib" data-panel-close="customization-panel"><svg class="i"><use href="#i-back"/></svg></button><div class="t">Оформление</div></div>
+    <div class="scroll"><div id="customization-body"></div></div></div>
+
+  <!-- ДРУЗЬЯ -->
+  <div id="friends-panel" class="panel"><div class="bar always"><button class="ib" data-panel-close="friends-panel"><svg class="i"><use href="#i-back"/></svg></button><div class="t">Друзья</div></div>
+    <div class="scroll"><div id="friends-body"></div></div></div>
+
+  <!-- ПОДСТРАНИЦА (стена, альбом, видео, комментарии) -->
+  <div id="sub-panel" class="panel" style="z-index:70"><div class="bar always"><button class="ib" data-panel-close="sub-panel"><svg class="i"><use href="#i-back"/></svg></button><div class="t" id="sub-title"></div></div>
+    <div class="scroll" id="sub-scroll"><div id="sub-body"></div></div></div>
+
+  <!-- ВЫБОР ЦВЕТА -->
+  <div class="backdrop" id="color-backdrop"></div>
+  <div class="sheet" id="color-sheet">
+    <div class="grab"></div><h3>Цвет оформления</h3>
+    <div class="cw-wrap"><canvas id="cw-wheel" width="480" height="480"></canvas><i id="cw-knob"></i></div>
+    <div class="cw-bright"><span>Яркость</span><input type="range" id="cw-v" min="20" max="100" value="100"></div>
+    <div class="cw-fields">
+      <div class="cw-prev" id="cw-prev"></div>
+      <label>HEX<input id="cw-hex" maxlength="7" autocapitalize="characters" spellcheck="false"></label>
+      <label>RGB<input id="cw-rgb" inputmode="numeric" spellcheck="false"></label>
+    </div>
+    <div class="cw-pre" id="cw-pre"></div>
+    <button class="btn" id="cw-ok">Готово</button>
+  </div>
+
   <!-- УЧАСТНИКИ И СТАТИСТИКА ЧАТА -->
   <div id="chat-info-panel" class="panel">
     <div class="bar always">
@@ -218,10 +255,9 @@
       <div class="grp">
         <div class="row"><div class="ri g-violet"><svg class="i"><use href="#i-moon"/></svg></div><div class="rl">Тёмная тема</div><label class="switch"><input type="checkbox" id="set-dark"><span></span></label></div>
         <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-text"/></svg></div><div class="rl">Размер текста<small id="font-v">16 px</small></div><input type="range" id="set-font" min="14" max="20" step="1"></div>
-        <div class="row" style="flex-direction:column;align-items:stretch;gap:0;padding:0">
-          <div class="row" style="padding-bottom:0"><div class="ri g-pink"><svg class="i"><use href="#i-sparkle"/></svg></div><div class="rl">Цвет оформления</div></div>
-          <div class="swatches" id="swatches"></div>
-        </div>
+        <button class="row" id="row-color"><div class="ri g-pink"><svg class="i"><use href="#i-sparkle"/></svg></div><div class="rl">Цвет оформления<small id="color-state"></small></div><span class="color-dot" id="color-dot"></span></button>
+        <button class="row" data-open="identity"><div class="ri g-orange"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Значок и название<small>Нейтральные варианты</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
+        <button class="row" data-open="customization"><div class="ri g-violet"><svg class="i"><use href="#i-sparkle"/></svg></div><div class="rl">Внешний вид чатов<small>Фон, пузыри, плотность</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
       </div>
 
       <div class="label" style="padding-left:20px">Безопасность</div>
@@ -230,7 +266,11 @@
         <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-finger"/></svg></div><div class="rl">Вход по отпечатку<small id="bio-state">Нужен ПИН-код</small></div><label class="switch"><input type="checkbox" id="set-bio"><span></span></label></div>
         <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-sync"/></svg></div><div class="rl">Блокировать при выходе<small>Через 30 секунд в фоне</small></div><label class="switch"><input type="checkbox" id="set-relock"><span></span></label></div>
         <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Автоблокировка<small id="lock-mins-v">Выключена</small></div><input type="range" id="set-lock-mins" min="0" max="60" step="1"></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Нейтральный экран<small>Показывается при запуске и быстром скрытии</small></div><select id="set-neutral" class="rv"><option value="off">Выключен</option><option value="calculator">Калькулятор</option><option value="notes">Заметки</option><option value="weather">Погода</option></select></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Нейтральный экран<small>Маскирует приложение при запуске и по жесту</small></div><select id="set-neutral" class="rv"><option value="off">Выключен</option><option value="calculator">Калькулятор</option><option value="notes">Заметки</option><option value="weather">Погода</option><option value="clock">Часы</option></select></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Показывать при запуске<small>Иначе только по жесту</small></div><label class="switch"><input type="checkbox" id="set-neutral-start"><span></span></label></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Тройной тап по названию<small>На главном экране</small></div><label class="switch"><input type="checkbox" id="set-qh-tap"><span></span></label></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Переворот экраном вниз<small>Удержать 1,5 секунды</small></div><label class="switch"><input type="checkbox" id="set-qh-flip"><span></span></label></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-shield"/></svg></div><div class="rl">Скрывать в списке недавних<small>Также блокирует скриншоты</small></div><label class="switch"><input type="checkbox" id="set-secure"><span></span></label></div>
       </div>
 
       <div class="label" style="padding-left:20px">Поведение</div>
@@ -260,21 +300,22 @@
   </div>
 
   <!-- НЕЙТРАЛЬНЫЙ ЭКРАН -->
-  <div id="neutral" class="screen hidden" style="z-index:1000;background:var(--bg)">
-    <div class="bar"><div class="wordmark"><img src="icon.png" alt=""><span id="neutral-title">Калькулятор</span></div></div>
-    <div class="scroll" style="padding:24px 20px">
+  <div id="neutral" class="screen hidden">
+    <div class="nt-head"><span id="neutral-title">Калькулятор</span></div>
+    <div class="nt-body">
       <div id="neutral-calc">
-        <input id="calc-display" class="big-title" value="0" readonly style="width:100%;border:0;background:transparent;text-align:right;font-size:34px;color:var(--txt);font-weight:800;outline:0">
-        <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:8px;margin-top:20px">
-          <button class="btn" data-calc="C">C</button><button class="btn" data-calc="⌫">⌫</button><button class="btn" data-calc="%">%</button><button class="btn" data-calc="/">÷</button>
-          <button class="btn" data-calc="7">7</button><button class="btn" data-calc="8">8</button><button class="btn" data-calc="9">9</button><button class="btn" data-calc="*">×</button>
-          <button class="btn" data-calc="4">4</button><button class="btn" data-calc="5">5</button><button class="btn" data-calc="6">6</button><button class="btn" data-calc="-">−</button>
-          <button class="btn" data-calc="1">1</button><button class="btn" data-calc="2">2</button><button class="btn" data-calc="3">3</button><button class="btn" data-calc="+">+</button>
-          <button class="btn" data-calc="0" style="grid-column:span 2">0</button><button class="btn" data-calc=".">.</button><button class="btn" data-calc="=">=</button>
+        <div class="calc-out"><input id="calc-display" value="0" readonly></div>
+        <div class="calc-grid">
+          <button data-calc="C" class="fn">C</button><button data-calc="⌫" class="fn">⌫</button><button data-calc="%" class="fn">%</button><button data-calc="/" class="op">÷</button>
+          <button data-calc="7">7</button><button data-calc="8">8</button><button data-calc="9">9</button><button data-calc="*" class="op">×</button>
+          <button data-calc="4">4</button><button data-calc="5">5</button><button data-calc="6">6</button><button data-calc="-" class="op">−</button>
+          <button data-calc="1">1</button><button data-calc="2">2</button><button data-calc="3">3</button><button data-calc="+" class="op">+</button>
+          <button data-calc="0" class="z">0</button><button data-calc=".">,</button><button data-calc="=" class="op eq">=</button>
         </div>
       </div>
-      <div id="neutral-notes" class="hidden"><div class="label">Заметки</div><textarea id="neutral-note" rows="14" placeholder="Запишите что-нибудь…" style="width:100%;resize:vertical"></textarea></div>
-      <div id="neutral-weather" class="hidden"><div class="hero"><h2>Сегодня</h2><p id="neutral-weather-text">Погода доступна после подключения к интернету</p></div></div>
+      <div id="neutral-notes" class="hidden"><textarea id="neutral-note" placeholder="Запишите что-нибудь…"></textarea></div>
+      <div id="neutral-weather" class="hidden"><div class="wx"><div class="wx-t">+3°</div><div class="wx-d">Облачно с прояснениями</div><p id="neutral-weather-text">Нет подключения к сервису погоды</p></div></div>
+      <div id="neutral-clock" class="hidden"><div class="clk" id="clk-time">00:00</div><div class="clk-d" id="clk-date"></div></div>
     </div>
   </div>
 
@@ -323,6 +364,15 @@
     <div style="height:12px"></div>
     <button class="btn ghost" id="sheet-add" style="gap:8px"><svg class="i"><use href="#i-plus"/></svg>Добавить аккаунт</button>
   </div>
+  <nav id="bnav">
+    <button data-nav="home" class="on"><svg class="i"><use href="#i-home"/></svg><span>Главная</span></button>
+    <button data-nav="chats"><svg class="i"><use href="#i-chat"/></svg><span>Чаты</span></button>
+    <button data-nav="friends"><svg class="i"><use href="#i-users"/></svg><span>Друзья</span></button>
+    <button data-nav="stats"><svg class="i"><use href="#i-chart"/></svg><span>Статистика</span></button>
+    <button data-nav="more"><svg class="i"><use href="#i-more"/></svg><span>Ещё</span></button>
+  </nav>
+  <div class="backdrop" id="quick-backdrop"></div>
+  <div class="sheet" id="quick-sheet"><div class="grab"></div><div id="quick-body"></div></div>
   <div id="toast"></div>
 </div>
 

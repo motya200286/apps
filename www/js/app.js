@@ -25,7 +25,7 @@ const PRESETS = [
   ['#c9973a','Шампань'],['#e0245e','Рубин'],['#8b5cf6','Аметист'],['#3f3f46','Графит']
 ];
 const APP_BUILD = '4bd81af';
-const defaults = { dark:false, acc:'#6d5efc', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', animStickers:true };
+const defaults = { themeMode:'manual', oled:false, chatBg:'plain', bubStyle:'grad', bubbleR:20, msgFs:16, dens:'std', avSize:54, pvLines:1, readMode:false, haptic:true, appIcon:'default', appName:'', secure:true, dark:false, acc:'#6d5efc', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', neutralOnStart:true, qhTap:false, qhFlip:false, animStickers:true };
 let settings = { ...defaults };
 let activityTimer = null, lastActivityAt = Date.now(), calcExpr = '', neutralCorners = [false, false], neutralHoldTimer = null;
 function loadPins(){ try { pinnedChats = JSON.parse(localStorage.getItem('vkd_pins:' + me) || '{}'); } catch(e){ pinnedChats = {}; } }
@@ -39,16 +39,16 @@ function loadSettings(){
 function saveSettings(){ localStorage.setItem('vkd_settings', JSON.stringify(settings)); applySettings(); }
 function applySettings(){
   const r = document.documentElement;
-  r.setAttribute('data-theme', settings.dark ? 'dark' : 'light');
   r.style.setProperty('--acc', settings.acc);
   r.style.setProperty('--fs', settings.font + 'px');
+  applyLook();
   statusBar();
 }
 function statusBar(dark){
   if (!PL.StatusBar) return;
   const lockOn = !$('lock').classList.contains('hidden');
-  const d = dark != null ? dark : (lockOn || settings.dark);
-  const color = dark != null ? '#000000' : (lockOn ? '#07060b' : (settings.dark ? '#08070c' : '#f4f3f8'));
+  const d = dark != null ? dark : (lockOn || isDarkNow());
+  const color = dark != null ? '#000000' : (lockOn ? '#07060b' : (isDarkNow() ? (settings.oled ? '#000000' : '#08070c') : '#f4f3f8'));
   try { PL.StatusBar.setBackgroundColor({ color }); PL.StatusBar.setStyle({ style: d ? 'DARK' : 'LIGHT' }); } catch(e){}
 }
 
@@ -132,7 +132,7 @@ function jsonp(url){
   });
 }
 // Приложение только читает: любые методы, кроме перечисленных, заблокированы
-const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.get|groups\.getById|video\.get)$/;
+const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual|getRequests)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.(get|getComments|getById)|groups\.getById|video\.(get|getAlbums))$/;
 async function api(method, params = {}, tries = 0){
   if (!READ_ONLY.test(method)) throw { error_code: -1, error_msg: 'Метод ' + method + ' запрещён: приложение работает только на чтение' };
   const q = new URLSearchParams({ ...params, access_token: token, v: V }).toString();
@@ -175,17 +175,19 @@ function accCard(a, inSheet){
   const sub = a.expired ? '<span style="color:var(--bad)">Токен устарел — войдите заново</span>' : isCur ? '<span class="cur">Текущий аккаунт</span>' : 'id' + a.id;
   return `<div class="acc-card tap" data-acc="${a.id}">
     ${avatarHTML(a.id, a.name || 'VK', a.photo)}
-    <div class="nm"><b>${esc(a.name || 'Аккаунт id' + a.id)}</b><small>${sub}</small></div>
+    <div class="nm"><b>${esc(a.name || 'Аккаунт id' + a.id)}</b><small>${sub}</small><small class="acc-cache" data-cache="${a.id}"></small></div>
     ${inSheet && isCur ? '' : `<button class="x" data-rm="${a.id}">${ic('x')}</button>`}
     ${isCur && inSheet ? `<span class="go">${ic('check')}</span>` : ''}
   </div>`;
 }
+async function fillAccCache(){ for (const el of document.querySelectorAll('[data-cache]')){ const k = await DB.keys('chats', el.dataset.cache + ':'); el.textContent = k.length ? ' · в кэше ' + k.length + ' ' + plural(k.length, 'чат', 'чата', 'чатов') : ''; } }
 function renderSaved(){
   const has = accounts.length > 0;
   $('saved-wrap').classList.toggle('hidden', !has);
   $('add-label').textContent = has ? 'Добавить аккаунт' : 'Войти по токену';
   $('saved-list').innerHTML = accounts.map(a => accCard(a, false)).join('');
   $('sheet-list').innerHTML = accounts.map(a => accCard(a, true)).join('');
+  fillAccCache();
 }
 async function removeAccount(id){
   const a = accounts.find(x => x.id === id); if (!a) return;
@@ -235,12 +237,12 @@ function show(id, back){
   screen = id;
 }
 function showLogin(){ renderSaved(); $('login-back').classList.toggle('hidden', !acc); show('login'); }
-function openPanel(id){ $(id).classList.add('open'); if (id === 'settings-panel') renderSettings(); if (id === 'account-stats-panel') openAccountStats(); if (id === 'media-library-panel') openMediaLibrary(); if (id === 'today-panel') openToday(); if (id === 'compare-panel') openCompare(); if (id === 'customization-panel') openCustomization(); }
+function openPanel(id){ $(id).classList.add('open'); if (id === 'settings-panel') renderSettings(); if (id === 'account-stats-panel') openAccountStats(); if (id === 'identity-panel') openIdentity(); if (id === 'friends-panel') openFriends(); if (id === 'media-library-panel') openMediaLibrary(); if (id === 'today-panel') openToday(); if (id === 'compare-panel') openCompare(); if (id === 'customization-panel') openCustomization(); }
 function closePanel(id){ $(id).classList.remove('open'); }
 const isOpen = id => $(id).classList.contains('open');
 function openSheet(){ renderSaved(); $('backdrop').classList.add('open'); $('acc-sheet').classList.add('open'); }
 function closeSheet(){ $('backdrop').classList.remove('open'); $('acc-sheet').classList.remove('open'); }
-function goBack(){
+let goBack = function(){
   if (!$('vplayer').classList.contains('hidden')) return closeVideoFull();
   if (!$('viewer').classList.contains('hidden')) return closeViewer();
   if (!$('lock').classList.contains('hidden')){ if (lockMode !== 'unlock') hideLock(); else if (PL.App) PL.App.minimizeApp ? PL.App.minimizeApp() : PL.App.exitApp(); return; }
@@ -256,7 +258,7 @@ function goBack(){
   if (screen === 'main') return show('home', true);
   if (screen === 'login' && acc) return show('home', true);
   if (PL.App){ if (PL.App.minimizeApp) PL.App.minimizeApp(); else PL.App.exitApp(); }
-}
+};
 
 /* ================= БЛОКИРОВКА ================= */
 let lockMode = 'unlock', pinBuf = '', pinFirst = '', afterPinSet = null;
@@ -423,7 +425,7 @@ function updateSub(){
 function dlgRow(d, i, anim){
   const tick = d.out ? (d.lastId <= d.outRead ? ic('check2') : ic('check')) : '';
   const pre = d.out ? '<b>Вы: </b>' : (d.type === 'chat' && d.from && firstName(d.from) ? '<b>' + esc(firstName(d.from)) + ': </b>' : '');
-  return `<div class="dlg${d.unread ? ' un' : ''}${anim ? ' list-in' : ''}" style="--i:${Math.min(i, 14)}" data-peer="${d.peer}">
+  return `<div class="dlg${d.unread ? ' un' : ''}${anim ? ' list-in' : ''}${chatColor(d.peer) ? ' cc' : ''}" style="--i:${Math.min(i, 14)};--cc:${chatColor(d.peer) || 'transparent'}" data-peer="${d.peer}">
     ${avatarHTML(d.peer, d.name, d.photo)}
     <div class="inf"><div class="top"><div class="nm">${esc(d.name)}${onlineDot(d)}</div><div class="tm">${pinnedChats[d.peer] ? '<span title="Закреплённый чат" style="color:var(--acc);font-size:12px">●</span>' : ''}${tick}${fmtList(d.date)}</div></div>
     <div class="bot"><div class="pv">${pre}${esc(d.text)}</div>${d.unread ? `<div class="badge">${d.unread > 999 ? '999+' : d.unread}</div>` : d.vkUnread && settings.vkDot ? '<i class="vkdot" title="Не прочитано в ВК"></i>' : ''}</div></div>
@@ -451,7 +453,7 @@ async function renderHome(){
     <div class="hero-top">
       ${avatarHTML(acc.id, acc.name || 'VK', acc.photo, 's64')}
       <div class="who"><div class="hi">${hour()},</div><div class="nm">${esc((acc.name || 'Аккаунт').split(' ')[0])}</div></div>
-      <button class="sw" data-go="accounts">${ic('swap')}</button>
+      <div class="acc-stack">${accounts.filter(a => !acc || a.id !== acc.id).slice(0, 3).map(a => `<span data-switch="${a.id}" title="${esc(a.name || '')}">${avatarHTML(a.id, a.name || 'VK', a.photo)}</span>`).join('')}</div><button class="sw" data-go="accounts">${ic('swap')}</button>
     </div>
     <div class="stats">
       <div class="stat"><b>${unSum > 999 ? '999+' : unSum}</b><span>${plural(unSum, 'новое', 'новых', 'новых')}</span></div>
@@ -505,41 +507,13 @@ function todayHTML(chats){
   return `<div class="hero" style="margin-top:0"><div class="who"><div class="hi">${now.toLocaleDateString('ru-RU')}</div><div class="nm">${items.length} сообщений сегодня</div></div></div><div class="label" style="padding-left:20px">По чатам</div><div class="grp">${summary||'<div class="nothing">В кэше нет сообщений за сегодня</div>'}</div><div class="label" style="padding-left:20px">Последние сообщения</div><div class="grp">${feed||'<div class="nothing">Лента пока пуста</div>'}</div>`;
 }
 async function openToday(){const b=$('today-body');b.innerHTML='<div class="nothing">Считаем…</div>';b.innerHTML=todayHTML(await readCachedChats());}
-function compareStats(items){const by={},att=items.filter(m=>!m.action).reduce((n,m)=>n+(m.attachments&&m.attachments.length?1:0),0),days=new Set(items.filter(m=>!m.action).map(m=>new Date((m.date||0)*1000).toLocaleDateString('ru-RU'))).size;items.forEach(m=>{if(!m.action)by[m.from_id]=(by[m.from_id]||0)+1;});return {count:items.filter(m=>!m.action).length,att,days,top:Object.entries(by).sort((a,b)=>b[1]-a[1])[0]};}
-async function openCompare(){const chats=await readCachedChats(), opts=chats.map(c=>`<option value="${c.peer}">${esc((dmap[c.peer]&&dmap[c.peer].name)||names[c.peer]||'Чат '+c.peer)}</option>`).join('');$('compare-a').innerHTML=opts;$('compare-b').innerHTML=opts; if(chats.length>1)$('compare-b').selectedIndex=1; const run=()=>{const a=chats.find(c=>c.peer===+$('compare-a').value),b=chats.find(c=>c.peer===+$('compare-b').value);if(!a||!b){$('compare-body').innerHTML='<div class="nothing">Сначала загрузите два чата в кэш</div>';return}const x=compareStats(a.items||[]),y=compareStats(b.items||[]);$('compare-body').innerHTML=`<div class="grp"><div class="row"><div class="rl">Сообщения<small>${x.count} против ${y.count}</small></div></div><div class="row"><div class="rl">Дни активности<small>${x.days} против ${y.days}</small></div></div><div class="row"><div class="rl">Сообщения с вложениями<small>${x.att} против ${y.att}</small></div></div></div>`;};$('compare-a').onchange=run;$('compare-b').onchange=run;run();}
 function rgbHex(v){const a=String(v).match(/\d+(?:\.\d+)?/g);if(!a||a.length<3)return '';return '#'+a.slice(0,3).map(x=>Math.max(0,Math.min(255,Math.round(+x))).toString(16).padStart(2,'0')).join('');}
-function openCustomization(){const sync=()=>{$('custom-color').value=settings.acc;$('custom-hex').value=settings.acc;$('custom-rgb').value=(settings.acc.match(/[a-f0-9]{2}/gi)||[]).map(x=>parseInt(x,16)).join(', ')};$('custom-swatches').innerHTML=PRESETS.map(([c,n])=>`<button class="sw" title="${n}" data-custom-color="${c}" style="background:${c}"></button>`).join('');sync();$('custom-color').oninput=e=>{settings.acc=e.target.value;saveSettings();sync();renderSettings();};$('custom-hex').onchange=e=>{const v=e.target.value.trim();if(/^#?[0-9a-f]{6}$/i.test(v)){settings.acc=v[0]==='#'?v:'#'+v;saveSettings();sync();renderSettings();}};$('custom-rgb').onchange=e=>{const v=rgbHex(e.target.value);if(v){settings.acc=v;saveSettings();sync();renderSettings();}};$('custom-swatches').onclick=e=>{const b=e.target.closest('[data-custom-color]');if(b){settings.acc=b.dataset.customColor;saveSettings();sync();renderSettings();}};}
 async function checkUpdates(){const el=$('update-state');el.textContent='Проверяем…';try{const r=await fetch('https://api.github.com/repos/motya200286/apps/commits/main',{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json(),sha=(d.sha||'').slice(0,7);el.textContent=sha===APP_BUILD?'Установлена последняя версия':'Доступно обновление · '+sha;toast(sha===APP_BUILD?'Обновлений нет':'Найдена новая версия');if(sha!==APP_BUILD)openUrl('https://github.com/motya200286/apps/releases');}catch(e){el.textContent='Проверка недоступна';toast('Не удалось проверить обновления');}}
-function accountStatsHTML(chats){
-  const all = chats.flatMap(c => c.items || []), by = {}, months = {};
-  all.forEach(m => { if (!m || m.action) return; const peer = m.peer_id || m.from_id; const name = dmap[peer] ? dmap[peer].name : (names[peer] || 'Чат ' + peer); by[name] = (by[name] || 0) + 1; const d = new Date((m.date || 0) * 1000), key = d.getFullYear() + '-' + p2(d.getMonth()+1); months[key] = (months[key] || 0) + 1; });
-  const top = o => Object.entries(o).sort((a,b) => b[1]-a[1]).slice(0,10);
-  const rows = arr => arr.length ? arr.map(([k,v]) => `<div class="row"><div class="rl">${esc(k)}<small>${v} сообщений</small></div></div>`).join('') : '<div class="nothing">Сначала загрузите историю чатов</div>';
-  return `<div class="hero" style="margin-top:0"><div class="hero-top"><div class="who"><div class="hi">Локальная статистика</div><div class="nm">${all.length} сообщений</div></div></div><div style="margin-top:12px;opacity:.85">Кэшировано чатов: ${chats.length}</div></div><div class="label" style="padding-left:20px">Топ собеседников</div><div class="grp">${rows(top(by))}</div><div class="label" style="padding-left:20px">Активность по месяцам</div><div class="grp">${rows(top(months))}</div>`;
-}
-async function openAccountStats(){ const body=$('account-stats-body'); body.innerHTML='<div class="nothing">Считаем…</div>'; const chats=await readCachedChats(); body.innerHTML=accountStatsHTML(chats); }
 async function openMediaLibrary(){
   const body=$('media-library-body'); body.innerHTML='<div class="nothing">Собираем медиатеку…</div>'; const chats=await readCachedChats(); const items=[];
   chats.forEach(c => (c.items || []).forEach(m => (m.attachments || []).forEach(a => { if (a.type==='photo' && a.photo){ const ph=biggest(a.photo); if (ph && ph.url) items.push({url:ph.url, date:m.date, peer:c.peer}); } })));
   const uniq=[]; const seen=new Set(); items.sort((a,b)=>b.date-a.date).forEach(x=>{ if(!seen.has(x.url)){seen.add(x.url);uniq.push(x);} });
   body.innerHTML = uniq.length ? `<div class="label" style="padding-left:20px">Фото из сохранённых чатов · ${uniq.length}</div><div class="grid">${uniq.slice(0,200).map((x,i)=>`<button class="cell" data-media-url="${esc(x.url)}" title="${esc(fmtList(x.date))}"><img src="${esc(x.url)}" loading="lazy" alt=""></button>`).join('')}</div>` : '<div class="nothing">В кэше пока нет фотографий</div>';
-}
-function chatStatsHTML(items){
-  const by = {}, days = {}, hours = {}, words = {};
-  for (const m of items || []){
-    if (!m || m.action) continue;
-    const who = m.from_id === me ? 'Вы' : (names[m.from_id] || 'id' + m.from_id);
-    by[who] = (by[who] || 0) + 1;
-    const d = new Date((m.date || 0) * 1000), day = d.toLocaleDateString('ru-RU'), hour = d.getHours();
-    days[day] = (days[day] || 0) + 1; hours[hour] = (hours[hour] || 0) + 1;
-    String(m.text || '').toLowerCase().replace(/[^a-zа-яё0-9 ]/gi, ' ').split(/\s+/).filter(w => w.length > 3).forEach(w => words[w] = (words[w] || 0) + 1);
-  }
-  const top = obj => Object.entries(obj).sort((a,b) => b[1] - a[1]).slice(0, 8);
-  const rows = (arr, suffix='') => arr.length ? arr.map(([k,v]) => `<div class="row"><div class="rl">${esc(k)}<small>${v} ${suffix}</small></div></div>`).join('') : '<div class="nothing">Недостаточно данных</div>';
-  return `<div class="label" style="padding-left:20px">Сообщения по людям</div><div class="grp">${rows(top(by), 'сообщений')}</div>
-    <div class="label" style="padding-left:20px">Активность по дням</div><div class="grp">${rows(top(days), 'сообщений')}</div>
-    <div class="label" style="padding-left:20px">Активность по часам</div><div class="grp">${rows(top(hours).map(([k,v]) => [k + ':00', v]), 'сообщений')}</div>
-    <div class="label" style="padding-left:20px">Частые слова</div><div class="grp">${rows(top(words), 'раз')}</div>`;
 }
 async function openChatInfo(){
   if (!curChat) return;
@@ -559,6 +533,7 @@ async function openChatInfo(){
   const membersHtml = members.length ? members.map(m => `<div class="dlg" data-profile="${m.id}">${avatarHTML(m.id, (m.first_name || '') + ' ' + (m.last_name || ''), m.photo_100)}<div class="inf"><div class="top"><div class="nm">${esc(((m.first_name || '') + ' ' + (m.last_name || '')).trim() || 'Участник')}${onlineDot(m)}</div></div><div class="bot"><div class="pv">${esc(onlineText(m))}</div></div></div></div>`).join('') : '<div class="empty-nice"><i>' + ic('users') + '</i>Список участников недоступен</div>';
   body.innerHTML = `<div class="hero" style="margin-top:0"><div class="hero-top"><div class="who"><div class="hi">${esc(d.type === 'chat' ? 'Беседа' : 'Диалог')}</div><div class="nm">${esc(d.name || 'Чат')}</div></div></div><div style="margin-top:12px;opacity:.85">${chatAll.length} сообщений загружено</div></div>
     <div class="label" style="padding-left:20px">Участники${members.length ? ' · ' + members.length : ''}</div><div class="grp">${membersHtml}</div>
+    <div class="grp"><button class="row" data-chat-color="pick"><div class="ri g-pink"><svg class="i"><use href="#i-sparkle"/></svg></div><div class="rl">Цвет чата<small>Акцент в шапке, пузырях и списке</small></div><span class="color-dot" style="background:${chatColor(curChat) || settings.acc}"></span></button><button class="row" data-chat-color="reset"><div class="ri g-gray"><svg class="i"><use href="#i-refresh"/></svg></div><div class="rl">Сбросить цвет чата</div></button></div>
     <div class="label" style="padding-left:20px">Статистика</div>${chatStatsHTML(chatAll)}`;
 }
 async function loadProfile(uid){
@@ -598,6 +573,7 @@ function setSub(loading){
   $('csub').innerHTML = loading ? '<span class="dots"><i></i><i></i><i></i></span>обновление' : esc((d && d.type === 'user' ? onlineText(d) + ' · ' : '') + chatSubtitle(d) + (chatTotal ? ' · ' + chatTotal + ' ' + plural(chatTotal, 'сообщение', 'сообщения', 'сообщений') : ''));
 }
 async function openChat(peer){
+  try { paintChat(peer); } catch(e){}
   const gen = ++chatGen;
   curChat = peer; jumpMode = false; jumpAtEnd = false; chatAll = []; renderStart = 0; chatComplete = false; chatTotal = 0;
   const d = dmap[peer] || { name: names[peer] || 'Чат', photo: avatars[peer] || '' };
@@ -1604,14 +1580,11 @@ function renderSettings(){
   $('set-font').value = settings.font; $('font-v').textContent = settings.font + ' px';
   $('set-notif').checked = settings.notif; $('set-auto').checked = settings.auto;
   $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = settings.vkDot; $('set-notrace').checked = settings.noTrace !== false; $('set-lock-mins').value = settings.autoLockMins || 0; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена'; $('set-neutral').value = settings.neutral || 'off';
+  $('set-neutral-start').checked = settings.neutralOnStart !== false; $('set-qh-tap').checked = !!settings.qhTap; $('set-qh-flip').checked = !!settings.qhFlip; $('set-secure').checked = settings.secure !== false;
   $('pin-state').textContent = savedPin() ? 'Включён' : 'Выключен';
   $('bio-state').textContent = !savedPin() ? 'Сначала задайте ПИН-код' : settings.bio ? 'Включён' : 'Выключен';
   $('acc-state').textContent = acc ? (acc.name || 'id' + acc.id) + ' · всего ' + accounts.length : '';
-  const isPreset = PRESETS.some(p => p[0] === settings.acc);
-  $('swatches').innerHTML = PRESETS.map(([c, n]) => `<button class="sw${c === settings.acc ? ' on' : ''}" title="${n}" data-c="${c}" style="background:linear-gradient(135deg,${c},color-mix(in oklab,${c} 65%,#fff))"></button>`).join('')
-    + `<label class="sw custom${isPreset ? '' : ' on'}"><input type="color" id="set-acc" value="${settings.acc}"></label>`;
-  $('set-acc').oninput = e => { settings.acc = e.target.value; saveSettings(); };
-  $('set-acc').onchange = () => renderSettings();
+  $('color-state').textContent = (PRESETS.find(p => p[0].toLowerCase() === settings.acc.toLowerCase()) || [settings.acc, settings.acc.toUpperCase()])[1]; $('color-dot').style.background = settings.acc;
   cacheInfo();
 }
 async function cacheInfo(){
@@ -1620,7 +1593,6 @@ async function cacheInfo(){
   try { const e = await navigator.storage.estimate(); size = ' · ' + fmtSize(e.usage || 0); } catch(e){}
   $('cache-info').textContent = keys.length + ' ' + plural(keys.length, 'чат', 'чата', 'чатов') + size;
 }
-$('swatches').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; settings.acc = b.dataset.c; saveSettings(); renderSettings(); });
 $('set-dark').onchange = e => { settings.dark = e.target.checked; saveSettings(); };
 $('set-font').oninput = e => { settings.font = +e.target.value; $('font-v').textContent = settings.font + ' px'; saveSettings(); };
 $('set-auto').onchange = e => { settings.auto = e.target.checked; saveSettings(); clearInterval(autoTimer); if (settings.auto) autoTimer = setInterval(() => appActive && loadDialogs(true), 30000); };
@@ -1668,15 +1640,37 @@ $('row-logout').onclick = () => acc && removeAccount(acc.id);
 
 function resetActivityTimer(){ lastActivityAt = Date.now(); clearInterval(activityTimer); if (settings.autoLockMins && savedPin()) activityTimer = setInterval(() => { if (started && appActive && Date.now() - lastActivityAt >= settings.autoLockMins * 60000 && $('lock').classList.contains('hidden')) showLock('unlock'); }, 5000); }
 ['click','pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, () => { lastActivityAt = Date.now(); } , { passive:true }));
-function showNeutral(){ const mode=settings.neutral || 'off'; if(mode==='off') return; $('neutral').classList.remove('hidden'); [['calculator','neutral-calc'],['notes','neutral-notes'],['weather','neutral-weather']].forEach(([x,id]) => $(id).classList.toggle('hidden', x!==mode)); $('neutral-title').textContent = mode==='calculator' ? 'Калькулятор' : mode==='notes' ? 'Заметки' : 'Погода'; }
-function hideNeutral(){ $('neutral').classList.add('hidden'); }
-function quickHide(){ if(settings.neutral && settings.neutral!=='off'){ showNeutral(); toast('Экран скрыт'); } }
+let clockTimer=null;
+function showNeutral(){
+  const mode=settings.neutral||'off'; if(mode==='off') return;
+  $('neutral').classList.remove('hidden');
+  [['calculator','neutral-calc'],['notes','neutral-notes'],['weather','neutral-weather'],['clock','neutral-clock']].forEach(([x,id]) => $(id).classList.toggle('hidden', x!==mode));
+  $('neutral-title').textContent = {calculator:'Калькулятор',notes:'Заметки',weather:'Погода',clock:'Часы'}[mode]||'';
+  clearInterval(clockTimer);
+  if(mode==='clock'){ const t=()=>{ const d=new Date(); $('clk-time').textContent=p2(d.getHours())+':'+p2(d.getMinutes()); $('clk-date').textContent=d.getDate()+' '+MONTHS[d.getMonth()]+', '+WD[d.getDay()]; }; t(); clockTimer=setInterval(t,1000); }
+  statusBar();
+}
+function hideNeutral(){ $('neutral').classList.add('hidden'); clearInterval(clockTimer); statusBar(); }
+function quickHide(){ if(!$('neutral').classList.contains('hidden')) return; if(settings.neutral && settings.neutral!=='off'){ showNeutral(); toast('Экран скрыт'); } }
 function calcPress(k){ const d=$('calc-display'); if(k==='C'){calcExpr='';d.value='0';return} if(k==='⌫'){calcExpr=calcExpr.slice(0,-1);d.value=calcExpr||'0';return} if(k==='='){ if(!/^[0-9+*/.()% -]+$/.test(calcExpr)) return; try { const v=Function('"use strict";return ('+calcExpr.replace(/%/g,'/100')+')')(); calcExpr=String(Number.isFinite(v)?Math.round(v*1e10)/1e10:'Ошибка'); d.value=calcExpr; } catch(e){d.value='Ошибка';calcExpr='';} return } if(calcExpr==='Ошибка') calcExpr=''; calcExpr += k; d.value=calcExpr; }
 document.querySelectorAll('[data-calc]').forEach(b => b.onclick=() => calcPress(b.dataset.calc));
 ['pointerdown','touchstart'].forEach(ev => $('neutral').addEventListener(ev, e => { if(e.clientX < 60) neutralCorner(0,true); if(e.clientX > innerWidth-60) neutralCorner(1,true); }, {passive:true}));
 ['pointerup','pointercancel','touchend'].forEach(ev => $('neutral').addEventListener(ev, e => { neutralCorner(0,false); neutralCorner(1,false); }, {passive:true}));
-let tapTimes=[]; document.addEventListener('pointerup', () => { const now=Date.now(); tapTimes=tapTimes.filter(t=>now-t<650); tapTimes.push(now); if(tapTimes.length>=3){tapTimes=[];quickHide();} });
-if(window.DeviceMotionEvent) window.addEventListener('devicemotion', e => { const a=e.accelerationIncludingGravity; if(a && a.z < -8 && Math.abs(a.x)<3 && Math.abs(a.y)<3) quickHide(); }, {passive:true});
+/* Быстрое скрытие: только осознанные жесты, по умолчанию выключены */
+let tapTimes=[], faceDownSince=0;
+$('home-bar').addEventListener('pointerup', e => { if(!settings.qhTap || !e.target.closest('.wordmark')) return; const now=Date.now(); tapTimes=tapTimes.filter(t=>now-t<700); tapTimes.push(now); if(tapTimes.length>=3){tapTimes=[];quickHide();} });
+if(window.DeviceMotionEvent) window.addEventListener('devicemotion', e => {
+  if(!settings.qhFlip || !started) return;
+  const a=e.accelerationIncludingGravity; if(!a) return;
+  const down = a.z < -8.5 && Math.abs(a.x)<2 && Math.abs(a.y)<2;
+  if(!down){ faceDownSince=0; return; }
+  if(!faceDownSince) faceDownSince=Date.now();
+  else if(Date.now()-faceDownSince>1500){ faceDownSince=0; quickHide(); }
+}, {passive:true});
+$('set-neutral-start').onchange = e => { settings.neutralOnStart = e.target.checked; saveSettings(); };
+$('set-qh-tap').onchange = e => { settings.qhTap = e.target.checked; saveSettings(); };
+$('set-qh-flip').onchange = e => { settings.qhFlip = e.target.checked; saveSettings(); };
+$('set-secure').onchange = e => { settings.secure = e.target.checked; saveSettings(); applySecure(); };
 $('set-neutral').onchange = e => { settings.neutral=e.target.value; saveSettings(); if(settings.neutral==='off') hideNeutral(); else showNeutral(); };
 $('neutral-note').value = localStorage.getItem('vkd_neutral_note') || ''; $('neutral-note').oninput = e => localStorage.setItem('vkd_neutral_note', e.target.value);
 function neutralCorner(i, down){ neutralCorners[i]=down; clearTimeout(neutralHoldTimer); if(neutralCorners[0]&&neutralCorners[1]) neutralHoldTimer=setTimeout(() => { neutralCorners=[false,false]; hideNeutral(); },3000); }
@@ -1766,14 +1760,547 @@ if (PL.App){
   document.addEventListener('visibilitychange', () => { appActive = !document.hidden; });
 }
 
+/* =====================================================================
+   НОВЫЙ БЛОК: утилиты, цвет, статистика, сравнение, значок, друзья, профили
+   ===================================================================== */
+const nmOf = id => (dmap[id] && dmap[id].name) || names[id] || ('id' + id);
+const isOut = m => m.out === 1 || m.from_id === me;
+const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch(e){ return d; } };
+const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const fmtSpan = s => { s = Math.round(s); if (s < 60) return s + ' с'; if (s < 3600) return Math.round(s / 60) + ' мин'; if (s < 86400) return (s / 3600).toFixed(1).replace('.', ',') + ' ч'; return (s / 86400).toFixed(1).replace('.', ',') + ' дн'; };
+const fmtN = n => n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace('.', ',') + 'К' : String(n);
+const SERIES = ['#6d5efc', '#ff7a59', '#16b9a5', '#e9b23a', '#e0498e'];
+
+/* ---- иллюстрации пустых экранов ---- */
+const EMPTY_ART = {
+  chat: '<path d="M16 24a8 8 0 0 1 8-8h32a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H38l-10 9v-9h-4a8 8 0 0 1-8-8z"/><path d="M28 31h24M28 39h14"/>',
+  users: '<circle cx="30" cy="30" r="9"/><path d="M14 58c0-9 7-15 16-15s16 6 16 15"/><circle cx="54" cy="34" r="6"/><path d="M52 46c8 0 14 5 14 12"/>',
+  chart: '<path d="M14 62V18M14 62h52"/><rect x="24" y="40" width="8" height="16" rx="2"/><rect x="38" y="28" width="8" height="28" rx="2"/><rect x="52" y="34" width="8" height="22" rx="2"/>',
+  image: '<rect x="12" y="16" width="56" height="48" rx="8"/><circle cx="30" cy="34" r="5"/><path d="M12 54l16-14 12 10 10-8 18 14"/>',
+  file: '<path d="M24 12h22l14 14v36a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z"/><path d="M46 12v14h14M30 42h20M30 52h14"/>',
+  lock: '<rect x="18" y="34" width="44" height="30" rx="8"/><path d="M28 34V26a12 12 0 0 1 24 0v8"/><circle cx="40" cy="49" r="3"/>'
+};
+const emptyHTML = (kind, text, sub) => `<div class="empty"><svg viewBox="0 0 80 80" class="empty-art">${EMPTY_ART[kind] || EMPTY_ART.chat}</svg><b>${esc(text)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+const skeletonRows = n => Array.from({ length: n }, () => '<div class="sk-row"><i class="skl sk-av"></i><div><i class="skl sk-l1"></i><i class="skl sk-l2"></i></div></div>').join('');
+
+/* ---- цвета ---- */
+function hexToRgb(h){ h = String(h).replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); if (!/^[0-9a-f]{6}$/i.test(h)) return null; return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
+const rgbToHex = (r, g, b) => '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+function rgbToHsv(r, g, b){ r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d){ if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
+function hsvToRgb(h, s, v){ const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c; let r = 0, g = 0, b = 0; if (h < 60) [r, g, b] = [c, x, 0]; else if (h < 120) [r, g, b] = [x, c, 0]; else if (h < 180) [r, g, b] = [0, c, x]; else if (h < 240) [r, g, b] = [0, x, c]; else if (h < 300) [r, g, b] = [x, 0, c]; else [r, g, b] = [c, 0, x]; return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
+function accentVars(c){ return { '--acc': c, '--acc2': `color-mix(in oklab,${c} 70%,#fff)`, '--acc-soft': `color-mix(in oklab,${c} 12%,transparent)`, '--grad': `linear-gradient(135deg,${c} 0%,color-mix(in oklab,${c} 70%,#fff) 100%)` }; }
+
+let cwState = { h: 250, s: .6, v: 1, cb: null }, cwDraw = false;
+function cwPaint(){
+  const cv = $('cw-wheel'), ctx = cv.getContext('2d'), W = cv.width, R = W / 2, img = ctx.createImageData(W, W), v = cwState.v;
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++){
+    const dx = x - R + .5, dy = y - R + .5, r = Math.hypot(dx, dy), i = (y * W + x) * 4;
+    if (r > R - 1){ img.data[i + 3] = 0; continue; }
+    const h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, [R_, G_, B_] = hsvToRgb(h, r / R, v);
+    img.data[i] = R_; img.data[i + 1] = G_; img.data[i + 2] = B_; img.data[i + 3] = r > R - 2 ? 150 : 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function cwSync(from){
+  const [r, g, b] = hsvToRgb(cwState.h, cwState.s, cwState.v), hex = rgbToHex(r, g, b);
+  const R = 50, a = cwState.h * Math.PI / 180;
+  $('cw-knob').style.left = (50 + Math.cos(a) * cwState.s * R) + '%'; $('cw-knob').style.top = (50 + Math.sin(a) * cwState.s * R) + '%';
+  $('cw-knob').style.background = hex; $('cw-prev').style.background = hex;
+  if (from !== 'hex') $('cw-hex').value = hex.toUpperCase();
+  if (from !== 'rgb') $('cw-rgb').value = [r, g, b].map(Math.round).join(', ');
+  $('cw-v').value = Math.round(cwState.v * 100);
+  if (cwState.cb) cwState.cb(hex);
+}
+function cwSet(hex, from){ const c = hexToRgb(hex); if (!c) return; [cwState.h, cwState.s, cwState.v] = rgbToHsv(...c); if (from !== 'v') cwPaint(); cwSync(from); }
+function openColorSheet(initial, cb, title){
+  cwState.cb = null; $('color-sheet').querySelector('h3').textContent = title || 'Цвет оформления';
+  $('color-backdrop').classList.add('open'); $('color-sheet').classList.add('open');
+  $('cw-pre').innerHTML = PRESETS.map(([c, n]) => `<button class="sw" title="${n}" data-c="${c}" style="background:${c}"></button>`).join('');
+  cwSet(initial || settings.acc); cwState.cb = cb;
+}
+function closeColorSheet(){ $('color-backdrop').classList.remove('open'); $('color-sheet').classList.remove('open'); cwState.cb = null; }
+(function(){
+  const cv = $('cw-wheel');
+  const move = e => { const b = cv.getBoundingClientRect(), dx = e.clientX - b.left - b.width / 2, dy = e.clientY - b.top - b.height / 2, R = b.width / 2; cwState.h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360; cwState.s = Math.min(1, Math.hypot(dx, dy) / R); cwSync(); };
+  cv.addEventListener('pointerdown', e => { cwDraw = true; cv.setPointerCapture(e.pointerId); move(e); });
+  cv.addEventListener('pointermove', e => { if (cwDraw) move(e); });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { cwDraw = false; }));
+  $('cw-v').oninput = e => { cwState.v = +e.target.value / 100; cwPaint(); cwSync(); };
+  $('cw-hex').oninput = e => { let v = e.target.value.trim(); if (v && v[0] !== '#') v = '#' + v; if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) cwSet(v, 'hex'); };
+  $('cw-rgb').oninput = e => { const a = e.target.value.match(/\d+/g); if (a && a.length >= 3) cwSet(rgbToHex(+a[0], +a[1], +a[2]), 'rgb'); };
+  $('cw-pre').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) cwSet(b.dataset.c); });
+  $('cw-ok').onclick = closeColorSheet; $('color-backdrop').onclick = closeColorSheet;
+  $('row-color').onclick = () => openColorSheet(settings.acc, c => { settings.acc = c; saveSettings(); $('color-dot').style.background = c; $('color-state').textContent = c.toUpperCase(); });
+})();
+
+/* ---- график-столбики ---- */
+function barsHTML(vals, labels, opt = {}){
+  const mx = Math.max(1, ...vals), peak = vals.indexOf(Math.max(...vals));
+  return `<div class="bars${opt.tall ? ' tall' : ''}">${vals.map((v, i) => `<div class="bc${i === peak && mx > 1 ? ' pk' : ''}" title="${esc(labels[i])}: ${v}"><i style="height:${Math.max(v ? 6 : 2, v / mx * 100)}%"></i><em>${opt.every && i % opt.every ? '' : esc(labels[i])}</em></div>`).join('')}</div>`;
+}
+const hbar = (label, val, mx, right, color, attrs = '') => `<div class="hb"${attrs}><div class="hb-t"><span>${label}</span><b>${right}</b></div><div class="hb-bar"><i style="width:${mx ? Math.max(2, val / mx * 100) : 0}%;${color ? 'background:' + color : ''}"></i></div></div>`;
+const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+const STOP = new Set('это как так что для или при его все тоже уже ещё еще было были будет если когда только очень можно надо просто потом тогда чтобы этого этот эта эти там тут вот нет да мне меня тебе тебя тебе мой моя мои твой себя себе они она оно его ему них ним них нас вас вам нам кто чем чего где куда почему потому который которая сейчас пока даже после перед между через без над под про этом тоже ладно окей ага ну вообще короче типа блин'.split(' '));
+
+function collect(chats, rangeDays){
+  const since = rangeDays ? Date.now() / 1000 - rangeDays * 86400 : 0;
+  const A = { total: 0, out: 0, inc: 0, hours: Array(24).fill(0), wd: Array(7).fill(0), months: {}, days: new Set(), att: 0, chars: 0, by: {}, types: { user: 0, chat: 0, group: 0 }, words: {}, perDay: {} };
+  for (const c of chats){
+    const d = dmap[c.peer], t = d ? d.type : (c.peer > 2e9 ? 'chat' : c.peer < 0 ? 'group' : 'user');
+    for (const m of c.items || []){
+      if (!m || m.action || !m.date || m.date < since) continue;
+      A.total++; isOut(m) ? A.out++ : A.inc++;
+      const dt = new Date(m.date * 1000), dk = dt.getFullYear() + '-' + dt.getMonth() + '-' + dt.getDate();
+      A.hours[dt.getHours()]++; A.wd[(dt.getDay() + 6) % 7]++;
+      const mk = dt.getFullYear() + '-' + p2(dt.getMonth() + 1); A.months[mk] = (A.months[mk] || 0) + 1;
+      A.days.add(dk); A.perDay[dk] = (A.perDay[dk] || 0) + 1;
+      if (m.attachments && m.attachments.length) A.att++;
+      if (m.text){ A.chars += m.text.length; if (isOut(m)) String(m.text).toLowerCase().replace(/[^a-zа-яё0-9 ]/gi, ' ').split(/\s+/).forEach(w => { if (w.length > 3 && !STOP.has(w)) A.words[w] = (A.words[w] || 0) + 1; }); }
+      A.by[c.peer] = (A.by[c.peer] || 0) + 1; A.types[t] = (A.types[t] || 0) + 1;
+    }
+  }
+  return A;
+}
+let statRange = 0;
+async function openAccountStats(){
+  const body = $('account-stats-body'); body.innerHTML = '<div class="pad">' + skeletonRows(4) + '</div>';
+  const chats = await readCachedChats();
+  const draw = () => {
+    const A = collect(chats, statRange);
+    const seg = `<div class="seg2" id="stat-range">${[[7, '7 дней'], [30, '30 дней'], [365, 'Год'], [0, 'Всё время']].map(([v, l]) => `<button data-r="${v}" class="${v === statRange ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    if (!A.total){ body.innerHTML = `<div class="pad">${seg}</div>` + emptyHTML('chart', 'Пока нечего считать', chats.length ? 'За выбранный период нет сообщений в кэше' : 'Откройте несколько чатов, чтобы история попала в кэш'); bind(); return; }
+    const mk = Object.keys(A.months).sort().slice(-12), ml = mk.map(k => MONTHS_N[+k.slice(5) - 1].slice(0, 3));
+    const top = Object.entries(A.by).sort((a, b) => b[1] - a[1]).slice(0, 8), tmx = top[0][1];
+    const busiest = Object.entries(A.perDay).sort((a, b) => b[1] - a[1])[0];
+    const words = Object.entries(A.words).sort((a, b) => b[1] - a[1]).slice(0, 14);
+    const outP = Math.round(A.out / A.total * 100), tt = A.types.user + A.types.chat + A.types.group || 1;
+    body.innerHTML = `<div class="pad">${seg}
+      <div class="kpis">${kpi(fmtN(A.total), 'сообщений')}${kpi(A.days.size, 'активных дней')}${kpi((A.total / Math.max(1, A.days.size)).toFixed(1).replace('.', ','), 'в день')}${kpi(Math.round(A.chars / Math.max(1, A.total)), 'символов в среднем')}</div>
+      <div class="cd"><div class="cd-h">Входящие и исходящие</div><div class="split"><i style="width:${outP}%"></i></div>
+        <div class="split-l"><span><em class="d1"></em>Вы · ${A.out} (${outP}%)</span><span><em class="d2"></em>Вам · ${A.inc} (${100 - outP}%)</span></div></div>
+      <div class="cd"><div class="cd-h">Активность по часам</div>${barsHTML(A.hours, A.hours.map((_, i) => i + ''), { every: 3 })}</div>
+      <div class="cd"><div class="cd-h">По дням недели</div>${barsHTML(A.wd, ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'])}</div>
+      ${mk.length > 1 ? `<div class="cd"><div class="cd-h">По месяцам</div>${barsHTML(mk.map(k => A.months[k]), ml)}</div>` : ''}
+      <div class="cd"><div class="cd-h">Топ собеседников</div>${top.map(([p, n]) => hbar(esc(nmOf(+p)), n, tmx, n, '', ` data-peer="${p}"`)).join('')}</div>
+      <div class="cd"><div class="cd-h">Где вы общаетесь</div>
+        ${hbar('Личные', A.types.user, tt, A.types.user)}${hbar('Беседы', A.types.chat, tt, A.types.chat, 'var(--c2)')}${hbar('Сообщества', A.types.group, tt, A.types.group, 'var(--c3)')}</div>
+      ${busiest ? `<div class="cd"><div class="cd-h">Самый активный день</div><div class="big-n">${busiest[1]}<small>${plural(busiest[1], 'сообщение', 'сообщения', 'сообщений')}</small></div></div>` : ''}
+      ${words.length ? `<div class="cd"><div class="cd-h">Ваши частые слова</div><div class="cloud">${words.map(([w, n], i) => `<span style="font-size:${13 + Math.round(n / words[0][1] * 9)}px;opacity:${1 - i * .035}">${esc(w)}</span>`).join('')}</div></div>` : ''}
+      <p class="note">Считается по сообщениям, сохранённым в кэше: ${chats.length} ${plural(chats.length, 'чат', 'чата', 'чатов')}, ${fmtN(chats.reduce((s, c) => s + (c.items || []).length, 0))} сообщений.</p></div>`;
+    bind();
+  };
+  const bind = () => { const s = $('stat-range'); if (s) s.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; statRange = +b.dataset.r; draw(); }; };
+  draw();
+}
+
+/* ---- статистика диалога: кто первый, время ответа, длина ---- */
+function dialogStats(items){
+  const arr = (items || []).filter(m => m && !m.action && m.date).sort((a, b) => a.date - b.date);
+  const S = { n: arr.length, w: {}, first: {}, resp: {}, len: {}, att: {}, maxGap: 0, hours: Array(24).fill(0), wd: Array(7).fill(0), words: {}, convs: 0 };
+  let prev = null;
+  for (const m of arr){
+    const who = isOut(m) ? 'me' : String(m.from_id);
+    S.w[who] = (S.w[who] || 0) + 1; S.len[who] = (S.len[who] || 0) + (m.text || '').length; if (m.attachments && m.attachments.length) S.att[who] = (S.att[who] || 0) + 1;
+    const dt = new Date(m.date * 1000); S.hours[dt.getHours()]++; S.wd[(dt.getDay() + 6) % 7]++;
+    String(m.text || '').toLowerCase().replace(/[^a-zа-яё0-9 ]/gi, ' ').split(/\s+/).forEach(w => { if (w.length > 3 && !STOP.has(w)) S.words[w] = (S.words[w] || 0) + 1; });
+    if (prev){
+      const gap = m.date - prev.date; if (gap > S.maxGap) S.maxGap = gap;
+      const pw = isOut(prev) ? 'me' : String(prev.from_id);
+      if (gap > 21600){ S.first[who] = (S.first[who] || 0) + 1; S.convs++; }
+      else if (pw !== who && gap < 86400) (S.resp[who] = S.resp[who] || []).push(gap);
+    } else { S.first[who] = 1; S.convs++; }
+    prev = m;
+  }
+  S.med = k => { const a = (S.resp[k] || []).slice().sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
+  return S;
+}
+function chatStatsHTML(items){
+  const S = dialogStats(items); if (S.n < 2) return emptyHTML('chart', 'Недостаточно данных', 'Загрузите больше истории');
+  const who = Object.keys(S.w).sort((a, b) => S.w[b] - S.w[a]), lab = k => k === 'me' ? 'Вы' : esc(names[k] || 'id' + k);
+  const wmx = S.w[who[0]], words = Object.entries(S.words).sort((a, b) => b[1] - a[1]).slice(0, 14);
+  const row = (title, fn) => `<div class="cd"><div class="cd-h">${title}</div>${who.slice(0, 6).map(k => fn(k)).join('')}</div>`;
+  const fmx = Math.max(1, ...who.map(k => S.first[k] || 0));
+  return `<div class="pad"><div class="kpis">${kpi(fmtN(S.n), 'сообщений')}${kpi(S.convs, 'бесед')}${kpi(fmtSpan(S.maxGap), 'самая долгая пауза')}</div>
+    ${row('Кто сколько пишет', k => hbar(lab(k), S.w[k], wmx, S.w[k] + ' · ' + Math.round(S.w[k] / S.n * 100) + '%', k === 'me' ? '' : 'var(--c2)'))}
+    ${row('Кто начинает разговор', k => hbar(lab(k), S.first[k] || 0, fmx, S.first[k] || 0, k === 'me' ? '' : 'var(--c2)'))}
+    ${row('Типичное время ответа', k => { const m = S.med(k); return `<div class="line"><span>${lab(k)}</span><b>${m == null ? '—' : fmtSpan(m)}</b></div>`; })}
+    ${row('Средняя длина сообщения', k => `<div class="line"><span>${lab(k)}</span><b>${Math.round(S.len[k] / S.w[k])} симв.</b></div>`)}
+    <div class="cd"><div class="cd-h">Активность по часам</div>${barsHTML(S.hours, S.hours.map((_, i) => i + ''), { every: 3 })}</div>
+    <div class="cd"><div class="cd-h">По дням недели</div>${barsHTML(S.wd, ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'])}</div>
+    ${words.length ? `<div class="cd"><div class="cd-h">Частые слова</div><div class="cloud">${words.map(([w, n], i) => `<span style="font-size:${13 + Math.round(n / words[0][1] * 9)}px;opacity:${1 - i * .035}">${esc(w)}</span>`).join('')}</div></div>` : ''}</div>`;
+}
+
+/* ---- сравнение чатов: до 5 одновременно ---- */
+let cmpSel = [];
+async function openCompare(){
+  const body = $('compare-body'); body.innerHTML = '<div class="pad">' + skeletonRows(4) + '</div>';
+  const chats = (await readCachedChats()).filter(c => (c.items || []).length).sort((a, b) => ((dmap[b.peer] || {}).date || 0) - ((dmap[a.peer] || {}).date || 0));
+  if (chats.length < 2){ body.innerHTML = emptyHTML('chat', 'Нужно хотя бы два чата в кэше', 'Откройте несколько диалогов, чтобы история сохранилась'); return; }
+  cmpSel = cmpSel.filter(p => chats.some(c => c.peer === p)); if (!cmpSel.length) cmpSel = chats.slice(0, 2).map(c => c.peer);
+  let q = '';
+  const draw = () => {
+    const sel = cmpSel.map(p => chats.find(c => c.peer === p)).filter(Boolean);
+    const list = chats.filter(c => nmOf(c.peer).toLowerCase().includes(q)).slice(0, 40);
+    const st = sel.map((c, i) => { const A = collect([c], 0), D = dialogStats(c.items); return { c, A, D, col: SERIES[i % 5], name: nmOf(c.peer) }; });
+    const metric = (title, fn, fmt) => { const v = st.map(fn), mx = Math.max(1, ...v.map(x => x || 0)); return `<div class="cd"><div class="cd-h">${title}</div>${st.map((s, i) => hbar(esc(s.name), v[i] || 0, mx, v[i] == null ? '—' : fmt(v[i]), s.col)).join('')}</div>`; };
+    const lines = () => {
+      const W = 320, H = 110, series = st.map(s => { const h = s.A.hours, t = Math.max(1, s.A.total); return h.map(x => x / t); }), mx = Math.max(.01, ...series.flat());
+      return `<svg viewBox="0 0 ${W} ${H + 18}" class="lines">${[0, 6, 12, 18, 23].map(h => `<text x="${h / 23 * (W - 8) + 4}" y="${H + 14}" text-anchor="middle">${h}</text>`).join('')}${series.map((a, i) => `<polyline fill="none" stroke="${st[i].col}" stroke-width="2.4" stroke-linejoin="round" points="${a.map((v, h) => (h / 23 * (W - 8) + 4).toFixed(1) + ',' + (H - v / mx * (H - 8)).toFixed(1)).join(' ')}"/>`).join('')}</svg>`;
+    };
+    body.innerHTML = `<div class="pad"><div class="cd"><div class="cd-h">Выберите чаты <em class="cnt">${sel.length} из 5</em></div>
+      <div class="selected">${st.map(s => `<span class="pill" style="--pc:${s.col}" data-del="${s.c.peer}">${esc(s.name)} ${ic('x')}</span>`).join('') || '<small>Ничего не выбрано</small>'}</div>
+      <input id="cmp-q" placeholder="Найти чат" value="${esc(q)}" autocomplete="off">
+      <div class="pick">${list.map(c => `<button class="pk-row${cmpSel.includes(c.peer) ? ' on' : ''}" data-add="${c.peer}">${avatarHTML(c.peer, nmOf(c.peer), (dmap[c.peer] || {}).photo, 's36')}<span>${esc(nmOf(c.peer))}</span><i>${ic('check')}</i></button>`).join('')}</div></div>
+      ${sel.length < 2 ? `<p class="note">Выберите минимум два чата</p>` : `
+      ${metric('Сообщений всего', s => s.A.total, fmtN)}
+      ${metric('Ваша доля', s => s.A.total ? Math.round(s.A.out / s.A.total * 100) : 0, v => v + '%')}
+      ${metric('Активных дней', s => s.A.days.size, v => v)}
+      ${metric('В среднем в день', s => +(s.A.total / Math.max(1, s.A.days.size)).toFixed(1), v => String(v).replace('.', ','))}
+      ${metric('Средняя длина сообщения', s => s.A.total ? Math.round(s.A.chars / s.A.total) : 0, v => v + ' симв.')}
+      ${metric('Доля вложений', s => s.A.total ? Math.round(s.A.att / s.A.total * 100) : 0, v => v + '%')}
+      ${metric('Ваше время ответа', s => s.D.med('me'), fmtSpan)}
+      ${metric('Вы начинаете разговор', s => s.D.convs ? Math.round((s.D.first.me || 0) / s.D.convs * 100) : 0, v => v + '%')}
+      <div class="cd"><div class="cd-h">Когда пишете, по часам</div>${lines()}<div class="legend">${st.map(s => `<span><em style="background:${s.col}"></em>${esc(s.name)}</span>`).join('')}</div></div>`}</div>`;
+    const qi = $('cmp-q'); if (qi){ qi.oninput = e => { q = e.target.value.toLowerCase().trim(); const pos = e.target.selectionStart; draw(); const n = $('cmp-q'); n.focus(); n.setSelectionRange(pos, pos); }; }
+  };
+  body.onclick = e => {
+    const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]');
+    if (d) cmpSel = cmpSel.filter(p => p !== +d.dataset.del);
+    else if (a){ const p = +a.dataset.add; if (cmpSel.includes(p)) cmpSel = cmpSel.filter(x => x !== p); else if (cmpSel.length < 5) cmpSel.push(p); else toast('Максимум пять чатов'); }
+    else return;
+    const sc = $('compare-panel').querySelector('.scroll').scrollTop; draw(); $('compare-panel').querySelector('.scroll').scrollTop = sc;
+  };
+  draw();
+}
+
+/* ---- значок и название приложения ---- */
+const IDENTITIES = [
+  ['default', 'Swipe', 'icon.png'], ['calc', 'Калькулятор', 'img/alias-calc.png'], ['notes', 'Заметки', 'img/alias-notes.png'],
+  ['clock', 'Часы', 'img/alias-clock.png'], ['weather', 'Погода', 'img/alias-weather.png'], ['files', 'Файлы', 'img/alias-files.png']
+];
+const Identity = (Cap && Cap.registerPlugin) ? (() => { try { return Cap.registerPlugin('AppIdentity'); } catch(e){ return null; } })() : null;
+const appTitle = () => settings.appName || 'Диалоги';
+function applyBranding(){
+  const t = appTitle(), icon = settings.appIcon && settings.appIcon !== 'default' ? 'img/alias-' + settings.appIcon + '.png' : 'icon.png';
+  document.title = t;
+  document.querySelectorAll('.wordmark').forEach(w => { const im = w.querySelector('img'); if (im) im.src = icon; w.lastChild && w.lastChild.nodeType === 3 ? (w.lastChild.textContent = t) : (!w.querySelector('span') && w.appendChild(document.createTextNode(t))); });
+  const h = document.querySelector('.brand h1'); if (h) h.textContent = t;
+  const lg = document.querySelector('.logo img'); if (lg) lg.src = icon;
+}
+async function openIdentity(){
+  const body = $('identity-body'); let cur = settings.appIcon || 'default';
+  if (Identity){ try { cur = (await Identity.getCurrent()).id || cur; } catch(e){} }
+  const draw = () => {
+    body.innerHTML = `<div class="pad"><p class="note" style="margin-top:0">Выберите нейтральный значок и название: на экране телефона приложение будет выглядеть как обычная утилита. Смена применяется за несколько секунд, лаунчер может обновиться не сразу.</p>
+      <div class="id-grid">${IDENTITIES.map(([id, n, src]) => `<button class="id-it${id === cur ? ' on' : ''}" data-id="${id}"><img src="${src}" alt=""><b>${n}</b><i>${ic('check')}</i></button>`).join('')}</div>
+      <div class="cd"><div class="cd-h">Название внутри приложения</div><input id="id-name" placeholder="Диалоги" value="${esc(settings.appName || '')}" maxlength="24"><small class="hint">Показывается на экране входа и в шапке</small></div>
+      <div class="cd"><div class="cd-h">Своё название на рабочем столе</div>
+        <input id="id-label" placeholder="Например: Калькулятор+" maxlength="24"><div class="id-mini">${IDENTITIES.slice(1).map(([id, n, src]) => `<button data-pi="${id}" class="${id === (settings.pinIcon || 'calc') ? 'on' : ''}"><img src="${src}" alt=""></button>`).join('')}</div>
+        <button class="btn" id="id-pin" style="margin-top:12px;height:48px">Создать ярлык</button>
+        <small class="hint">Android позволяет задать произвольное имя только для отдельного ярлыка. Исходный значок можно заменить одним из вариантов выше.</small></div></div>`;
+    $('id-name').oninput = e => { settings.appName = e.target.value.trim(); saveSettings(); applyBranding(); };
+  };
+  draw();
+  body.onclick = async e => {
+    const b = e.target.closest('[data-id]'), pi = e.target.closest('[data-pi]'), pin = e.target.closest('#id-pin');
+    if (pi){ settings.pinIcon = pi.dataset.pi; saveSettings(); draw(); return; }
+    if (pin){
+      const label = $('id-label').value.trim(); if (!label) return toast('Введите название');
+      if (!Identity) return toast('Доступно только в приложении');
+      try { await Identity.pinShortcut({ label, icon: settings.pinIcon || 'calc' }); toast('Подтвердите добавление ярлыка'); } catch(err){ toast('Лаунчер не поддерживает ярлыки'); } return;
+    }
+    if (!b) return;
+    const id = b.dataset.id; settings.appIcon = id; saveSettings(); cur = id; draw(); applyBranding();
+    if (!Identity) return toast('Значок сменится в установленном приложении');
+    try { await Identity.setIdentity({ id }); toast('Значок изменён'); } catch(err){ toast('Не удалось сменить значок'); }
+  };
+}
+async function applySecure(){ if (Identity) { try { await Identity.setSecure({ on: settings.secure !== false }); } catch(e){} } }
+
+/* ---- тема, оформление чатов, плотность ---- */
+const isDarkNow = () => settings.themeMode === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : settings.themeMode === 'time' ? (new Date().getHours() >= 21 || new Date().getHours() < 7) : !!settings.dark;
+function applyLook(){
+  const r = document.documentElement, dk = isDarkNow();
+  r.setAttribute('data-theme', dk ? 'dark' : 'light'); r.classList.toggle('oled', dk && !!settings.oled);
+  r.style.setProperty('--br', (settings.bubbleR || 20) + 'px'); r.style.setProperty('--msg-fs', (settings.msgFs || 16) + 'px'); r.style.setProperty('--av', (settings.avSize || 54) + 'px');
+  r.dataset.dens = settings.dens || 'std'; r.dataset.bg = settings.chatBg || 'plain'; r.dataset.bub = settings.bubStyle || 'grad'; r.dataset.pv = settings.pvLines || 1; r.dataset.read = settings.readMode ? 1 : 0;
+}
+function openCustomization(){
+  const S = settings, opt = (key, arr) => arr.map(([v, l]) => `<button data-k="${key}" data-v="${v}" class="${String(S[key] ?? arr[0][0]) === String(v) ? 'on' : ''}">${l}</button>`).join('');
+  const draw = () => {
+    $('customization-body').innerHTML = `<div class="pad">
+      <div class="prev"><div class="pv-bub in">Привет! Как тебе новое оформление?</div><div class="pv-bub out">Выглядит отлично</div></div>
+      <div class="cd"><div class="cd-h">Тема</div><div class="seg2">${opt('themeMode', [['manual', 'Ручная'], ['system', 'Как в системе'], ['time', 'Ночью']])}</div>
+        <label class="line"><span>Чисто чёрный фон</span><span class="switch"><input type="checkbox" id="cu-oled" ${S.oled ? 'checked' : ''}><span></span></span></label></div>
+      <div class="cd"><div class="cd-h">Фон чата</div><div class="seg2 wrap">${opt('chatBg', [['plain', 'Простой'], ['grad', 'Градиент'], ['dots', 'Точки'], ['grid', 'Сетка'], ['aurora', 'Аврора']])}</div></div>
+      <div class="cd"><div class="cd-h">Пузыри</div><div class="seg2">${opt('bubStyle', [['grad', 'Градиент'], ['solid', 'Сплошной'], ['soft', 'Мягкий']])}</div>
+        <div class="line"><span>Скругление</span><input type="range" id="cu-r" min="6" max="28" value="${S.bubbleR || 20}"></div>
+        <div class="line"><span>Размер текста</span><input type="range" id="cu-fs" min="13" max="21" value="${S.msgFs || 16}"></div></div>
+      <div class="cd"><div class="cd-h">Список чатов</div><div class="seg2">${opt('dens', [['compact', 'Компактно'], ['std', 'Стандарт'], ['roomy', 'Свободно']])}</div>
+        <div class="line"><span>Размер аватаров</span><input type="range" id="cu-av" min="40" max="64" value="${S.avSize || 54}"></div>
+        <div class="seg2">${opt('pvLines', [['1', 'Одна строка'], ['2', 'Две строки']])}</div></div>
+      <div class="cd"><label class="line"><span>Режим чтения<small>Без аватаров, крупнее текст</small></span><span class="switch"><input type="checkbox" id="cu-read" ${S.readMode ? 'checked' : ''}><span></span></span></label>
+        <label class="line"><span>Вибрация при действиях</span><span class="switch"><input type="checkbox" id="cu-hap" ${S.haptic !== false ? 'checked' : ''}><span></span></span></label></div></div>`;
+    const b = $('customization-body');
+    b.onclick = e => { const o = e.target.closest('[data-k]'); if (!o) return; S[o.dataset.k] = isNaN(+o.dataset.v) ? o.dataset.v : +o.dataset.v; if (o.dataset.k === 'pvLines') S.pvLines = +o.dataset.v; saveSettings(); applyLook(); renderDialogs(); draw(); };
+    $('cu-oled').onchange = e => { S.oled = e.target.checked; saveSettings(); applyLook(); };
+    $('cu-r').oninput = e => { S.bubbleR = +e.target.value; saveSettings(); applyLook(); };
+    $('cu-fs').oninput = e => { S.msgFs = +e.target.value; saveSettings(); applyLook(); };
+    $('cu-av').oninput = e => { S.avSize = +e.target.value; saveSettings(); applyLook(); };
+    $('cu-read').onchange = e => { S.readMode = e.target.checked; saveSettings(); applyLook(); };
+    $('cu-hap').onchange = e => { S.haptic = e.target.checked; saveSettings(); };
+  };
+  draw();
+}
+const buzz = (ms = 10) => { if (settings.haptic !== false && navigator.vibrate) try { navigator.vibrate(ms); } catch(e){} };
+
+/* ---- цвет отдельного чата ---- */
+const ccKey = () => 'vkd_cc:' + me;
+const chatColor = peer => (lsGet(ccKey(), {}))[peer] || '';
+function setChatColor(peer, c){ const o = lsGet(ccKey(), {}); if (c) o[peer] = c; else delete o[peer]; lsSet(ccKey(), o); }
+function paintChat(peer){ const el = $('chat'), c = chatColor(peer), v = accentVars(c || settings.acc); Object.entries(v).forEach(([k, x]) => c ? el.style.setProperty(k, x) : el.style.removeProperty(k)); el.classList.toggle('has-cc', !!c); }
+
+/* ---- недавнее: профили и поиск ---- */
+const rpKey = () => 'vkd_rp:' + me;
+function pushRecent(id){ let a = lsGet(rpKey(), []).filter(x => x !== id); a.unshift(id); lsSet(rpKey(), a.slice(0, 20)); }
+function pushSearch(q){ q = (q || '').trim(); if (q.length < 2) return; let a = lsGet('vkd_rs:' + me, []).filter(x => x !== q); a.unshift(q); lsSet('vkd_rs:' + me, a.slice(0, 8)); }
+function showRecentSearch(){ const a = lsGet('vkd_rs:' + me, []), el = $('recent-search'); el.innerHTML = a.length && !$('q').value ? a.map(x => `<button class="rs" data-q="${esc(x)}">${ic('search')}${esc(x)}</button>`).join('') + '<button class="rs clr" data-clr="1">Очистить</button>' : ''; }
+
+/* ---- друзья ---- */
+let FR = null;
+async function openFriends(){
+  const body = $('friends-body'); body.innerHTML = '<div class="pad">' + skeletonRows(6) + '</div>';
+  let tab = 'all', q = '';
+  try {
+    if (!FR || FR.me !== me){
+      const [f, r] = await Promise.allSettled([api('friends.get', { order: 'hints', fields: 'photo_100,online,last_seen,city', count: 5000 }), api('friends.getRequests', { extended: 1, count: 100, need_mutual: 1, fields: 'photo_100' })]);
+      FR = { me, all: f.status === 'fulfilled' ? (f.value.items || []) : null, req: r.status === 'fulfilled' ? (r.value.items || []) : null };
+      if (FR.all) ingest({ profiles: FR.all });
+    }
+  } catch(e){}
+  if (!FR.all){ body.innerHTML = emptyHTML('users', 'Не удалось загрузить друзей', 'Проверьте, что у токена есть право «друзья»'); return; }
+  const rec = lsGet(rpKey(), []).slice(0, 8);
+  const row = u => `<div class="dlg" data-profile="${u.id}">${avatarHTML(u.id, (u.first_name || '') + ' ' + (u.last_name || ''), u.photo_100)}<div class="inf"><div class="top"><div class="nm">${esc(((u.first_name || '') + ' ' + (u.last_name || '')).trim())}${onlineDot(u)}</div></div><div class="bot"><div class="pv">${esc(u.mutual && u.mutual.count != null ? u.mutual.count + ' общих · ' : '')}${esc(onlineText(u))}</div></div></div></div>`;
+  const draw = () => {
+    const src = tab === 'online' ? FR.all.filter(u => +u.online === 1) : tab === 'req' ? (FR.req || []) : FR.all;
+    const list = src.filter(u => ((u.first_name || '') + ' ' + (u.last_name || '')).toLowerCase().includes(q));
+    body.innerHTML = `<div class="pad" style="padding-bottom:0"><div class="seg2" id="fr-tabs"><button data-t="all" class="${tab === 'all' ? 'on' : ''}">Все · ${FR.all.length}</button><button data-t="online" class="${tab === 'online' ? 'on' : ''}">Онлайн · ${FR.all.filter(u => +u.online === 1).length}</button><button data-t="req" class="${tab === 'req' ? 'on' : ''}">Заявки${FR.req ? ' · ' + FR.req.length : ''}</button></div>
+      <div class="search" style="margin:12px 0 4px"><svg class="i"><use href="#i-search"/></svg><input id="fr-q" placeholder="Поиск среди друзей" value="${esc(q)}" autocomplete="off"></div>
+      ${tab === 'all' && !q && rec.length ? `<div class="label" style="padding:14px 4px 8px">Недавно смотрели</div><div class="recent" style="padding:0">${rec.map(id => `<div class="rc tap" data-profile="${id}">${avatarHTML(id, nmOf(id), avatars[id])}<span>${esc((nmOf(id) || '').split(' ')[0])}</span></div>`).join('')}</div>` : ''}</div>
+      <div class="grp" style="margin-top:10px">${list.length ? list.map(row).join('') : emptyHTML('users', tab === 'req' ? (FR.req ? 'Заявок нет' : 'Заявки недоступны') : 'Никого не найдено')}</div>`;
+    $('fr-tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b){ tab = b.dataset.t; draw(); } };
+    $('fr-q').oninput = e => { q = e.target.value.toLowerCase().trim(); const p = e.target.selectionStart; draw(); const n = $('fr-q'); n.focus(); n.setSelectionRange(p, p); };
+  };
+  draw();
+}
+
+/* ---- профиль: вкладки, стена, фото, видео, друзья ---- */
+let subStack = [];
+function openSub(title, html){ $('sub-title').textContent = title; $('sub-body').innerHTML = html; openPanel('sub-panel'); $('sub-scroll').scrollTop = 0; }
+const bestPhoto = ph => { const s = sizesOf(ph).sort((a, b) => b.w - a.w); return { thumb: (pick(ph, 400) || s[0] || {}).url, full: (s[0] || {}).url }; };
+const postAtts = p => (p.attachments || []).filter(a => a.type === 'photo' && a.photo).slice(0, 4);
+function postHTML(x, owner){
+  const imgs = postAtts(x).map(a => { const b = bestPhoto(a.photo); return `<img src="${esc(b.thumb)}" data-full="${esc(b.full)}" loading="lazy" alt="">`; }).join('');
+  const other = (x.attachments || []).filter(a => a.type !== 'photo').map(a => a.type).filter((v, i, a) => a.indexOf(v) === i);
+  const TYPES = { video: 'видео', audio: 'аудио', doc: 'документ', link: 'ссылка', poll: 'опрос', graffiti: 'граффити', market: 'товар', article: 'статья' };
+  return `<div class="post"><div class="post-h"><b>${esc(fmtList(x.date))}</b>${x.is_pinned ? '<em>закреплено</em>' : ''}</div>
+    ${x.text ? `<div class="post-t">${linkify(esc(decode(x.text)).slice(0, 1200))}</div>` : ''}${x.copy_history ? `<div class="post-rp">Репост: ${esc(decode((x.copy_history[0] || {}).text || '').slice(0, 300)) || 'запись'}</div>` : ''}
+    ${imgs ? `<div class="post-i n${Math.min(4, postAtts(x).length)}">${imgs}</div>` : ''}${other.length ? `<div class="post-o">${other.map(t => `<span>${TYPES[t] || t}</span>`).join('')}</div>` : ''}
+    <div class="post-f"><span>${ic('heart')}${(x.likes || {}).count || 0}</span><button data-comments="${owner}_${x.id}" data-n="${(x.comments || {}).count || 0}">${ic('chat')}${(x.comments || {}).count || 0}</button><span>${ic('repost')}${(x.reposts || {}).count || 0}</span><span>${ic('eye')}${(x.views || {}).count || 0}</span></div></div>`;
+}
+async function showWall(owner, title){
+  openSub(title || 'Стена', '<div class="pad">' + skeletonRows(3) + '</div>');
+  let off = 0; const body = $('sub-body');
+  const load = async () => {
+    try {
+      const r = await api('wall.get', { owner_id: owner, count: 20, offset: off, extended: 1, fields: 'photo_100' }); ingest(r);
+      const items = r.items || []; off += items.length;
+      if (off === items.length) body.innerHTML = '<div class="pad" id="wall-list"></div>';
+      if (off === items.length && !items.length){ body.innerHTML = emptyHTML('file', 'Записей нет', 'Стена пуста или закрыта'); return; }
+      $('wall-list').insertAdjacentHTML('beforeend', items.map(x => postHTML(x, owner)).join(''));
+      const more = $('wall-more'); if (more) more.remove();
+      if (off < r.count) $('wall-list').insertAdjacentHTML('afterend', `<div class="pad"><button class="btn ghost" id="wall-more">Показать ещё</button></div>`), $('wall-more').onclick = load;
+    } catch(e){ body.innerHTML = emptyHTML('lock', 'Стена недоступна', e && e.error_msg ? e.error_msg : 'Нужно право «стена» для токена'); }
+  };
+  body.onclick = async e => {
+    const im = e.target.closest('.post-i img'); if (im){ const wrap = im.parentNode, all = [...wrap.querySelectorAll('img')]; openViewer(all.map(i => ({ thumb: i.src, full: i.dataset.full || i.src, date: 0, from: 0, mid: 0, text: '' })), all.indexOf(im)); return; }
+    const c = e.target.closest('[data-comments]'); if (c) showComments(c.dataset.comments);
+  };
+  load();
+}
+async function showComments(key){
+  const [owner, pid] = key.split('_'); openSub('Комментарии', '<div class="pad">' + skeletonRows(4) + '</div>');
+  try {
+    const r = await api('wall.getComments', { owner_id: owner, post_id: pid, count: 60, sort: 'asc', extended: 1, fields: 'photo_100', thread_items_count: 2 }); ingest(r);
+    const one = c => `<div class="cm" data-profile="${c.from_id}">${avatarHTML(c.from_id, nmOf(c.from_id), avatars[c.from_id], 's36')}<div><b>${esc(nmOf(c.from_id))}</b> <small>${esc(fmtList(c.date))}</small><div>${linkify(esc(decode(c.text || '[вложение]')))}</div>${((c.thread || {}).items || []).map(t => `<div class="cm sub" data-profile="${t.from_id}"><div><b>${esc(nmOf(t.from_id))}</b><div>${esc(decode(t.text || '[вложение]'))}</div></div></div>`).join('')}</div></div>`;
+    $('sub-body').innerHTML = (r.items || []).length ? `<div class="pad">${r.items.map(one).join('')}</div>` : emptyHTML('chat', 'Комментариев нет');
+  } catch(e){ $('sub-body').innerHTML = emptyHTML('lock', 'Комментарии недоступны', e && e.error_msg); }
+}
+async function showAlbums(owner, title){
+  openSub(title || 'Фото', '<div class="pad">' + skeletonRows(2) + '</div>');
+  try {
+    const r = await api('photos.getAlbums', { owner_id: owner, need_system: 1, need_covers: 1, photo_sizes: 1 });
+    const al = (r.items || []).filter(a => a.size);
+    $('sub-body').innerHTML = al.length ? `<div class="alb-grid">${al.map(a => { const c = a.thumb_src || ((a.sizes || []).slice(-1)[0] || {}).src || ''; return `<button class="alb" data-alb="${a.id}" data-t="${esc(a.title || '')}"><div style="background-image:url('${esc(c)}')"></div><b>${esc(a.title || 'Альбом')}</b><small>${a.size} ${plural(a.size, 'фото', 'фото', 'фото')}</small></button>`; }).join('')}</div>` : emptyHTML('image', 'Альбомов нет', 'Они пусты или скрыты');
+    $('sub-body').onclick = e => { const b = e.target.closest('[data-alb]'); if (b) showAlbum(owner, b.dataset.alb, b.dataset.t); };
+  } catch(e){ $('sub-body').innerHTML = emptyHTML('lock', 'Фото недоступны', e && e.error_msg ? e.error_msg : 'Нужно право «фотографии»'); }
+}
+async function showAlbum(owner, id, title){
+  openSub(title || 'Альбом', '<div class="pad">' + skeletonRows(2) + '</div>');
+  try {
+    const r = await api('photos.get', { owner_id: owner, album_id: id, rev: 1, count: 100, photo_sizes: 1 });
+    const items = (r.items || []).map(ph => { const b = bestPhoto(ph); return { thumb: b.thumb, full: b.full, date: ph.date, from: 0, mid: 0, text: ph.text || '' }; });
+    $('sub-body').innerHTML = items.length ? `<div class="grid">${items.map((it, i) => `<button class="cell" data-i="${i}"><img src="${esc(it.thumb)}" loading="lazy" alt=""></button>`).join('')}</div>` : emptyHTML('image', 'Пусто');
+    $('sub-body').onclick = e => { const b = e.target.closest('[data-i]'); if (b) openViewer(items, +b.dataset.i); };
+  } catch(e){ $('sub-body').innerHTML = emptyHTML('lock', 'Альбом недоступен', e && e.error_msg); }
+}
+async function showVideos(owner, title){
+  openSub(title || 'Видео', '<div class="pad">' + skeletonRows(3) + '</div>');
+  try {
+    const r = await api('video.get', { owner_id: owner, count: 40, extended: 0 });
+    const it = r.items || [];
+    $('sub-body').innerHTML = it.length ? `<div class="pad">${it.map(v => { const th = ((v.image || []).slice(-1)[0] || {}).url || ''; const key = v.owner_id + '_' + v.id + (v.access_key ? '_' + v.access_key : ''); VIDS[key] = v; const d = v.duration || 0; return `<button class="vid" data-v="${key}"><div style="background-image:url('${esc(th)}')"><span>${Math.floor(d / 60)}:${p2(d % 60)}</span></div><b>${esc(v.title || 'Видео')}</b><small>${fmtN(v.views || 0)} просмотров · ${esc(fmtList(v.date))}</small></button>`; }).join('')}</div>` : emptyHTML('file', 'Видео нет', 'Они пусты или скрыты');
+    $('sub-body').onclick = e => { const b = e.target.closest('[data-v]'); if (b) openVideoFull(b.dataset.v); };
+  } catch(e){ $('sub-body').innerHTML = emptyHTML('lock', 'Видео недоступны', e && e.error_msg ? e.error_msg : 'Нужно право «видео»'); }
+}
+async function showUserFriends(uid, mutual, title){
+  openSub(title || 'Друзья', '<div class="pad">' + skeletonRows(5) + '</div>');
+  try {
+    let list;
+    if (mutual){ const ids = await api('friends.getMutual', { target_uid: uid }); list = ids && ids.length ? await api('users.get', { user_ids: ids.slice(0, 200).join(','), fields: 'photo_100,online,last_seen' }) : []; }
+    else { const r = await api('friends.get', { user_id: uid, fields: 'photo_100,online,last_seen', count: 300 }); list = r.items || []; }
+    ingest({ profiles: list });
+    $('sub-body').innerHTML = list.length ? `<div class="grp" style="margin-top:12px">${list.map(u => `<div class="dlg" data-profile="${u.id}">${avatarHTML(u.id, u.first_name + ' ' + u.last_name, u.photo_100)}<div class="inf"><div class="top"><div class="nm">${esc((u.first_name + ' ' + u.last_name).trim())}${onlineDot(u)}</div></div><div class="bot"><div class="pv">${esc(onlineText(u))}</div></div></div></div>`).join('')}</div>` : emptyHTML('users', mutual ? 'Общих друзей нет' : 'Список друзей скрыт');
+  } catch(e){ $('sub-body').innerHTML = emptyHTML('lock', 'Недоступно', e && e.error_msg); }
+}
+const PLAT = { 1: 'мобильная версия', 2: 'iPhone', 3: 'iPad', 4: 'Android', 5: 'Windows Phone', 6: 'Windows 10', 7: 'сайт' };
+async function loadProfile(uid){
+  uid = +uid; if (!uid) return;
+  const body = $('profile-body'); body.innerHTML = '<div class="pad">' + skeletonRows(4) + '</div>'; openPanel('profile-panel'); $('profile-scroll').scrollTop = 0;
+  if (uid > 0) pushRecent(uid);
+  try {
+    let u, isGroup = uid < 0;
+    if (isGroup){ const g = (await api('groups.getById', { group_ids: -uid, fields: 'description,members_count,status,site,photo_200,city,verified' }));
+      u = (g.groups || g)[0]; u = { id: uid, name: u.name, first_name: u.name, last_name: '', photo_200: u.photo_200, status: u.status || '', about: u.description, members: u.members_count, site: u.site, city: u.city, verified: u.verified }; names[uid] = u.name; }
+    else u = (await api('users.get', { user_ids: uid, fields: 'photo_200,status,online,last_seen,city,country,bdate,sex,site,followers_count,common_count,counters,occupation,relation,home_town,verified,about,education,career,domain' }))[0];
+    ingest({ profiles: isGroup ? [] : [u] });
+    const full = ((u.first_name || '') + ' ' + (u.last_name || '')).trim(), c = u.counters || {};
+    const info = [];
+    if (isGroup){ if (u.members != null) info.push(['Участников', fmtN(u.members)]); if (u.city && u.city.title) info.push(['Город', u.city.title]); if (u.site) info.push(['Сайт', u.site]); }
+    else {
+      info.push(['Статус', onlineText(u) + ((u.last_seen && PLAT[u.last_seen.platform]) ? ' · ' + PLAT[u.last_seen.platform] : '')]);
+      if (u.bdate) info.push(['День рождения', u.bdate]); if (u.city && u.city.title) info.push(['Город', (u.country && u.country.title ? u.country.title + ', ' : '') + u.city.title]);
+      if (u.home_town) info.push(['Родной город', u.home_town]); if (u.occupation && u.occupation.name) info.push([u.occupation.type === 'work' ? 'Работа' : 'Учёба', u.occupation.name]);
+      if (u.education && u.education.university_name) info.push(['Образование', u.education.university_name]); if (u.site) info.push(['Сайт', u.site]);
+      if (u.followers_count != null) info.push(['Подписчиков', fmtN(u.followers_count)]); if (u.common_count != null && uid !== me) info.push(['Общих друзей', u.common_count]);
+    }
+    const act = (id, icon, label, n) => `<button class="pa" data-pa="${id}">${ic(icon)}<b>${label}</b>${n != null ? `<small>${fmtN(n)}</small>` : ''}</button>`;
+    body.innerHTML = `<div class="pcover"><div class="pc-in">${avatarHTML(u.id, full, u.photo_200, 's96')}<h2>${esc(full)}${u.verified ? ' <span class="ver">' + ic('check') + '</span>' : ''}</h2>${u.status ? `<p>${esc(decode(u.status))}</p>` : ''}
+      <div class="pc-on">${!isGroup && +u.online === 1 ? '<i></i>в сети' : esc(isGroup ? 'Сообщество' : onlineText(u))}</div></div></div>
+      <div class="pad"><div class="pas">
+        <button class="pa pri" data-pa="chat">${ic('chat')}<b>Чат</b></button>
+        ${act('wall', 'file', 'Стена', c.posts != null ? c.posts : undefined)}${act('photo', 'image', 'Фото', c.photos != null ? c.photos : undefined)}${act('video', 'video', 'Видео', c.videos != null ? c.videos : undefined)}
+        ${isGroup ? '' : act('friends', 'users', 'Друзья', c.friends != null ? c.friends : undefined)}${!isGroup && uid !== me ? act('mutual', 'swap', 'Общие', u.common_count != null ? u.common_count : undefined) : ''}</div>
+      ${info.length ? `<div class="cd"><div class="cd-h">Информация</div>${info.map(([k, v]) => `<div class="line"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`).join('')}</div>` : ''}
+      ${u.about || (isGroup && u.about) ? `<div class="cd"><div class="cd-h">О себе</div><div class="post-t">${linkify(esc(decode(u.about)))}</div></div>` : ''}</div>`;
+    body.onclick = e => {
+      const b = e.target.closest('[data-pa]'); if (!b) return; const a = b.dataset.pa;
+      if (a === 'chat'){ closePanel('profile-panel'); closePanel('friends-panel'); closePanel('sub-panel'); prevScreen = screen === 'home' ? 'home' : 'main'; openChat(uid); }
+      else if (a === 'wall') showWall(uid, 'Стена · ' + (full.split(' ')[0] || ''));
+      else if (a === 'photo') showAlbums(uid, 'Фото'); else if (a === 'video') showVideos(uid, 'Видео');
+      else if (a === 'friends') showUserFriends(uid, false, 'Друзья'); else if (a === 'mutual') showUserFriends(uid, true, 'Общие друзья');
+    };
+  } catch(e){ body.innerHTML = emptyHTML('lock', 'Не удалось загрузить профиль', e && e.error_msg ? e.error_msg : 'Проверьте доступ к VK API'); }
+}
+
+/* ---- быстрая карточка по долгому нажатию на аватар ---- */
+let qcTimer = null, qcFired = 0;
+document.addEventListener('pointerdown', e => {
+  const av = e.target.closest('.av'); if (!av) return;
+  const host = av.closest('[data-profile],[data-peer]'); if (!host) return;
+  const id = +(host.dataset.profile || host.dataset.peer); if (!id || id < 0 || id > 2e9) return;
+  const sx = e.clientX, sy = e.clientY; clearTimeout(qcTimer);
+  qcTimer = setTimeout(() => { qcFired = Date.now(); clearTimeout(pinPressTimer); pinPressTarget = null; buzz(18); quickCard(id); }, 420);
+  const cancel = ev => { if (ev.type === 'pointermove' && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return; clearTimeout(qcTimer); document.removeEventListener('pointermove', cancel); document.removeEventListener('pointerup', cancel); document.removeEventListener('pointercancel', cancel); };
+  document.addEventListener('pointermove', cancel); document.addEventListener('pointerup', cancel); document.addEventListener('pointercancel', cancel);
+}, { passive: true, capture: true });
+document.addEventListener('click', e => { if (Date.now() - qcFired < 600){ e.stopPropagation(); e.preventDefault(); qcFired = 0; } }, true);
+async function quickCard(id){
+  const sh = $('quick-sheet'); $('quick-body').innerHTML = '<div class="pad">' + skeletonRows(2) + '</div>'; $('quick-backdrop').classList.add('open'); sh.classList.add('open');
+  try {
+    const [ur, wr] = await Promise.allSettled([api('users.get', { user_ids: id, fields: 'photo_200,status,online,last_seen,city,common_count,bdate' }), api('wall.get', { owner_id: id, count: 3 })]);
+    const u = ur.value[0], posts = wr.status === 'fulfilled' ? wr.value.items || [] : [];
+    $('quick-body').innerHTML = `<div class="qc-h">${avatarHTML(u.id, u.first_name, u.photo_200, 's72')}<div><b>${esc(u.first_name + ' ' + u.last_name)}</b><small>${esc(onlineText(u))}</small>${u.status ? `<p>${esc(decode(u.status))}</p>` : ''}</div></div>
+      <div class="qc-i">${u.common_count != null ? `<span>${u.common_count} общих друзей</span>` : ''}${u.city ? `<span>${esc(u.city.title)}</span>` : ''}${u.bdate ? `<span>${esc(u.bdate)}</span>` : ''}</div>
+      ${posts.length ? `<div class="label" style="padding:10px 2px 6px">Последние записи</div>${posts.map(p => `<div class="qc-p"><small>${esc(fmtList(p.date))}</small> ${esc(decode(p.text || 'Запись без текста')).slice(0, 140)}</div>`).join('')}` : ''}
+      <div class="qc-a"><button class="btn" data-qa="profile">Профиль</button><button class="btn ghost" data-qa="chat">Чат</button></div>`;
+    $('quick-body').onclick = e => { const b = e.target.closest('[data-qa]'); if (!b) return; closeQuick(); if (b.dataset.qa === 'profile') loadProfile(id); else { prevScreen = screen === 'home' ? 'home' : 'main'; closePanel('friends-panel'); openChat(id); } };
+  } catch(e){ $('quick-body').innerHTML = emptyHTML('lock', 'Карточка недоступна'); }
+}
+function closeQuick(){ $('quick-backdrop').classList.remove('open'); $('quick-sheet').classList.remove('open'); }
+$('quick-backdrop').onclick = closeQuick;
+
+/* ---- нижняя навигация ---- */
+function updateNav(){
+  const on = (screen === 'home' || screen === 'main') && $('lock').classList.contains('hidden') && $('neutral').classList.contains('hidden');
+  $('bnav').classList.toggle('show', on); $('app').dataset.screen = screen;
+  const anyPanel = document.querySelector('.panel.open'); $('bnav').classList.toggle('under', !!anyPanel);
+  $('bnav').querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === (screen === 'main' ? 'chats' : 'home')));
+}
+$('bnav').addEventListener('click', e => {
+  const b = e.target.closest('[data-nav]'); if (!b) return; buzz(8);
+  const n = b.dataset.nav;
+  if (n === 'home') show('home', true);
+  else if (n === 'chats'){ filter = 'all'; document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.f === 'all')); listAnimated = false; show('main'); renderDialogs(); }
+  else if (n === 'friends') openPanel('friends-panel');
+  else if (n === 'stats') openPanel('account-stats-panel');
+  else if (n === 'more') openPanel('settings-panel');
+});
+new MutationObserver(updateNav).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
+/* ---- сворачивающаяся шапка чата ---- */
+(function(){
+  let last = 0; const m = $('msgs'), bar = $('chat').querySelector('.bar');
+  m.addEventListener('scroll', () => { const t = m.scrollTop, up = t < last - 4, down = t > last + 4; last = t; if (up && m.scrollHeight - t - m.clientHeight > 300) bar.classList.add('compact'); else if (down || m.scrollHeight - t - m.clientHeight < 200) bar.classList.remove('compact'); }, { passive: true });
+})();
+
+/* ---- события новых элементов ---- */
+$('recent-search').addEventListener('click', e => {
+  const c = e.target.closest('[data-clr]'); if (c){ lsSet('vkd_rs:' + me, []); showRecentSearch(); return; }
+  const b = e.target.closest('[data-q]'); if (b){ $('q').value = b.dataset.q; $('q').dispatchEvent(new Event('input')); globalSearch(b.dataset.q); }
+});
+$('q').addEventListener('focus', showRecentSearch);
+$('q').addEventListener('input', showRecentSearch);
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') pushSearch($('q').value); });
+$('q-chat').addEventListener('keydown', e => { if (e.key === 'Enter') pushSearch($('q-chat').value); });
+document.addEventListener('click', e => {
+  const rm = e.target.closest('[data-chat-color]');
+  if (rm && curChat){ const act = rm.dataset.chatColor; if (act === 'reset'){ setChatColor(curChat, ''); paintChat(curChat); renderDialogs(); toast('Цвет чата сброшен'); } else openColorSheet(chatColor(curChat) || settings.acc, c => { setChatColor(curChat, c); paintChat(curChat); }, 'Цвет этого чата'); }
+  const st = e.target.closest('#stat-link-compare'); if (st) openPanel('compare-panel');
+});
+document.addEventListener('click', e => { const s = e.target.closest('[data-switch]'); if (s){ const a = accounts.find(x => x.id === +s.dataset.switch); if (a && !a.expired) switchTo(a); } });
+
+/* ---- навигация «назад» для любых панелей ---- */
+function topPanel(){ const ps = [...document.querySelectorAll('.panel.open')]; ps.sort((a, b) => (+getComputedStyle(a).zIndex || 0) - (+getComputedStyle(b).zIndex || 0)); return ps[ps.length - 1]; }
+const _goBack = goBack;
+goBack = function(){
+  if ($('color-sheet').classList.contains('open')) return closeColorSheet();
+  if ($('quick-sheet').classList.contains('open')) return closeQuick();
+  if (!$('neutral').classList.contains('hidden')) return;
+  if ($('vplayer').classList.contains('hidden') && $('viewer').classList.contains('hidden') && $('lock').classList.contains('hidden') && !$('acc-sheet').classList.contains('open')){
+    const p = topPanel(); if (p) return closePanel(p.id);
+  }
+  return _goBack();
+};
+
 /* ================= СТАРТ ================= */
 function boot2(){
   if (acc){ token = acc.token; me = acc.id; startApp(); if (settings.notif) ensureNotif(); }
   else showLogin();
 }
 try {
-  loadSettings(); loadAccounts(); resetActivityTimer();
-  if (settings.neutral && settings.neutral !== 'off') showNeutral();
+  loadSettings(); loadAccounts(); resetActivityTimer(); applyBranding(); applySecure();
+  if (settings.neutral && settings.neutral !== 'off' && settings.neutralOnStart !== false) showNeutral();
   if (savedPin() && acc) showLock('unlock'); else boot2();
 } catch(e){ console.error(e); showLogin(); }
 
