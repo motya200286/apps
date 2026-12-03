@@ -1,0 +1,111 @@
+/* ===== Оформление как в приложении «Подписки»: спокойный Material 3 =====
+   Плоские тональные поверхности, один акцентный цвет, полностью скруглённые кнопки,
+   нижняя навигация с индикатором-пилюлей, без размытия, бликов и градиентов. */
+:root{
+  --acc:#4b73c9;--ok:#4caf7d;--warn:#d9a441;--bad:#e0605a;--on-acc:#fff;
+  --bg:#f8f9ff;--surface:#eef0f7;--surface2:#e1e4ee;--surface3:#f2f3fa;
+  --text:#191c20;--text2:#44474f;--mute:#74777f;--line:rgba(0,0,0,.09);
+  --gl:#eef0f7;--gl2:#e1e4ee;--gl-strong:#f2f3fa;--gl-brd:transparent;--gl-top:transparent;--gl-hi:none;--gl-sh:none;
+  --float:0 4px 14px rgba(25,28,32,.18);--glass:#f8f9ff;--shadow:none;--scrim:rgba(25,28,32,.4);
+  --amb:linear-gradient(var(--bg),var(--bg));--ease:cubic-bezier(.2,0,0,1);
+  --acc-soft:color-mix(in srgb,var(--acc) 18%,transparent);--grad:var(--acc);
+}
+html[data-theme="dark"]{
+  --bg:#111318;--surface:#1a1c22;--surface2:#262930;--surface3:#1e2026;
+  --text:#e3e2e9;--text2:#b4b7c1;--mute:#8b8e99;--line:rgba(255,255,255,.09);
+  --gl:#1a1c22;--gl2:#262930;--gl-strong:#1e2026;--float:0 4px 14px rgba(0,0,0,.45);--glass:#111318;--scrim:rgba(0,0,0,.55)}
+html.oled{--bg:#000;--glass:#000}
+html,body{background:var(--bg);color:var(--text)}
+.screen,.panel,#chat,#login,#msgs{background:var(--bg)!important}
+html[data-bg="grad"] #msgs,html[data-bg="dots"] #msgs,html[data-bg="grid"] #msgs,html[data-bg="aurora"] #msgs{background:var(--bg)!important}
+
+/* поверхности */
+.cd,.grp,.card-list,.acc-card,.kpi,.post,.alb,.vid,.empty,.id-it,.pk-row,.qc-in,.pa,.hero .stat,.sheet,.dlg-card{
+  background:var(--surface);border:0;border-radius:20px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.hero{background:var(--surface2);border:0;border-radius:28px;box-shadow:none;color:var(--text)}
+.hero *{color:inherit}
+.hero .hi{color:var(--text2)}
+.hero .stat{background:var(--surface);border-radius:18px}
+.hero::before,.hero::after{display:none}
+.sheet{background:var(--surface2);border-radius:28px 28px 0 0;box-shadow:none}
+.sheet .grab{background:none}
+.sheet .grab::after{content:"";display:block;width:42px;height:5px;border-radius:5px;background:var(--mute);margin:10px auto 8px}
+.backdrop,#msg-backdrop{background:var(--scrim);-webkit-backdrop-filter:none;backdrop-filter:none}
+.grp .row{border-color:var(--line)}
+.search input,#chat-search input,.cd input,.cw-fields input{background:var(--surface);border:0;border-radius:999px;box-shadow:none;height:46px}
+.chip,.pill,.seg,.seg2,#att-seg{background:transparent;border:1px solid var(--line);box-shadow:none;border-radius:999px;color:var(--text2)}
+.seg,.seg2,#att-seg{padding:0;overflow:hidden}
+.chip.on,.pill.on,.seg2 button.on{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--text);border-color:transparent;box-shadow:none}
+#att-seg .ind{background:color-mix(in srgb,var(--acc) 22%,transparent);box-shadow:none;border:0;border-radius:999px}
+.btn,.btn.primary{background:var(--acc);color:var(--on-acc);border:0;box-shadow:none;border-radius:999px;font-weight:500}
+.btn.ghost,.btn.soft{background:var(--surface2);color:var(--text)}
+.ib{background:transparent;border:0;box-shadow:none;border-radius:50%;width:44px;height:44px;color:var(--text)}
+.ib:active{background:var(--surface2)}
+#to-bottom,#to-latest{background:var(--surface2);color:var(--text);box-shadow:var(--float);border:0}
+.switch span{box-shadow:none}
+
+/* типографика: Roboto 500, акцентные заголовки секций */
+.big-title,h1{font-size:1.75rem;font-weight:500;letter-spacing:0}
+.sec,.label,.cd-h,.grp-h{font-size:.84rem;font-weight:500;letter-spacing:.01em;text-transform:none;color:var(--acc)}
+.sec{padding:0 8px;margin:24px 16px 8px}
+.row .rl,.dlg .nm,.tile b,.sc-tx b,.ord b,.kpi b,.empty-chat b{font-weight:500;letter-spacing:0}
+.bar .t{font-weight:500;font-size:1.25rem;letter-spacing:0}
+.bar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border:0}
+
+/* верхняя панель главной */
+.wordmark{font-weight:500}
+
+/* нижняя навигация: M3 navigation bar */
+#bnav{left:0;right:0;bottom:0;height:calc(72px + env(safe-area-inset-bottom));padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-radius:0;
+  background:var(--surface3);border:0;border-top:1px solid var(--line);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;gap:0}
+#bnav button{height:100%;border-radius:20px;font-size:.68rem;font-weight:500;color:var(--text2);background:transparent;border:0;gap:3px}
+#bnav button.on{color:var(--text);background:color-mix(in srgb,var(--acc) 18%,transparent);box-shadow:none;border:0}
+#bnav button.on svg{color:var(--acc);transform:none}
+html[data-theme="dark"] #bnav button{color:var(--text2)}
+html[data-theme="dark"] #bnav button.on{color:var(--text)}
+
+/* список чатов */
+.dlg{border-radius:20px;margin:2px 8px;padding:10px 12px}
+.dlg:active{background:var(--surface2)}
+.dlg + .dlg::before{display:none}
+.dlg .bd,.dlg .badge{background:var(--acc);color:var(--on-acc);box-shadow:none;border-radius:999px;font-weight:500}
+
+/* сообщения: тональные пузыри без градиентов */
+.m.in{background:var(--surface);color:var(--text);border:0;box-shadow:none;border-radius:20px 20px 20px 6px}
+.m.out{background:var(--acc);color:var(--on-acc);border:0;box-shadow:none;border-radius:20px 20px 6px 20px}
+.m.out a{color:inherit}
+.day span,.newdiv{background:var(--surface2);color:var(--text2);box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.newdiv{background:none;color:var(--acc)}
+
+/* колода меню: тональные карточки */
+.pen{background:transparent;border:0;box-shadow:none;color:var(--text2)}
+.pen:active{background:var(--surface2)}
+#stack{-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent)}
+.sc{background:var(--surface);border:0;border-radius:20px;box-shadow:var(--float);height:84px;margin-bottom:-22px}
+.sc:active{filter:none;background:var(--surface2)}
+.sc-ic{width:44px;height:44px;border-radius:14px;background:var(--c);box-shadow:none;color:#fff}
+.sc-ic svg{width:22px;height:22px}
+.sc-tx b{font-size:1.02rem;color:var(--text)}
+.sc-tx small{font-size:.8rem;color:var(--text2)}
+.sc-cnt{background:var(--acc);color:var(--on-acc);font-weight:500}
+.ord{border-color:var(--line)}
+.ord button{background:var(--surface2)}
+
+/* ввод сообщения */
+#composer{background:var(--surface3);border-top:1px solid var(--line);-webkit-backdrop-filter:none;backdrop-filter:none;padding-top:8px}
+#cmp-ta{background:var(--surface2);border:0;box-shadow:none;border-radius:24px}
+#cmp-send{background:var(--acc);box-shadow:none;width:48px;height:48px}
+#composer.recording #cmp-send{background:var(--bad)}
+#rec-strip{background:var(--surface2);border:0;box-shadow:none}
+#rec-strip.cancel{background:color-mix(in srgb,var(--bad) 20%,var(--surface2))}
+#rec-strip.cancel em{color:var(--bad)}
+.sending{background:var(--surface2)}
+
+/* всплывающие элементы */
+#toast{background:#2f3138;color:#f1f0f7;border-radius:12px;box-shadow:var(--float);-webkit-backdrop-filter:none;backdrop-filter:none}
+#offline{background:#2f3138;border-radius:12px}
+.tile{background:var(--surface);box-shadow:none}
+.bars .bc i,.hb-bar.duo i:first-child{background:var(--acc)}
+.heat i.l4{background:var(--acc)}
+.empty-chat small{color:var(--text2)}
+.hero{background:var(--surface2)!important;color:var(--text)!important}
