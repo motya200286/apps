@@ -21,11 +21,11 @@ let loadingOlder = false, loadingNewer = false, jumpMode = false, jumpAtEnd = fa
 
 /* ================= НАСТРОЙКИ ================= */
 const PRESETS = [
-  ['#6d5efc','Аврора'],['#2f6bff','Сапфир'],['#0ea5a4','Лагуна'],['#16a34a','Изумруд'],
+  ['#4b73c9','Синий'],['#6d5efc','Аврора'],['#2f6bff','Сапфир'],['#0ea5a4','Лагуна'],['#16a34a','Изумруд'],
   ['#c9973a','Шампань'],['#e0245e','Рубин'],['#8b5cf6','Аметист'],['#3f3f46','Графит']
 ];
 const APP_BUILD = 0;
-const defaults = { themeMode:'manual', oled:false, chatBg:'plain', bubStyle:'grad', bubbleR:20, msgFs:16, dens:'std', avSize:54, pvLines:1, readMode:false, haptic:true, appIcon:'calc', appName:'', secure:false, cover:true, qhShake:false, blurPv:true, intruder:false, notifMode:'all', ghToken:'', dark:false, acc:'#6d5efc', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', neutralOnStart:true, qhTap:false, qhFlip:false, animStickers:true };
+const defaults = { themeMode:'manual', oled:false, chatBg:'plain', bubStyle:'grad', bubbleR:20, msgFs:16, dens:'std', avSize:54, pvLines:1, readMode:false, haptic:true, appIcon:'calc', appName:'', secure:false, cover:true, qhShake:false, blurPv:true, intruder:false, notifMode:'all', ghToken:'', dark:false, acc:'#4b73c9', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', neutralOnStart:true, qhTap:false, qhFlip:false, animStickers:true };
 let settings = { ...defaults };
 let activityTimer = null, lastActivityAt = Date.now(), calcExpr = '', neutralCorners = [false, false], neutralHoldTimer = null;
 function loadPins(){ try { pinnedChats = JSON.parse(localStorage.getItem('vkd_pins:' + me) || '{}'); } catch(e){ pinnedChats = {}; } }
@@ -33,7 +33,7 @@ function savePins(){ localStorage.setItem('vkd_pins:' + me, JSON.stringify(pinne
 function togglePin(peer){ pinnedChats[peer] = !pinnedChats[peer]; if (!pinnedChats[peer]) delete pinnedChats[peer]; savePins(); dialogs.sort((a,b) => (+!!pinnedChats[b.peer] - +!!pinnedChats[a.peer]) || (b.date - a.date)); renderDialogs(); renderHome(); toast(pinnedChats[peer] ? 'Чат закреплён' : 'Чат откреплён'); }
 function loadSettings(){
   try { const s = localStorage.getItem('vkd_settings'); if (s) settings = { ...defaults, ...JSON.parse(s) }; } catch(e){}
-  if (settings.acc === '#3e88ec') settings.acc = '#6d5efc';
+  if (settings.acc === '#3e88ec' || settings.acc === '#6d5efc') settings.acc = '#4b73c9';
   applySettings();
 }
 function saveSettings(){ localStorage.setItem('vkd_settings', JSON.stringify(settings)); applySettings(); }
@@ -3100,7 +3100,7 @@ $('friends-body').addEventListener('click', e => {
   function upd(){
     raf = 0; if (!tops.length) return; const h = host.clientHeight || 1, c = host.scrollTop + h / 2; let best = 0, bd = 1e9;
     for (let i = 0; i < tops.length; i++){ const d = Math.abs(tops[i] - c); if (d < bd){ bd = d; best = i; } if (d > h * .8) continue; const k = Math.min(1, d / (h * .55)), el = inner.children[i];
-      el.style.transform = `scale(${(1 - .12 * k).toFixed(3)})`; el.style.opacity = (1 - .3 * k).toFixed(2); el.style.zIndex = 100 - Math.round(k * 90) ; }
+      el.style.transform = `scale(${(1 - .12 * k).toFixed(3)})`; el.style.opacity = (1 - .15 * k).toFixed(2); el.style.zIndex = 100 - Math.round(k * 90) ; }
     if (best !== lastC){ if (lastC >= 0) buzz(7); lastC = best; }
     clearTimeout(idle); idle = setTimeout(wrap, 120);
   }
