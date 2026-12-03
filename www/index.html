@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/mini.css">
   <link rel="stylesheet" href="css/polish.css">
   <link rel="stylesheet" href="css/m3.css">
+<link rel="stylesheet" href="css/anim.css">
 </head>
 <body>
 
@@ -167,8 +168,10 @@
     </div>
     <div id="msgs"></div>
     <div id="composer"><div id="rec-strip"><i class="rd"></i><b id="rec-time">0:00</b><span class="wv"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><em>← отмена</em></div>
-      <textarea id="cmp-ta" rows="1" placeholder="Сообщение" enterkeyhint="send"></textarea>
-      <button id="cmp-send" aria-label="Отправить"><svg class="i"><use href="#i-send"/></svg></button></div>
+      <div id="cmp-goo"><div class="gl"><i class="gp"></i><i class="gd"></i></div>
+        <textarea id="cmp-ta" rows="1" placeholder="Сообщение" enterkeyhint="send"></textarea>
+        <button id="cmp-send" aria-label="Отправить"><svg class="i ic-mic"><use href="#i-mic"/></svg><svg class="i ic-up"><use href="#i-sendup"/></svg></button></div>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="goo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="6"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter><symbol id="i-sendup" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></symbol></svg></div>
     <button id="to-bottom"><svg class="i"><use href="#i-down"/></svg></button>
     <button id="to-latest" class="hidden"><svg class="i"><use href="#i-down"/></svg>К последним сообщениям</button>
   </div>
@@ -273,63 +276,69 @@
       <div class="big-title">Настройки</div>
 
       <div class="label" style="padding-left:20px">Оформление</div>
-      <div class="grp">
+      <div class="grp cmp">
         <div class="row"><div class="ri g-violet"><svg class="i"><use href="#i-moon"/></svg></div><div class="rl">Тёмная тема</div><label class="switch"><input type="checkbox" id="set-dark"><span></span></label></div>
-        <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-text"/></svg></div><div class="rl">Размер текста<small id="font-v">16 px</small></div><input type="range" id="set-font" min="14" max="20" step="1"></div>
         <button class="row" id="row-color"><div class="ri g-pink"><svg class="i"><use href="#i-sparkle"/></svg></div><div class="rl">Цвет оформления<small id="color-state"></small></div><span class="color-dot" id="color-dot"></span></button>
         <button class="row" data-open="identity"><div class="ri g-orange"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Значок и название<small>Нейтральные варианты</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <button class="row" data-open="customization"><div class="ri g-violet"><svg class="i"><use href="#i-sparkle"/></svg></div><div class="rl">Внешний вид чатов<small>Фон, пузыри, плотность</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
+        <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-text"/></svg></div><div class="rl">Размер текста<small id="font-v">16 px</small></div><input type="range" id="set-font" min="14" max="20" step="1"></div>
+      </div>
+
+      <div class="label" style="padding-left:20px">Защита</div>
+      <div class="grp cmp">
+        <button class="row" id="row-pin"><div class="ri g-gray"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">ПИН-код<small id="pin-state">Выключен</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
+        <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-finger"/></svg></div><div class="rl">Вход по отпечатку<small id="bio-state">Нужен ПИН-код</small></div><label class="switch"><input type="checkbox" id="set-bio"><span></span></label></div>
+        <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-sync"/></svg></div><div class="rl">Блокировать при выходе<small>Через 30 секунд в фоне</small></div><label class="switch"><input type="checkbox" id="set-relock"><span></span></label></div>
+        <button class="row" id="row-pin2"><div class="ri g-gray"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Подставной ПИН-код<small id="row-pin2-s">Откроет калькулятор вместо приложения</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
+        <div class="row"><div class="ri g-red"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Фото нарушителя<small>Снимок фронтальной камерой при неверном ПИН-коде, сохраняется в галерею</small></div><label class="switch"><input type="checkbox" id="set-intruder"><span></span></label></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-shield"/></svg></div><div class="rl">Закрывать превью в недавних<small>Вместо содержимого показывается заглушка</small></div><label class="switch"><input type="checkbox" id="set-cover"><span></span></label></div>
+        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Автоблокировка<small id="lock-mins-v">Выключена</small></div><input type="range" id="set-lock-mins" min="0" max="60" step="1"></div>
+      </div>
+
+      <div class="label" style="padding-left:20px">Маскировка</div>
+      <div class="grp cmp">
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Нейтральный экран<small>Маскирует приложение при запуске и по жесту</small></div><select id="set-neutral" class="rv"><option value="off">Выключен</option><option value="calculator">Калькулятор</option><option value="notes">Заметки</option><option value="weather">Погода</option><option value="clock">Часы</option></select></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Показывать при запуске<small>Иначе только по жесту</small></div><label class="switch"><input type="checkbox" id="set-neutral-start"><span></span></label></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Тройной тап по названию<small>На главном экране</small></div><label class="switch"><input type="checkbox" id="set-qh-tap"><span></span></label></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Переворот экраном вниз<small>Удержать 1,5 секунды</small></div><label class="switch"><input type="checkbox" id="set-qh-flip"><span></span></label></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Встряхнуть, чтобы скрыть<small>Резкая встряска открывает нейтральный экран</small></div><label class="switch"><input type="checkbox" id="set-qh-shake"><span></span></label></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Размывать превью в списке<small>Текст последнего сообщения виден при нажатии</small></div><label class="switch"><input type="checkbox" id="set-blurpv"><span></span></label></div>
+      </div>
+
+      <div class="label" style="padding-left:20px">Уведомления и чтение</div>
+      <div class="grp cmp">
+        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">Уведомления<small>О новых сообщениях</small></div><label class="switch"><input type="checkbox" id="set-notif"><span></span></label></div>
+        <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-refresh"/></svg></div><div class="rl">Автообновление<small>Каждые 30 секунд</small></div><label class="switch"><input type="checkbox" id="set-auto"><span></span></label></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-dot"/></svg></div><div class="rl">Метка «не прочитано в ВК»<small>Кольцо в списке у чатов, прочитанных только здесь</small></div><label class="switch"><input type="checkbox" id="set-vkdot"><span></span></label></div>
+        <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Режим «только чтение»<small>Прочтение отмечается только в приложении — в ВК сообщения остаются непрочитанными</small></div><span class="rv" style="color:var(--ok)">Всегда</span></div>
+        <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Режим «без следа»<small>Не отправлять действия чтения и присутствия в VK</small></div><label class="switch"><input type="checkbox" id="set-notrace"><span></span></label></div>
+        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">От кого уведомлять<small>Закреплённые чаты считаются избранными</small></div><select id="set-notif-mode" class="rv"><option value="all">От всех</option><option value="fav">Только избранные</option></select></div>
       </div>
 
       <div class="label" style="padding-left:20px">Мой профиль</div>
-      <div class="grp">
+      <div class="grp cmp">
         <button class="row" id="row-frlog"><div class="ri g-blue"><svg class="i"><use href="#i-users"/></svg></div><div class="rl">Друзья: кто добавлен и удалён<small id="row-frlog-s">История изменений</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <button class="row" id="row-likes"><div class="ri g-pink"><svg class="i"><use href="#i-heart"/></svg></div><div class="rl">Кто лайкает мои записи<small id="row-likes-s">Анализ стены</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <button class="row" id="row-mentions"><div class="ri g-violet"><svg class="i"><use href="#i-chat"/></svg></div><div class="rl">Кого вы упоминаете чаще<small id="row-mentions-s">По сохранённой переписке</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
       </div>
 
-      <div class="label" style="padding-left:20px">Безопасность</div>
-      <div class="grp">
-        <button class="row" id="row-pin"><div class="ri g-gray"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">ПИН-код<small id="pin-state">Выключен</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
-        <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-finger"/></svg></div><div class="rl">Вход по отпечатку<small id="bio-state">Нужен ПИН-код</small></div><label class="switch"><input type="checkbox" id="set-bio"><span></span></label></div>
-        <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-sync"/></svg></div><div class="rl">Блокировать при выходе<small>Через 30 секунд в фоне</small></div><label class="switch"><input type="checkbox" id="set-relock"><span></span></label></div>
-        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Автоблокировка<small id="lock-mins-v">Выключена</small></div><input type="range" id="set-lock-mins" min="0" max="60" step="1"></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Нейтральный экран<small>Маскирует приложение при запуске и по жесту</small></div><select id="set-neutral" class="rv"><option value="off">Выключен</option><option value="calculator">Калькулятор</option><option value="notes">Заметки</option><option value="weather">Погода</option><option value="clock">Часы</option></select></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Показывать при запуске<small>Иначе только по жесту</small></div><label class="switch"><input type="checkbox" id="set-neutral-start"><span></span></label></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Тройной тап по названию<small>На главном экране</small></div><label class="switch"><input type="checkbox" id="set-qh-tap"><span></span></label></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Переворот экраном вниз<small>Удержать 1,5 секунды</small></div><label class="switch"><input type="checkbox" id="set-qh-flip"><span></span></label></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-shield"/></svg></div><div class="rl">Закрывать превью в недавних<small>Вместо содержимого показывается заглушка</small></div><label class="switch"><input type="checkbox" id="set-cover"><span></span></label></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Встряхнуть, чтобы скрыть<small>Резкая встряска открывает нейтральный экран</small></div><label class="switch"><input type="checkbox" id="set-qh-shake"><span></span></label></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Размывать превью в списке<small>Текст последнего сообщения виден при нажатии</small></div><label class="switch"><input type="checkbox" id="set-blurpv"><span></span></label></div>
-        <button class="row" id="row-pin2"><div class="ri g-gray"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Подставной ПИН-код<small id="row-pin2-s">Откроет калькулятор вместо приложения</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
-        <div class="row"><div class="ri g-red"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Фото нарушителя<small>Снимок фронтальной камерой при неверном ПИН-коде, сохраняется в галерею</small></div><label class="switch"><input type="checkbox" id="set-intruder"><span></span></label></div>
-      </div>
-
-      <div class="label" style="padding-left:20px">Поведение</div>
-      <div class="grp">
-        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">Уведомления<small>О новых сообщениях</small></div><label class="switch"><input type="checkbox" id="set-notif"><span></span></label></div>
-        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">От кого уведомлять<small>Закреплённые чаты считаются избранными</small></div><select id="set-notif-mode" class="rv"><option value="all">От всех</option><option value="fav">Только избранные</option></select></div>
-        <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-refresh"/></svg></div><div class="rl">Автообновление<small>Каждые 30 секунд</small></div><label class="switch"><input type="checkbox" id="set-auto"><span></span></label></div>
-        <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Режим «только чтение»<small>Прочтение отмечается только в приложении — в ВК сообщения остаются непрочитанными</small></div><span class="rv" style="color:var(--ok)">Всегда</span></div>
-        <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Режим «без следа»<small>Не отправлять действия чтения и присутствия в VK</small></div><label class="switch"><input type="checkbox" id="set-notrace"><span></span></label></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-dot"/></svg></div><div class="rl">Метка «не прочитано в ВК»<small>Кольцо в списке у чатов, прочитанных только здесь</small></div><label class="switch"><input type="checkbox" id="set-vkdot"><span></span></label></div>
-      </div>
-
-      <div class="label" style="padding-left:20px">Хранилище</div>
-      <div class="grp">
+      <div class="label" style="padding-left:20px">Данные и обновления</div>
+      <div class="grp cmp">
         <div class="row"><div class="ri g-violet"><svg class="i"><use href="#i-db"/></svg></div><div class="rl">Сохранённые чаты<small id="cache-info">Считаем…</small></div></div>
         <button class="row danger" id="row-clear"><div class="ri g-red"><svg class="i"><use href="#i-x"/></svg></div><div class="rl">Очистить кэш чатов</div></button>
-        <button class="row danger" id="row-emergency"><div class="ri g-red"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Экстренная очистка<small>Кэш, токены и локальные данные</small></div></button>
         <button class="row" id="row-update"><div class="ri g-blue"><svg class="i"><use href="#i-refresh"/></svg></div><div class="rl">Проверить обновления<small id="row-update-s">GitHub</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
-        <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Токен GitHub<small>Нужен, если репозиторий приватный</small></div><input id="set-gh-token" type="password" placeholder="github_pat_…" autocomplete="off" style="width:46%;height:36px"></div>
         <button class="row" id="row-diag"><div class="ri g-green"><svg class="i"><use href="#i-shield"/></svg></div><div class="rl">Диагностика токена VK<small id="row-diag-s">Какие права доступны</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
+        <button class="row danger" id="row-emergency"><div class="ri g-red"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Экстренная очистка<small>Кэш, токены и локальные данные</small></div></button>
+        <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Токен GitHub<small>Нужен, если репозиторий приватный</small></div><input id="set-gh-token" type="password" placeholder="github_pat_…" autocomplete="off" style="width:46%;height:36px"></div>
+        <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Токены в памяти<small>VK и GitHub, автовход</small></div><label class="switch"><input type="checkbox" id="set-vault"><span></span></label></div>
       </div>
 
-      <div class="label" style="padding-left:20px">Аккаунт</div>
-      <div class="grp">
+      <div class="label" style="padding-left:20px">Аккаунты</div>
+      <div class="grp cmp">
         <button class="row" id="row-accounts"><div class="ri g-blue"><svg class="i"><use href="#i-swap"/></svg></div><div class="rl">Сменить аккаунт<small id="acc-state"></small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <button class="row danger" id="row-logout"><div class="ri g-red"><svg class="i"><use href="#i-out"/></svg></div><div class="rl">Удалить аккаунт с устройства</div></button>
       </div>
+
       <div class="foot">Диалоги · данные хранятся только на устройстве</div>
     </div>
   </div>
