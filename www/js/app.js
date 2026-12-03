@@ -1721,7 +1721,7 @@ const VK_AUTH = 'https://oauth.vk.com/authorize?client_id=2685278&redirect_uri=h
 $('vk-oauth').onclick = async () => {
   if (Identity && Identity.vkAuth){
     try { const r = await Identity.vkAuth({ url: VK_AUTH, stop: 'https://api.vk.com/blank.html' }); if (r && r.url){ $('link').value = r.url; addAccount(r.url); } }
-    catch(e){ if (!/cancel/i.test(String(e && e.message || e))) toast('Не удалось открыть вход ВК'); }
+    catch(e){ if (!/cancel/i.test(String(e && e.message || e))) { toast('Вход ВК: ' + String(e && e.message || e)); $('lerr').textContent = 'Вход ВК: ' + String(e && e.message || e) + '. Можно вставить токен вручную.'; } }
   } else { window.open(VK_AUTH, '_blank'); toast('Скопируйте адрес после входа и вставьте ниже'); }
 };
 $('login-back').onclick = () => acc && show('home', true);

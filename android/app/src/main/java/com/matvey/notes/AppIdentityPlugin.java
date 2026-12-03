@@ -281,6 +281,7 @@ public class AppIdentityPlugin extends Plugin {
                 final WebView wv = new WebView(getActivity());
                 wv.getSettings().setJavaScriptEnabled(true);
                 wv.getSettings().setDomStorageEnabled(true);
+                wv.getSettings().setUserAgentString("Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
                 CookieManager.getInstance().setAcceptCookie(true);
                 wv.setWebViewClient(new WebViewClient() {
                     private boolean check(String u) {
@@ -302,9 +303,24 @@ public class AppIdentityPlugin extends Plugin {
                     public void onPageStarted(WebView v, String u, Bitmap f) {
                         check(u);
                     }
+                    @Override
+                    public void onPageFinished(WebView v, String u) {
+                        check(u);
+                    }
+                    @Override
+                    public void doUpdateVisitedHistory(WebView v, String u, boolean isReload) {
+                        check(u);
+                    }
                 });
                 root.addView(wv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 d.setContentView(root);
+                d.setOnKeyListener((di, code, ev) -> {
+                    if (code == android.view.KeyEvent.KEYCODE_BACK && ev.getAction() == android.view.KeyEvent.ACTION_UP) {
+                        if (wv.canGoBack()) wv.goBack(); else d.dismiss();
+                        return true;
+                    }
+                    return false;
+                });
                 d.setOnDismissListener(x -> {
                     if (!vkDone) { vkDone = true; call.reject("cancelled"); }
                     wv.destroy();
