@@ -5,154 +5,195 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>ВК Диалоги</title>
 <style>
-/* --- ТЕМЫ TELEGRAM --- */
-:root {
-  --bg: #ffffff; --bg-chat: #e6ebee; --header: #ffffff; --text: #000000; --mute: #8e8e93;
-  --line: #e5e5e5; --acc: #3e88ec; --bubble-in: #ffffff; --bubble-out: #e1f5fe;
-  --text-in: #000000; --text-out: #000000; --time-in: #8e8e93; --time-out: #6da5c8;
-  --fwd-bg: #f0f0f0; --fwd-line: #3e88ec;
-  --font-size: 16px; --radius: 12px;
+/* ===== TELEGRAM-STYLE, палитра «Аврора» ===== */
+:root{
+  --acc:#6d5efc;
+  --bg:#ffffff; --bg-chat:#f0eff7; --header:var(--acc); --text:#16142a; --mute:#8b88a3;
+  --line:rgba(22,20,42,.08);
+  --bubble-in:#ffffff; --bubble-out:#e4e0ff;
+  --text-in:#16142a; --text-out:#16142a; --time-in:#9a97b0; --time-out:#7a70d6;
+  --fwd-bg:rgba(109,94,252,.08); --fwd-line:var(--acc);
+  --wall:linear-gradient(165deg,#e7e1fb 0%,#dbe9fb 55%,#d8f1ec 100%);
+  --font-size:16px; --radius:18px; --bad:#ff3b30;
 }
-html[data-theme="dark"] {
-  --bg: #17212b; --bg-chat: #0e1621; --header: #17212b; --text: #ffffff; --mute: #7d8b99;
-  --line: #101921; --acc: #64b5f6; --bubble-in: #182533; --bubble-out: #2b5278;
-  --text-in: #ffffff; --text-out: #ffffff; --time-in: #7d8b99; --time-out: #7d9eb5;
-  --fwd-bg: #212d3b; --fwd-line: #64b5f6;
+html[data-theme="dark"]{
+  --bg:#16132a; --bg-chat:#221e3a; --header:#1d1936; --text:#f4f2ff; --mute:#8f8aae;
+  --line:rgba(255,255,255,.07);
+  --bubble-in:#262042; --bubble-out:#4a3fb8;
+  --text-in:#f4f2ff; --text-out:#ffffff; --time-in:#8f8aae; --time-out:#c9c3ff;
+  --fwd-bg:rgba(255,255,255,.07);
+  --wall:linear-gradient(165deg,#130f26 0%,#0c0a18 58%,#0d1722 100%);
+}
+@supports (background:color-mix(in srgb,red,blue)){
+  :root{--bubble-out:color-mix(in srgb,var(--acc) 20%,#fff);--time-out:color-mix(in srgb,var(--acc) 70%,#555);--fwd-bg:color-mix(in srgb,var(--acc) 10%,transparent)}
+  html[data-theme="dark"]{--bubble-out:color-mix(in srgb,var(--acc) 62%,#0b0916);--time-out:color-mix(in srgb,var(--acc) 30%,#fff);--fwd-bg:rgba(255,255,255,.08)}
 }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { 
-  margin: 0; height: 100%; 
-  background: var(--bg); color: var(--text); 
-  font: var(--font-size)/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  overflow: hidden; user-select: none;
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+::-webkit-scrollbar{display:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:var(--font-size)/1.35 Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.hidden{display:none!important}
+svg{width:24px;height:24px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+svg.back{stroke:#fff}
+
+/* кнопки и поля */
+button{font:inherit;color:var(--acc);background:transparent;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:8px;border-radius:50%;transition:background .15s,opacity .15s,transform .15s}
+button:active{opacity:.6}
+.header button:active{background:rgba(255,255,255,.18);opacity:1}
+.btn-pri{background:var(--acc);color:#fff;padding:14px 20px;border-radius:14px;font-weight:600;font-size:16px;width:100%;letter-spacing:.2px;box-shadow:0 6px 18px -6px var(--acc)}
+.btn-pri:active{transform:scale(.98);opacity:.9}
+input,textarea{width:100%;background:var(--bg-chat);color:var(--text);border:none;border-radius:14px;padding:12px 16px;font:inherit;outline:none;transition:box-shadow .2s}
+input:focus,textarea:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 45%,transparent)}
+input::placeholder,textarea::placeholder{color:var(--mute)}
+
+/* экраны и шапка (как в Telegram Android) */
+.screen{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.header{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 14px;min-height:56px;background:var(--header);color:#fff;box-shadow:0 1px 5px rgba(0,0,0,.2);z-index:10}
+.header button.back{margin-left:-8px}
+.header h1{font-size:20px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.header small{font-size:13px;color:rgba(255,255,255,.72);font-weight:400;display:block;margin-top:1px}
+.header-btn{padding:10px}
+
+/* логин */
+#login{background:var(--bg);align-items:stretch}
+#login .logo{width:104px;height:104px;border-radius:50%;margin:0 auto 22px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 70%,#fff),var(--acc));box-shadow:0 14px 34px -10px var(--acc)}
+#login .logo svg{width:52px;height:52px;stroke:#fff;stroke-width:1.8}
+#login h2,#login p{text-align:center}
+#login textarea{border-radius:16px}
+
+/* список диалогов */
+#tools{padding:10px 12px 8px;background:var(--bg)}
+#q{height:42px;border-radius:21px;padding:0 16px 0 44px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b88a3' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") !important;
+  background-repeat:no-repeat!important;background-position:14px center!important;background-size:20px!important}
+#list{flex:1;overflow-y:auto;padding-bottom:80px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.dialog{position:relative;display:flex;gap:12px;padding:9px 14px;align-items:center;cursor:pointer;transition:background .18s;background:var(--bg)}
+.dialog::after{content:"";position:absolute;left:80px;right:0;bottom:0;height:1px;background:var(--line)}
+.dialog:active{background:var(--bg-chat)}
+.avatar{width:56px;height:56px;border-radius:50%;flex:none;background:linear-gradient(145deg,#72d5fd,#2a9ef1);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:22px;color:#fff;overflow:hidden}
+.avatar.c0{background:linear-gradient(145deg,#ff885e,#ff516a)}
+.avatar.c1{background:linear-gradient(145deg,#ffcd6a,#ffa85c)}
+.avatar.c2{background:linear-gradient(145deg,#82b1ff,#665fff)}
+.avatar.c3{background:linear-gradient(145deg,#a0de7e,#54cb68)}
+.avatar.c4{background:linear-gradient(145deg,#53edd6,#28c9b7)}
+.avatar.c5{background:linear-gradient(145deg,#72d5fd,#2a9ef1)}
+.avatar.c6{background:linear-gradient(145deg,#e0a2f3,#d669ed)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.d-info{flex:1;min-width:0}
+.d-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.d-name{font-weight:600;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.d-time{font-size:12.5px;color:var(--mute);flex:none;margin-left:8px}
+.d-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.d-preview{flex:1;min-width:0;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.d-preview .out{color:var(--acc)}
+.d-badge{background:var(--acc);color:#fff;font-size:12.5px;font-weight:600;height:22px;line-height:22px;padding:0 7px;border-radius:11px;min-width:22px;text-align:center;flex:none}
+.d-mute-icon{width:14px;height:14px;stroke:var(--mute);margin-left:4px;display:inline-block;vertical-align:middle}
+
+/* чат: обои, пузыри с «хвостиками» */
+#chat{background:var(--wall)}
+#msgs{flex:1;overflow-y:auto;padding:10px 10px 14px;display:flex;flex-direction:column;gap:2px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  background-image:radial-gradient(rgba(255,255,255,.35) 1.2px,transparent 1.4px),radial-gradient(rgba(255,255,255,.2) 1px,transparent 1.2px);
+  background-size:34px 34px,34px 34px;background-position:0 0,17px 17px}
+html[data-theme="dark"] #msgs{background-image:radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.4px),radial-gradient(rgba(255,255,255,.03) 1px,transparent 1.2px)}
+.m{position:relative;max-width:82%;padding:7px 11px 6px;border-radius:var(--radius);word-wrap:break-word;font-size:16px;line-height:1.32;margin-bottom:2px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.m.out{align-self:flex-end;background:var(--bubble-out);color:var(--text-out);border-bottom-right-radius:4px}
+.m.in{align-self:flex-start;background:var(--bubble-in);color:var(--text-in);border-bottom-left-radius:4px}
+.m .who{font-size:14px;font-weight:600;margin-bottom:2px;color:var(--acc)}
+.m .text{white-space:pre-wrap}
+.m .time{font-size:11px;float:right;margin:6px -2px -3px 10px;color:var(--time-in)}
+.m.out .time{color:var(--time-out)}
+.m.out .time::after{content:" ✓";font-size:11px}
+.m.search-hit{background:rgba(255,204,0,.35)!important}
+/* хвостики */
+.m.in::before,.m.out::before{content:"";position:absolute;bottom:0;width:9px;height:13px;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.m.in::before{left:-8px;background:var(--bubble-in);border-bottom-left-radius:0;
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 13'%3E%3Cpath d='M9 0V13H0C5.5 12 9 8 9 0Z'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 13'%3E%3Cpath d='M9 0V13H0C5.5 12 9 8 9 0Z'/%3E%3C/svg%3E")}
+.m.out::before{right:-8px;background:var(--bubble-out);
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 13'%3E%3Cpath d='M0 0V13H9C3.5 12 0 8 0 0Z'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 13'%3E%3Cpath d='M0 0V13H9C3.5 12 0 8 0 0Z'/%3E%3C/svg%3E")}
+.m.search-hit::before{display:none}
+/* группировка подряд идущих сообщений */
+.m.in:has(+ .m.in),.m.out:has(+ .m.out){margin-bottom:1px}
+.m.in:has(+ .m.in)::before,.m.out:has(+ .m.out)::before{display:none}
+.m.in:has(+ .m.in){border-bottom-left-radius:var(--radius)}
+.m.out:has(+ .m.out){border-bottom-right-radius:var(--radius)}
+.m.in:not(:has(+ .m.in)),.m.out:not(:has(+ .m.out)){margin-bottom:7px}
+
+/* пересылки и ответы */
+.fwd-box{background:var(--fwd-bg);border-left:3px solid var(--fwd-line);padding:4px 9px;border-radius:4px 10px 10px 4px;margin-bottom:5px;font-size:14.5px}
+.fwd-author{font-weight:600;color:var(--acc);font-size:14px;margin-bottom:2px}
+.fwd-text{color:var(--text-in);opacity:.9}
+.m.out .fwd-text{color:var(--text-out)}
+
+html[data-theme="dark"] .m.out .fwd-author,html[data-theme="dark"] .m.out .att-card-title{color:var(--time-out)}
+html[data-theme="dark"] .m.out .fwd-box,html[data-theme="dark"] .m.out .att-card{border-left-color:var(--time-out)}
+
+/* вложения */
+.att-img{width:100%;max-width:280px;border-radius:12px;margin-top:4px;display:block;object-fit:cover}
+.att-card{background:var(--fwd-bg);border-radius:12px;padding:9px 11px;margin-top:4px;display:flex;flex-direction:column;gap:2px;border:none;border-left:3px solid var(--acc)}
+.att-card-title{font-weight:600;font-size:14.5px;color:var(--acc)}
+.att-card-desc{font-size:13px;color:var(--mute)}
+.audio-wrap{display:flex;align-items:center;gap:8px;margin-top:4px;background:var(--fwd-bg);padding:5px 8px;border-radius:20px}
+audio{height:32px;flex:1;max-width:220px}
+.speed-btn{background:var(--acc);color:#fff;border-radius:12px;padding:4px 8px;font-size:12px;font-weight:600;width:42px}
+
+/* настройки (как в Telegram) */
+#settings-panel{position:fixed;inset:0;background:var(--bg-chat);z-index:100;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .32s cubic-bezier(.22,.8,.3,1);padding-top:env(safe-area-inset-top)}
+#settings-panel.open{transform:translateX(0)}
+.setting-list{flex:1;overflow-y:auto;padding:0 0 24px}
+.setting-group-title{padding:20px 18px 8px;font-size:14px;color:var(--acc);font-weight:600}
+.setting-item{position:relative;display:flex;justify-content:space-between;align-items:center;padding:13px 18px;background:var(--bg);transition:background .15s}
+.setting-item:has(+ .setting-item)::after{content:"";position:absolute;left:18px;right:0;bottom:0;height:1px;background:var(--line)}
+.setting-item:active{background:var(--bg-chat)}
+.setting-label{font-size:16px;color:var(--text)}
+input[type="range"]{width:130px;padding:0;background:transparent;box-shadow:none;accent-color:var(--acc)}
+input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
+input[type="color"]::-webkit-color-swatch{border:none;border-radius:50%}
+input[type="color"]{-webkit-appearance:none;appearance:none;width:34px;height:34px;padding:0;border:none;border-radius:50%;cursor:pointer;background:transparent;box-shadow:none}
+.switch{position:relative;display:inline-block;width:44px;height:26px}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;inset:0;background:#c5c3d6;transition:.25s;border-radius:26px}
+html[data-theme="dark"] .slider{background:#443f66}
+.slider:before{position:absolute;content:"";height:20px;width:20px;left:3px;bottom:3px;background:#fff;transition:.25s cubic-bezier(.3,1.4,.5,1);border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+input:checked+.slider{background:var(--acc)}
+input:checked+.slider:before{transform:translateX(18px)}
+
+/* блокировка */
+#lock-screen{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 80%,#000),#150f33)}
+.pin-dots{display:flex;gap:18px;margin:18px 0}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:transparent;transition:.2s}
+.pin-dot.active{background:#fff;border-color:#fff;transform:scale(1.15)}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.pin-btn{width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.13);font-size:28px;font-weight:500;color:#fff;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
+.pin-btn:active{background:rgba(255,255,255,.3);opacity:1}
+#btn-biometric{margin-top:10px;color:#fff;font-weight:600;display:flex;gap:8px;align-items:center;border-radius:20px;padding:10px 16px}
+
+/* поиск в чате */
+#chat-search{padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line);display:none;flex-direction:column;gap:8px}
+#chat-search.open{display:flex;animation:slideDown .22s ease-out}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#search-results{max-height:220px;overflow-y:auto;display:flex;flex-direction:column}
+.search-item{padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer;transition:background .15s}
+.search-item:active{background:var(--bg-chat)}
+.search-item b{color:var(--acc)}
+#btn-load-more{align-self:center;margin:8px 0;background:rgba(0,0,0,.3);color:#fff;padding:6px 16px;border-radius:16px;font-weight:500;font-size:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+/* ===== плавная анимация при прокрутке ===== */
+@supports (animation-timeline:view()){
+  @keyframes rowIn{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
+  @keyframes rowOut{from{scale:1}to{scale:.9}}
+  @keyframes bubIn{from{opacity:0;translate:0 18px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
+  .dialog{animation:rowIn linear both,rowOut linear both;animation-timeline:view(),view();animation-range:entry 0% entry 80%,exit 20% exit 100%}
+  .m{animation:bubIn linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
 }
-
-#app { height: 100%; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
-.hidden { display: none !important; }
-svg { width: 24px; height: 24px; stroke: var(--acc); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-svg.back { stroke: var(--acc); }
-
-/* --- БАЗОВЫЕ КОМПОНЕНТЫ --- */
-button { font: inherit; color: var(--acc); background: transparent; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 8px; }
-button:active { opacity: 0.6; }
-.btn-pri { background: var(--acc); color: #fff; padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 16px; width: 100%; }
-input, textarea { 
-  width: 100%; background: var(--bg-chat); color: var(--text); 
-  border: none; border-radius: 10px; padding: 12px 16px; 
-  font: inherit; outline: none; 
-}
-input::placeholder, textarea::placeholder { color: var(--mute); }
-
-/* --- ЭКРАНЫ --- */
-.screen { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
-.header { 
-  display: flex; align-items: center; gap: 8px; padding: 8px 12px; 
-  background: var(--header); border-bottom: 1px solid var(--line); z-index: 10; 
-}
-.header h1 { font-size: 20px; font-weight: 600; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.header small { font-size: 13px; color: var(--mute); font-weight: 400; display: block; margin-top: 1px; }
-.header-btn { padding: 8px; }
-
-/* --- СПИСОК ДИАЛОГОВ --- */
-#tools { padding: 8px 12px; background: var(--header); }
-#list { flex: 1; overflow-y: auto; padding-bottom: 80px; }
-.dialog { 
-  display: flex; gap: 12px; padding: 10px 12px; align-items: center; 
-  border-bottom: 1px solid var(--line); cursor: pointer;
-}
-.dialog:active { background: var(--bg-chat); }
-.avatar { 
-  width: 54px; height: 54px; border-radius: 50%; flex: none; 
-  background: var(--line); display: flex; align-items: center; justify-content: center; 
-  font-weight: 600; font-size: 22px; color: var(--mute); overflow: hidden; 
-}
-.avatar img { width: 100%; height: 100%; object-fit: cover; }
-.d-info { flex: 1; min-width: 0; }
-.d-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
-.d-name { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
-.d-time { font-size: 12px; color: var(--mute); flex: none; margin-left: 8px; }
-.d-bottom { display: flex; justify-content: space-between; align-items: center; }
-.d-preview { color: var(--mute); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
-.d-preview .out { color: var(--mute); }
-.d-badge { background: var(--acc); color: #fff; font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 10px; min-width: 20px; text-align: center; }
-.d-mute-icon { width: 14px; height: 14px; stroke: var(--mute); margin-left: 4px; display: inline-block; vertical-align: middle; }
-
-/* --- ЧАТ --- */
-#chat { background: var(--bg-chat); }
-#chat .header { background: var(--header); border-bottom: 1px solid var(--line); }
-#msgs { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
-.m { 
-  max-width: 85%; padding: 6px 10px; border-radius: var(--radius); 
-  word-wrap: break-word; position: relative; font-size: 15px; line-height: 1.3; 
-  box-shadow: 0 1px 1px rgba(0,0,0,0.1); margin-bottom: 2px;
-}
-.m.out { align-self: flex-end; background: var(--bubble-out); color: var(--text-out); border-bottom-right-radius: 4px; }
-.m.in { align-self: flex-start; background: var(--bubble-in); color: var(--text-in); border-bottom-left-radius: 4px; }
-.m .who { font-size: 14px; font-weight: 600; margin-bottom: 2px; color: var(--acc); }
-.m .text { white-space: pre-wrap; }
-.m .time { font-size: 11px; float: right; margin: 6px 0 -2px 8px; color: var(--time-in); }
-.m.out .time { color: var(--time-out); }
-.m.search-hit { background: rgba(255, 204, 0, 0.3) !important; }
-
-/* Пересылки и ответы (в стиле ТГ) */
-.fwd-box { 
-  background: var(--fwd-bg); border-left: 2px solid var(--fwd-line); 
-  padding: 4px 8px; border-radius: 4px; margin-bottom: 4px; font-size: 14px;
-}
-.fwd-author { font-weight: 600; color: var(--acc); font-size: 14px; margin-bottom: 2px; }
-.fwd-text { color: var(--text); opacity: 0.9; }
-
-/* Вложения */
-.att-img { width: 100%; max-width: 260px; border-radius: 8px; margin-top: 4px; display: block; object-fit: cover; }
-.att-card { background: rgba(0,0,0,0.05); border-radius: 8px; padding: 8px; margin-top: 4px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); }
-html[data-theme="dark"] .att-card { background: rgba(255,255,255,0.05); }
-.att-card-title { font-weight: 600; font-size: 14px; color: var(--acc); }
-.att-card-desc { font-size: 13px; color: var(--mute); }
-.audio-wrap { display: flex; align-items: center; gap: 8px; margin-top: 4px; background: rgba(0,0,0,0.05); padding: 4px 8px; border-radius: 16px; }
-html[data-theme="dark"] .audio-wrap { background: rgba(255,255,255,0.1); }
-audio { height: 30px; flex: 1; max-width: 220px; }
-.speed-btn { background: var(--acc); color: #fff; border-radius: 12px; padding: 4px 8px; font-size: 12px; font-weight: 600; width: 40px; }
-
-/* --- НАСТРОЙКИ --- */
-#settings-panel { position: fixed; inset: 0; background: var(--bg); z-index: 100; display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-#settings-panel.open { transform: translateX(0); }
-.setting-list { flex: 1; overflow-y: auto; padding: 10px 0; }
-.setting-group-title { padding: 16px 16px 8px; font-size: 13px; color: var(--acc); text-transform: uppercase; font-weight: 600; }
-.setting-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--header); border-bottom: 1px solid var(--line); }
-.setting-item:active { background: var(--bg-chat); }
-.setting-label { font-size: 16px; color: var(--text); }
-input[type="range"] { width: 120px; accent-color: var(--acc); }
-input[type="color"] { width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%; cursor: pointer; background: transparent; }
-
-/* Переключатель (Switch) как в iOS/Android */
-.switch { position: relative; display: inline-block; width: 50px; height: 30px; }
-.switch input { opacity: 0; width: 0; height: 0; }
-.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--line); transition: .3s; border-radius: 30px; }
-.slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 2px; bottom: 2px; background-color: white; transition: .3s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
-input:checked + .slider { background-color: var(--acc); }
-input:checked + .slider:before { transform: translateX(20px); }
-
-/* --- БЛОКИРОВКА --- */
-#lock-screen { position: fixed; inset: 0; background: var(--bg); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
-.pin-dots { display: flex; gap: 16px; margin: 20px 0; }
-.pin-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--line); transition: 0.2s; }
-.pin-dot.active { background: var(--acc); }
-.pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.pin-btn { width: 72px; height: 72px; border-radius: 50%; background: var(--bg-chat); font-size: 28px; font-weight: 500; color: var(--text); display: flex; align-items: center; justify-content: center; }
-.pin-btn:active { background: var(--line); }
-#btn-biometric { margin-top: 10px; color: var(--acc); font-weight: 600; display: flex; gap: 8px; align-items: center; }
-
-/* --- ПОИСК --- */
-#chat-search { padding: 8px 12px; background: var(--header); border-bottom: 1px solid var(--line); display: none; flex-direction: column; gap: 8px; }
-#chat-search.open { display: flex; }
-#search-results { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; }
-.search-item { padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 14px; cursor: pointer; }
-.search-item:active { background: var(--bg-chat); }
-.search-item b { color: var(--acc); }
-
-/* Кнопка загрузки */
-#btn-load-more { align-self: center; margin: 10px 0; background: var(--header); color: var(--acc); padding: 6px 16px; border-radius: 16px; font-weight: 500; font-size: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+@media (prefers-reduced-motion:reduce){.dialog,.m{animation:none!important}}
 </style>
 </head>
 <body>
@@ -186,6 +227,7 @@ input:checked + .slider:before { transform: translateX(20px); }
 
   <!-- ЭКРАН ВХОДА -->
   <div id="login" class="screen" style="padding: 24px; justify-content: center;">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.2-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg></div>
     <h2 style="font-size: 32px; margin-bottom: 8px; font-weight: 700;">ВК Диалоги</h2>
     <p style="color: var(--mute); margin-bottom: 24px; font-size: 15px;">Вставьте ссылку с токеном (права: сообщения, друзья, offline)</p>
     <textarea id="link" placeholder="https://oauth.vk.com/blank.html#access_token=..." style="height: 120px; margin-bottom: 16px; background: var(--bg-chat);"></textarea>
@@ -246,7 +288,7 @@ input:checked + .slider:before { transform: translateX(20px); }
       </div>
       <div class="setting-item">
         <span class="setting-label">Главный цвет (акцент)</span>
-        <input type="color" id="set-acc" value="#3e88ec">
+        <input type="color" id="set-acc" value="#6d5efc">
       </div>
 
       <div class="setting-group-title">Внешний вид</div>
@@ -297,11 +339,12 @@ let isSearchContext = false;
 let newestMsgId = 0;
 
 // --- НАСТРОЙКИ ---
-const defaultSettings = { dark: false, acc: '#3e88ec', font: 16, notif: false, auto: true };
+const defaultSettings = { dark: false, acc: '#6d5efc', font: 16, notif: false, auto: true };
 let settings = { ...defaultSettings };
 
 function loadSettings() {
   try { const s = localStorage.getItem('vkd_settings'); if(s) settings = { ...settings, ...JSON.parse(s) }; } catch(e){}
+  if(settings.acc === '#3e88ec') settings.acc = '#6d5efc';
   applySettings();
   $('set-dark').checked = settings.dark;
   $('set-acc').value = settings.acc;
@@ -572,7 +615,7 @@ function renderDialogs() {
     const av = d.photo ? `<img src="${d.photo}">` : d.name[0].toUpperCase();
     return `
       <div class="dialog" onclick="openChat(${d.peer}, '${esc(d.name)}')">
-        <div class="avatar">${av}</div>
+        <div class="avatar c${Math.abs(d.peer)%7}">${av}</div>
         <div class="d-info">
           <div class="d-top">
             <div class="d-name">${esc(d.name)}</div>
