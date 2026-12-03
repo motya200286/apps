@@ -693,6 +693,7 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
       <button class="ib" id="back"><svg class="i"><use href="#i-back"/></svg></button>
       <div class="chat-head"><div id="c-av"></div><div class="tx"><b id="ctitle">Чат</b><small id="csub"></small></div></div>
       <button class="ib" id="btn-att"><svg class="i"><use href="#i-grid"/></svg></button>
+      <button class="ib" id="btn-chat-info" title="Участники и статистика"><svg class="i"><use href="#i-users"/></svg></button>
       <button class="ib" id="btn-chat-search"><svg class="i"><use href="#i-search"/></svg></button>
     </div>
     <div id="chat-search">
@@ -720,6 +721,15 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
       <button data-t="other">Остальное</button>
     </div>
     <div id="att-scroll"><div class="grid" id="att-grid"></div><div class="att-more" id="att-more"></div></div>
+  </div>
+
+  <!-- УЧАСТНИКИ И СТАТИСТИКА ЧАТА -->
+  <div id="chat-info-panel" class="panel">
+    <div class="bar always">
+      <button class="ib" id="chat-info-close"><svg class="i"><use href="#i-back"/></svg></button>
+      <div class="t">О чате</div>
+    </div>
+    <div class="scroll" id="chat-info-scroll"><div id="chat-info-body"><div class="nothing">Загрузка…</div></div></div>
   </div>
 
   <!-- ПРОФИЛЬ VK -->
@@ -963,7 +973,7 @@ function jsonp(url){
   });
 }
 // Приложение только читает: любые методы, кроме перечисленных, заблокированы
-const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual)|photos\.(getAlbums|get)|wall\.get|groups\.getById|video\.get)$/;
+const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.get|groups\.getById|video\.get)$/;
 async function api(method, params = {}, tries = 0){
   if (!READ_ONLY.test(method)) throw { error_code: -1, error_msg: 'Метод ' + method + ' запрещён: приложение работает только на чтение' };
   const q = new URLSearchParams({ ...params, access_token: token, v: V }).toString();
@@ -1077,6 +1087,8 @@ function goBack(){
   if (!$('lock').classList.contains('hidden')){ if (lockMode !== 'unlock') hideLock(); else if (PL.App) PL.App.minimizeApp ? PL.App.minimizeApp() : PL.App.exitApp(); return; }
   if ($('acc-sheet').classList.contains('open')) return closeSheet();
   if (isOpen('att-panel')) return closePanel('att-panel');
+  if (isOpen('chat-info-panel')) return closePanel('chat-info-panel');
+  if (isOpen('profile-panel')) return closePanel('profile-panel');
   if (isOpen('settings-panel')) return closePanel('settings-panel');
   if ($('chat-search').classList.contains('open')) return toggleSearch(false);
   if (screen === 'chat') return leaveChat();
@@ -1318,6 +1330,43 @@ function chatSubtitle(d){
   if (d.type === 'chat') return d.members ? d.members + ' ' + plural(d.members, 'участник', 'участника', 'участников') : 'Беседа';
   if (d.type === 'group') return 'Сообщество';
   return 'Личные сообщения';
+}
+function chatStatsHTML(items){
+  const by = {}, days = {}, hours = {}, words = {};
+  for (const m of items || []){
+    if (!m || m.action) continue;
+    const who = m.from_id === me ? 'Вы' : (names[m.from_id] || 'id' + m.from_id);
+    by[who] = (by[who] || 0) + 1;
+    const d = new Date((m.date || 0) * 1000), day = d.toLocaleDateString('ru-RU'), hour = d.getHours();
+    days[day] = (days[day] || 0) + 1; hours[hour] = (hours[hour] || 0) + 1;
+    String(m.text || '').toLowerCase().replace(/[^a-zа-яё0-9 ]/gi, ' ').split(/\s+/).filter(w => w.length > 3).forEach(w => words[w] = (words[w] || 0) + 1);
+  }
+  const top = obj => Object.entries(obj).sort((a,b) => b[1] - a[1]).slice(0, 8);
+  const rows = (arr, suffix='') => arr.length ? arr.map(([k,v]) => `<div class="row"><div class="rl">${esc(k)}<small>${v} ${suffix}</small></div></div>`).join('') : '<div class="nothing">Недостаточно данных</div>';
+  return `<div class="label" style="padding-left:20px">Сообщения по людям</div><div class="grp">${rows(top(by), 'сообщений')}</div>
+    <div class="label" style="padding-left:20px">Активность по дням</div><div class="grp">${rows(top(days), 'сообщений')}</div>
+    <div class="label" style="padding-left:20px">Активность по часам</div><div class="grp">${rows(top(hours).map(([k,v]) => [k + ':00', v]), 'сообщений')}</div>
+    <div class="label" style="padding-left:20px">Частые слова</div><div class="grp">${rows(top(words), 'раз')}</div>`;
+}
+async function openChatInfo(){
+  if (!curChat) return;
+  const body = $('chat-info-body'); body.innerHTML = '<div class="nothing">Загрузка…</div>'; openPanel('chat-info-panel');
+  const d = dmap[curChat] || {};
+  let members = [];
+  if (d.type === 'chat'){
+    try {
+      const r = await api('messages.getConversationMembers', { peer_id:curChat, extended:1, fields:'photo_100,online,last_seen' });
+      ingest(r); members = (r.profiles || []).map(p => p);
+      if (!members.length) members = (r.items || []).map(x => ({ id:x.member_id || x.id, first_name:names[x.member_id || x.id] || 'Участник', online:x.online, last_seen:x.last_seen, photo_100:avatars[x.member_id || x.id] || '' }));
+    } catch(e){}
+  } else {
+    const u = await Promise.allSettled([api('users.get', { user_ids:curChat, fields:'photo_100,online,last_seen' })]);
+    if (u[0].status === 'fulfilled') members = u[0].value || [];
+  }
+  const membersHtml = members.length ? members.map(m => `<div class="dlg" data-profile="${m.id}">${avatarHTML(m.id, (m.first_name || '') + ' ' + (m.last_name || ''), m.photo_100)}<div class="inf"><div class="top"><div class="nm">${esc(((m.first_name || '') + ' ' + (m.last_name || '')).trim() || 'Участник')}${onlineDot(m)}</div></div><div class="bot"><div class="pv">${esc(onlineText(m))}</div></div></div></div>`).join('') : '<div class="empty-nice"><i>' + ic('users') + '</i>Список участников недоступен</div>';
+  body.innerHTML = `<div class="hero" style="margin-top:0"><div class="hero-top"><div class="who"><div class="hi">${esc(d.type === 'chat' ? 'Беседа' : 'Диалог')}</div><div class="nm">${esc(d.name || 'Чат')}</div></div></div><div style="margin-top:12px;opacity:.85">${chatAll.length} сообщений загружено</div></div>
+    <div class="label" style="padding-left:20px">Участники${members.length ? ' · ' + members.length : ''}</div><div class="grp">${membersHtml}</div>
+    <div class="label" style="padding-left:20px">Статистика</div>${chatStatsHTML(chatAll)}`;
 }
 async function loadProfile(uid){
   uid = +uid; if (!uid) return;
@@ -2456,6 +2505,8 @@ $('main-back').onclick = () => show('home', true);
 $('back').onclick = leaveChat;
 $('close-settings').onclick = () => closePanel('settings-panel');
 $('profile-close').onclick = () => closePanel('profile-panel');
+$('chat-info-close').onclick = () => closePanel('chat-info-panel');
+$('btn-chat-info').onclick = openChatInfo;
 $('c-av').addEventListener('click', () => curChat && loadProfile(curChat));
 $('att-close').onclick = () => closePanel('att-panel');
 $('btn-att').onclick = openAttach;
