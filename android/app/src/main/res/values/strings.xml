@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Диалоги</string>
-    <string name="title_activity_main">Диалоги</string>
+    <string name="app_name">SWIPER</string>
+    <string name="title_activity_main">SWIPER</string>
     <string name="package_name">com.matvey.notes</string>
     <string name="custom_url_scheme">com.matvey.notes</string>
 </resources>
