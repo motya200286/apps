@@ -716,6 +716,7 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
       <button class="on" data-t="photo">Фото</button>
       <button data-t="video">Видео</button>
       <button data-t="audio">Голосовые</button>
+      <button data-t="links">Ссылки</button>
       <button data-t="other">Остальное</button>
     </div>
     <div id="att-scroll"><div class="grid" id="att-grid"></div><div class="att-more" id="att-more"></div></div>
@@ -844,7 +845,7 @@ const ic = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}"><use href="#i-${n}
 
 let accounts = [], acc = null, token = '', me = 0, started = false;
 let dialogs = [], dmap = {}, names = {}, avatars = {}, homeFriends = [];
-let filter = 'all', screen = '', globalSearchActive = false;
+let filter = 'all', screen = '', globalSearchActive = false, pinnedChats = {};
 let accGen = 0, dlgLoaded = false, autoTimer = null, lpGen = 0, lpTimer = null, hiddenAt = 0, appActive = true;
 
 // чат
@@ -858,6 +859,9 @@ const PRESETS = [
 ];
 const defaults = { dark:false, acc:'#6d5efc', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, animStickers:true };
 let settings = { ...defaults };
+function loadPins(){ try { pinnedChats = JSON.parse(localStorage.getItem('vkd_pins:' + me) || '{}'); } catch(e){ pinnedChats = {}; } }
+function savePins(){ localStorage.setItem('vkd_pins:' + me, JSON.stringify(pinnedChats)); }
+function togglePin(peer){ pinnedChats[peer] = !pinnedChats[peer]; if (!pinnedChats[peer]) delete pinnedChats[peer]; savePins(); dialogs.sort((a,b) => (+!!pinnedChats[b.peer] - +!!pinnedChats[a.peer]) || (b.date - a.date)); renderDialogs(); renderHome(); toast(pinnedChats[peer] ? 'Чат закреплён' : 'Чат откреплён'); }
 function loadSettings(){
   try { const s = localStorage.getItem('vkd_settings'); if (s) settings = { ...defaults, ...JSON.parse(s) }; } catch(e){}
   if (settings.acc === '#3e88ec') settings.acc = '#6d5efc';
@@ -1132,7 +1136,7 @@ async function tryBio(){
 
 /* ================= ЗАПУСК ================= */
 function startApp(){
-  started = true; loadLR();
+  started = true; loadLR(); loadPins();
   loadDialogsFromCache().then(() => { renderHome(); renderDialogs(); });
   show('home'); renderHome();
   loadDialogs(); refreshProfile(); loadHomeFriends(); startLongPoll();
@@ -1213,7 +1217,7 @@ function markLocalRead(peer){
   LR[peer] = { id, u: d.vkUnread || 0 }; saveLR();
   d.unread = 0;
 }
-function indexDialogs(){ dmap = {}; dialogs.forEach(d => { if (d.vkUnread == null) d.vkUnread = d.unread || 0; d.unread = effUnread(d); dmap[d.peer] = d; if (!names[d.peer]) names[d.peer] = d.name; if (d.photo && !avatars[d.peer]) avatars[d.peer] = d.photo; }); }
+function indexDialogs(){ dialogs.sort((a,b) => (+!!pinnedChats[b.peer] - +!!pinnedChats[a.peer]) || (b.date - a.date)); dmap = {}; dialogs.forEach(d => { if (d.vkUnread == null) d.vkUnread = d.unread || 0; d.unread = effUnread(d); dmap[d.peer] = d; if (!names[d.peer]) names[d.peer] = d.name; if (d.photo && !avatars[d.peer]) avatars[d.peer] = d.photo; }); }
 let dlgLoading = false;
 async function loadDialogs(silent){
   if (dlgLoading) return; dlgLoading = true;
@@ -1248,7 +1252,7 @@ function dlgRow(d, i, anim){
   const pre = d.out ? '<b>Вы: </b>' : (d.type === 'chat' && d.from && firstName(d.from) ? '<b>' + esc(firstName(d.from)) + ': </b>' : '');
   return `<div class="dlg${d.unread ? ' un' : ''}${anim ? ' list-in' : ''}" style="--i:${Math.min(i, 14)}" data-peer="${d.peer}">
     ${avatarHTML(d.peer, d.name, d.photo)}
-    <div class="inf"><div class="top"><div class="nm">${esc(d.name)}${onlineDot(d)}</div><div class="tm">${tick}${fmtList(d.date)}</div></div>
+    <div class="inf"><div class="top"><div class="nm">${esc(d.name)}${onlineDot(d)}</div><div class="tm">${pinnedChats[d.peer] ? '<span title="Закреплённый чат" style="color:var(--acc);font-size:12px">●</span>' : ''}${tick}${fmtList(d.date)}</div></div>
     <div class="bot"><div class="pv">${pre}${esc(d.text)}</div>${d.unread ? `<div class="badge">${d.unread > 999 ? '999+' : d.unread}</div>` : d.vkUnread && settings.vkDot ? '<i class="vkdot" title="Не прочитано в ВК"></i>' : ''}</div></div>
   </div>`;
 }
@@ -1550,6 +1554,16 @@ function msgPhotos(m, out = []){
   (m.fwd_messages || []).forEach(f => msgPhotos(f, out));
   return out;
 }
+function reactionHTML(m){
+  const rs = Array.isArray(m.reactions) ? m.reactions : (m.reactions && Array.isArray(m.reactions.items) ? m.reactions.items : []);
+  if (!rs.length) return '';
+  return '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">' + rs.map(r => {
+    const emoji = r.reaction || r.emoji || r.reaction_id || '❤';
+    const count = r.count || (r.users && r.users.length) || 1;
+    const who = Array.isArray(r.users) ? r.users.map(id => names[id] || ('id' + id)).join(', ') : (r.user_ids || []).map(id => names[id] || ('id' + id)).join(', ');
+    return `<span title="${esc(who || 'Реакция')}" style="display:inline-flex;gap:3px;align-items:center;padding:3px 7px;border-radius:999px;background:var(--surface2);font-size:12px">${esc(emoji)} ${count}</span>`;
+  }).join('') + '</div>';
+}
 function msgHTML(m, ctx, newSender, isNew){
   if (m.action) return `<div class="svc" id="msg-${m.id}" data-mid="${m.id}"><span>${esc(actionText(m))}</span></div>`;
   const out = m.out === 1 || m.from_id === me;
@@ -1572,8 +1586,8 @@ function msgHTML(m, ctx, newSender, isNew){
   const extra = `${showWho ? ' ns' : ''}${isNew ? ' new' : ''}${deleted ? ' deleted' : ''}`;
   const deletedStyle = deleted ? ' style="box-shadow:0 0 0 2px var(--bad), var(--shadow)"' : '';
   let h = '';
-  if (mediaH) h += `<div class="m ${side} media${extra}"${deletedStyle} id="msg-${m.id}" data-mid="${m.id}">${who}${mediaH}${hasBubble ? '' : time}</div>`;
-  if (hasBubble) h += `<div class="m ${side}${mediaH ? ' cap' : extra}"${deletedStyle}${mediaH ? '' : ` id="msg-${m.id}"`} data-mid="${m.id}">${mediaH ? '' : who}${reply}${text}${own}${fwd}${time}</div>`;
+  if (mediaH) h += `<div class="m ${side} media${extra}"${deletedStyle} id="msg-${m.id}" data-mid="${m.id}">${who}${mediaH}${hasBubble ? '' : time}${reactionHTML(m)}</div>`;
+  if (hasBubble) h += `<div class="m ${side}${mediaH ? ' cap' : extra}"${deletedStyle}${mediaH ? '' : ` id="msg-${m.id}"`} data-mid="${m.id}">${mediaH ? '' : who}${reply}${text}${own}${fwd}${time}${reactionHTML(m)}</div>`;
   return h;
 }
 function quoteHTML(q, isReply, counter){
@@ -1999,7 +2013,7 @@ async function jumpTo(id){
 
 /* ================= ВЛОЖЕНИЯ ЧАТА ================= */
 const AT = { peer:null, tab:'photo', data:{}, loading:false, gen:0 };
-const AT_TYPES = { photo:['photo'], video:['video'], audio:['audio_message'], other:['doc','link'] };
+const AT_TYPES = { photo:['photo'], video:['video'], audio:['audio_message'], links:['link'], other:['doc'] };
 function resetAttach(){
   AT.peer = curChat; AT.gen++; AT.loading = false;
   AT.data = {}; Object.keys(AT_TYPES).forEach(t => AT.data[t] = { items:[], cur:{}, done:{}, rendered:0, lastMonth:'' });
@@ -2045,8 +2059,8 @@ async function loadAttach(){
 function fillAttach(){ const s = $('att-scroll'); if (s.scrollHeight <= s.clientHeight + 300 && !tabDone(AT.data[AT.tab])) loadAttach(); }
 function renderMore(){
   const D = AT.data[AT.tab];
-  const icons = { photo:'image', video:'video', audio:'mic', other:'file' };
-  const empty = { photo:'Фотографий нет', video:'Видео нет', audio:'Голосовых сообщений нет', other:'Файлов и ссылок нет' };
+  const icons = { photo:'image', video:'video', audio:'mic', links:'link', other:'file' };
+  const empty = { photo:'Фотографий нет', video:'Видео нет', audio:'Голосовых сообщений нет', links:'Ссылок нет', other:'Файлов нет' };
   $('att-more').innerHTML = AT.loading ? '<div class="spin"></div>'
     : (!D.items.length && tabDone(D) ? `<div class="att-empty"><i>${ic(icons[AT.tab])}</i>${empty[AT.tab]}</div>` : '');
 }
@@ -2402,6 +2416,16 @@ $('sheet-list').addEventListener('click', accClick);
 $('sheet-add').onclick = () => { closeSheet(); closePanel('settings-panel'); showLogin(); setTimeout(() => $('link').focus(), 300); };
 $('backdrop').onclick = closeSheet;
 
+let pinPressTimer = null, pinPressTarget = null;
+document.addEventListener('pointerdown', e => {
+  const row = e.target.closest('.dlg[data-peer]');
+  if (!row || e.target.closest('[data-act]')) return;
+  pinPressTarget = row;
+  clearTimeout(pinPressTimer);
+  pinPressTimer = setTimeout(() => { if (pinPressTarget === row) { row.dataset.pinHandled = '1'; togglePin(+row.dataset.peer); } }, 650);
+}, { passive:true });
+document.addEventListener('pointerup', () => { clearTimeout(pinPressTimer); pinPressTimer = null; });
+document.addEventListener('pointercancel', () => { clearTimeout(pinPressTimer); pinPressTimer = null; });
 document.addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o){ openPanel(o.dataset.open + '-panel'); return; }
   const gEl = e.target.closest('[data-go]');
@@ -2417,7 +2441,7 @@ document.addEventListener('click', e => {
   const profile = e.target.closest('[data-profile]');
   if (profile){ e.stopPropagation(); loadProfile(+profile.dataset.profile); return; }
   const p = e.target.closest('[data-peer]');
-  if (p && !e.target.closest('#msgs')){ prevScreen = screen === 'home' ? 'home' : 'main'; openChat(+p.dataset.peer); }
+  if (p && !e.target.closest('#msgs')){ if (p.dataset.pinHandled){ delete p.dataset.pinHandled; return; } prevScreen = screen === 'home' ? 'home' : 'main'; openChat(+p.dataset.peer); }
 });
 $('chips').addEventListener('click', e => {
   const c = e.target.closest('.chip'); if (!c) return;
