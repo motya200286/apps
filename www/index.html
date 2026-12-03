@@ -844,7 +844,7 @@ const ic = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}"><use href="#i-${n}
 
 let accounts = [], acc = null, token = '', me = 0, started = false;
 let dialogs = [], dmap = {}, names = {}, avatars = {}, homeFriends = [];
-let filter = 'all', screen = '';
+let filter = 'all', screen = '', globalSearchActive = false;
 let accGen = 0, dlgLoaded = false, autoTimer = null, lpGen = 0, lpTimer = null, hiddenAt = 0, appActive = true;
 
 // чат
@@ -1373,7 +1373,7 @@ async function openChat(peer){
   setSub(true);
   try { await syncNewest(gen, chatAll.length ? 100 : 30); }
   catch(e){ if (gen === chatGen && !chatAll.length) box.innerHTML = '<div class="nothing">Не удалось загрузить историю.<br>Проверьте интернет.</div>'; }
-  if (gen === chatGen) setSub(false);
+  if (gen === chatGen) { setSub(false); prefetchFullHistory(gen); }
 }
 function skeletonMsgs(){
   const w = [62, 40, 75, 52, 35, 68];
@@ -1416,6 +1416,27 @@ async function syncNewest(gen, count){
     fullRender(atBottom);
   }
   saveChat();
+}
+async function prefetchFullHistory(gen){
+  if (jumpMode || !curChat || gen !== chatGen || chatComplete || !chatAll.length) return;
+  let guard = 0;
+  while (gen === chatGen && !jumpMode && chatAll.length < Math.min(chatTotal || CACHE_MAX, CACHE_MAX) && guard++ < 20){
+    const first = chatAll[0];
+    if (!first) break;
+    try {
+      const r = await api('messages.getHistory', { peer_id: curChat, start_message_id:first.id, offset:0, count:200, extended:1, fields:'photo_100' });
+      if (gen !== chatGen || jumpMode) return;
+      ingest(r);
+      const older = (r.items || []).slice().reverse().filter(m => m.id < first.id);
+      if (!older.length){ chatComplete = true; break; }
+      const known = new Set(chatAll.map(m => m.id));
+      chatAll = older.filter(m => !known.has(m.id)).concat(chatAll);
+      if (older.length < 199 || chatAll.length >= (chatTotal || CACHE_MAX)){ chatComplete = true; break; }
+      saveChat();
+      await sleep(80);
+    } catch(e){ break; }
+  }
+  if (gen === chatGen && !jumpMode) saveChat();
 }
 function saveChat(){
   if (jumpMode || !curChat) return;
@@ -1539,17 +1560,20 @@ function msgHTML(m, ctx, newSender, isNew){
   const reply = m.reply_message ? quoteHTML(m.reply_message, true, counter) : '';
   const own = restHTML(rest);
   const fwd = (m.fwd_messages || []).map(f => quoteHTML(f, false, counter)).join('');
-  const text = m.text ? `<div class="text">${linkify(esc(m.text))}</div>` : '';
+  const text = deleted ? '<div class="text">Сообщение удалено в VK, сохранено в кэше</div>' : (m.text ? `<div class="text">${linkify(esc(m.text))}</div>` : '');
   const hasBubble = !!(reply || own || fwd || text);
   const showWho = ctx.isChat && !out && newSender;
   const who = showWho ? `<div class="who" style="color:${userColor(m.from_id)}">${esc(names[m.from_id] || 'id' + m.from_id)}</div>` : '';
   const tick = out ? (m.id <= ctx.outRead ? ic('check2') : ic('check')) : '';
-  const time = `<span class="time">${m.update_time ? 'изм. ' : ''}${fmtTime(m.date)}${tick}</span>`;
+  const edited = m.update_time ? ' <span title="Изменено">(изм. ' + fmtTime(m.update_time) + ')</span>' : '';
+  const deleted = m.deleted || m.is_deleted;
+  const time = `<span class="time">${edited || fmtTime(m.date)}${tick}</span>`;
   const side = out ? 'out' : 'in';
-  const extra = `${showWho ? ' ns' : ''}${isNew ? ' new' : ''}`;
+  const extra = `${showWho ? ' ns' : ''}${isNew ? ' new' : ''}${deleted ? ' deleted' : ''}`;
+  const deletedStyle = deleted ? ' style="box-shadow:0 0 0 2px var(--bad), var(--shadow)"' : '';
   let h = '';
-  if (mediaH) h += `<div class="m ${side} media${extra}" id="msg-${m.id}" data-mid="${m.id}">${who}${mediaH}${hasBubble ? '' : time}</div>`;
-  if (hasBubble) h += `<div class="m ${side}${mediaH ? ' cap' : extra}"${mediaH ? '' : ` id="msg-${m.id}"`} data-mid="${m.id}">${mediaH ? '' : who}${reply}${text}${own}${fwd}${time}</div>`;
+  if (mediaH) h += `<div class="m ${side} media${extra}"${deletedStyle} id="msg-${m.id}" data-mid="${m.id}">${who}${mediaH}${hasBubble ? '' : time}</div>`;
+  if (hasBubble) h += `<div class="m ${side}${mediaH ? ' cap' : extra}"${deletedStyle}${mediaH ? '' : ` id="msg-${m.id}"`} data-mid="${m.id}">${mediaH ? '' : who}${reply}${text}${own}${fwd}${time}</div>`;
   return h;
 }
 function quoteHTML(q, isReply, counter){
@@ -1919,7 +1943,23 @@ $('to-latest').onclick = () => openChat(curChat);
 function leaveChat(){ stopVoice(); stopActiveMedia(); closeVideoFull(); toggleSearch(false); closePanel('att-panel'); curChat = null; chatGen++; show(prevScreen || 'main', true); renderDialogs(); renderHome(); }
 let prevScreen = 'main';
 
-/* --- поиск в чате --- */
+/* --- глобальный поиск и поиск в чате --- */
+async function globalSearch(q){
+  q = String(q || '').trim();
+  if (!q){ globalSearchActive = false; renderDialogs(); return; }
+  globalSearchActive = true;
+  const box = $('list'); box.innerHTML = '<div class="att-more"><div class="spin"></div></div>';
+  try {
+    const r = await api('messages.search', { q, count:100, extended:1, fields:'photo_100' });
+    ingest(r);
+    const items = r.items || [];
+    box.innerHTML = items.length ? items.map(m => {
+      const peer = m.peer_id || m.from_id;
+      const d = dmap[peer] || { name:names[peer] || ('id' + peer), photo:avatars[peer] || '' };
+      return `<div class="dlg" data-global-peer="${peer}" data-global-id="${m.id}">${avatarHTML(peer,d.name,d.photo)}<div class="inf"><div class="top"><div class="nm">${esc(d.name)}</div><div class="tm">${esc(dayLabel(m.date))}, ${fmtTime(m.date)}</div></div><div class="bot"><div class="pv"><b>${esc(m.from_id === me ? 'Вы: ' : (names[m.from_id] || ''))}</b>${esc(m.text || preview(m) || 'Вложение')}</div></div></div></div>`;
+    }).join('') : '<div class="nothing">Ничего не найдено</div>';
+  } catch(e){ box.innerHTML = '<div class="nothing">Ошибка глобального поиска</div>'; }
+}
 function toggleSearch(on){
   const el = $('chat-search');
   el.classList.toggle('open', on);
@@ -2372,6 +2412,8 @@ document.addEventListener('click', e => {
     document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.f === filter));
     listAnimated = false; show('main'); renderDialogs(); $('main-scroll').scrollTop = 0; return;
   }
+  const global = e.target.closest('[data-global-peer]');
+  if (global){ e.stopPropagation(); const peer = +global.dataset.globalPeer, id = +global.dataset.globalId; globalSearchActive = false; openChat(peer).then(() => jumpTo(id)); return; }
   const profile = e.target.closest('[data-profile]');
   if (profile){ e.stopPropagation(); loadProfile(+profile.dataset.profile); return; }
   const p = e.target.closest('[data-peer]');
@@ -2382,7 +2424,8 @@ $('chips').addEventListener('click', e => {
   filter = c.dataset.f; document.querySelectorAll('#chips .chip').forEach(x => x.classList.toggle('on', x === c));
   listAnimated = false; renderDialogs();
 });
-$('q').oninput = renderDialogs;
+$('q').oninput = () => { if (!$('q').value.trim() && globalSearchActive){ globalSearchActive = false; renderDialogs(); } else if (!globalSearchActive) renderDialogs(); };
+$('q').onkeydown = e => { if (e.key === 'Enter') globalSearch($('q').value); };
 $('refresh').onclick = () => loadDialogs();
 $('home-refresh').onclick = () => { loadDialogs(); toast('Обновляем…'); };
 $('main-back').onclick = () => show('home', true);
