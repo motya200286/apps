@@ -2810,6 +2810,9 @@ document.addEventListener('click', async e => {
   else if (b.dataset.ci === 'online') openOnline(curChat, nmOf(curChat));
 });
 
+
+/* индикатор сети */
+(function(){ const el = $('offline'); const upd = () => el.classList.toggle('on', !navigator.onLine); addEventListener('online', upd); addEventListener('offline', upd); upd(); })();
 /* ================= СТАРТ ================= */
 function boot2(){
   if (acc){ token = acc.token; me = acc.id; startApp(); if (settings.notif) ensureNotif(); }
