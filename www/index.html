@@ -659,6 +659,8 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
       </div>
       <div class="sec">Недавние <button data-go="chats">Все чаты</button></div>
       <div class="recent" id="recent"></div>
+      <div class="sec">Друзья</div>
+      <div class="recent" id="home-friends"></div>
       <div class="sec">Ждут прочтения</div>
       <div class="card-list" id="home-unread"></div>
     </div>
@@ -717,6 +719,17 @@ html[data-theme="dark"] .m.in{box-shadow:var(--g-hl)}
       <button data-t="other">Остальное</button>
     </div>
     <div id="att-scroll"><div class="grid" id="att-grid"></div><div class="att-more" id="att-more"></div></div>
+  </div>
+
+  <!-- ПРОФИЛЬ VK -->
+  <div id="profile-panel" class="panel">
+    <div class="bar always">
+      <button class="ib" id="profile-close"><svg class="i"><use href="#i-back"/></svg></button>
+      <div class="t">Профиль</div>
+    </div>
+    <div class="scroll" id="profile-scroll">
+      <div id="profile-body"><div class="nothing">Загрузка профиля…</div></div>
+    </div>
   </div>
 
   <!-- НАСТРОЙКИ -->
@@ -830,7 +843,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ic = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}"><use href="#i-${n}"/></svg>`;
 
 let accounts = [], acc = null, token = '', me = 0, started = false;
-let dialogs = [], dmap = {}, names = {}, avatars = {};
+let dialogs = [], dmap = {}, names = {}, avatars = {}, homeFriends = [];
 let filter = 'all', screen = '';
 let accGen = 0, dlgLoaded = false, autoTimer = null, lpGen = 0, lpTimer = null, hiddenAt = 0, appActive = true;
 
@@ -946,7 +959,7 @@ function jsonp(url){
   });
 }
 // Приложение только читает: любые методы, кроме перечисленных, заблокированы
-const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|groups\.getById|video\.get)$/;
+const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual)|photos\.(getAlbums|get)|wall\.get|groups\.getById|video\.get)$/;
 async function api(method, params = {}, tries = 0){
   if (!READ_ONLY.test(method)) throw { error_code: -1, error_msg: 'Метод ' + method + ' запрещён: приложение работает только на чтение' };
   const q = new URLSearchParams({ ...params, access_token: token, v: V }).toString();
@@ -1122,9 +1135,17 @@ function startApp(){
   started = true; loadLR();
   loadDialogsFromCache().then(() => { renderHome(); renderDialogs(); });
   show('home'); renderHome();
-  loadDialogs(); refreshProfile(); startLongPoll();
+  loadDialogs(); refreshProfile(); loadHomeFriends(); startLongPoll();
   clearInterval(autoTimer);
   if (settings.auto) autoTimer = setInterval(() => { if (appActive) loadDialogs(true); }, 30000);
+}
+async function loadHomeFriends(){
+  try {
+    const r = await api('friends.get', { count: 24, fields:'photo_100,online,last_seen' });
+    homeFriends = (r && r.items) || [];
+    ingest({ profiles: homeFriends });
+    renderHome();
+  } catch(e){ homeFriends = []; renderHome(); }
 }
 async function refreshProfile(){
   try {
@@ -1163,7 +1184,7 @@ function buildDialogs(items, P, G){
     else if (peer.type === 'chat'){ const cs = c.chat_settings || {}; name = cs.title || 'Беседа'; photo = (cs.photo && (cs.photo.photo_100 || cs.photo.photo_50)) || ''; }
     else name = 'Диалог';
     return { peer: peer.id, type: peer.type, name, photo, vkUnread: c.unread_count || 0, unread: c.unread_count || 0, date: m.date || 0, text: preview(m), out: m.out === 1,
-      from: m.from_id || 0, outRead: c.out_read || 0, members: (c.chat_settings && c.chat_settings.members_count) || 0, lastId: m.id || 0 };
+      from: m.from_id || 0, online: peer.type === 'user' && P[peer.id] ? P[peer.id].online : 0, last_seen: peer.type === 'user' && P[peer.id] ? P[peer.id].last_seen : null, outRead: c.out_read || 0, members: (c.chat_settings && c.chat_settings.members_count) || 0, lastId: m.id || 0 };
   });
 }
 async function loadDialogsFromCache(){
@@ -1201,7 +1222,7 @@ async function loadDialogs(silent){
   try {
     let all = [], P = {}, G = {}, offset = 0, total = 0;
     do {
-      const r = await api('messages.getConversations', { count:200, offset, extended:1, fields:'photo_100' });
+      const r = await api('messages.getConversations', { count:200, offset, extended:1, fields:'photo_100,online,last_seen' });
       if (myGen !== accGen) return;
       (r.profiles || []).forEach(p => { P[p.id] = p; });
       (r.groups || []).forEach(g => { G[g.id] = g; });
@@ -1227,7 +1248,7 @@ function dlgRow(d, i, anim){
   const pre = d.out ? '<b>Вы: </b>' : (d.type === 'chat' && d.from && firstName(d.from) ? '<b>' + esc(firstName(d.from)) + ': </b>' : '');
   return `<div class="dlg${d.unread ? ' un' : ''}${anim ? ' list-in' : ''}" style="--i:${Math.min(i, 14)}" data-peer="${d.peer}">
     ${avatarHTML(d.peer, d.name, d.photo)}
-    <div class="inf"><div class="top"><div class="nm">${esc(d.name)}</div><div class="tm">${tick}${fmtList(d.date)}</div></div>
+    <div class="inf"><div class="top"><div class="nm">${esc(d.name)}${onlineDot(d)}</div><div class="tm">${tick}${fmtList(d.date)}</div></div>
     <div class="bot"><div class="pv">${pre}${esc(d.text)}</div>${d.unread ? `<div class="badge">${d.unread > 999 ? '999+' : d.unread}</div>` : d.vkUnread && settings.vkDot ? '<i class="vkdot" title="Не прочитано в ВК"></i>' : ''}</div></div>
   </div>`;
 }
@@ -1266,6 +1287,7 @@ async function renderHome(){
   $('t-accs').textContent = accounts.length + ' ' + plural(accounts.length, 'сохранён', 'сохранено', 'сохранено');
   $('recent').innerHTML = dialogs.slice(0, 12).map(d => `<div class="rc tap${d.unread ? ' un' : ''}" data-peer="${d.peer}">${avatarHTML(d.peer, d.name, d.photo)}<span>${esc(d.name.split(' ')[0])}</span></div>`).join('')
     || Array.from({ length:5 }, () => '<div class="rc"><div class="av shim" style="background:none"></div><span class="shim" style="height:10px;border-radius:5px"></span></div>').join('');
+  $('home-friends').innerHTML = homeFriends.length ? homeFriends.slice(0, 12).map(f => `<div class="rc tap" data-profile="${f.id}" title="${esc(onlineText(f))}">${avatarHTML(f.id, (f.first_name || '') + ' ' + (f.last_name || ''), f.photo_100)}<span>${esc(f.first_name || 'Друг')}${onlineDot(f)}</span></div>`).join('') : '<div class="nothing" style="width:100%">Загрузка друзей…</div>';
   $('home-unread').innerHTML = un.length ? un.slice(0, 5).map((d, i) => dlgRow(d, i, false)).join('')
     : `<div class="empty-nice"><i>${ic('check')}</i>Новых сообщений нет — вы всё прочитали</div>`;
   const keys = await DB.keys('chats', me + ':');
@@ -1273,22 +1295,68 @@ async function renderHome(){
 }
 
 /* ================= ЧАТ ================= */
+function onlineText(u){
+  if (!u) return '';
+  if (+u.online === 1) return 'в сети';
+  const ts = u.last_seen && u.last_seen.time;
+  return ts ? 'был(а) в сети ' + fmtList(ts) : 'не в сети';
+}
+function onlineDot(u){ return u && +u.online === 1 ? '<i title="В сети" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-left:5px"></i>' : ''; }
+function profileStatus(u){
+  if (!u) return '';
+  const parts = [];
+  if (u.status) parts.push(esc(decode(u.status)));
+  const online = onlineText(u); if (online) parts.push(esc(online));
+  return parts.join(' · ');
+}
 function chatSubtitle(d){
   if (!d) return '';
   if (d.type === 'chat') return d.members ? d.members + ' ' + plural(d.members, 'участник', 'участника', 'участников') : 'Беседа';
   if (d.type === 'group') return 'Сообщество';
   return 'Личные сообщения';
 }
+async function loadProfile(uid){
+  uid = +uid; if (!uid) return;
+  const body = $('profile-body');
+  body.innerHTML = '<div class="nothing">Загрузка профиля…</div>';
+  openPanel('profile-panel');
+  try {
+    const [ur, fr, ar, wr] = await Promise.allSettled([
+      api('users.get', { user_ids: uid, fields:'photo_200,photo_400_orig,status,online,last_seen,city,bdate,sex,site,followers_count,common_count' }),
+      api('friends.get', { user_id: uid, count: 12, fields:'photo_100,online,last_seen' }),
+      api('photos.getAlbums', { owner_id: uid, count: 20, need_system: 1, photo_sizes: 1 }),
+      api('wall.get', { owner_id: uid, count: 10, filter:'owner' })
+    ]);
+    const u = ur.status === 'fulfilled' && ur.value && ur.value[0] ? ur.value[0] : { id:uid, first_name:names[uid] || 'Пользователь', photo_200:avatars[uid] || '' };
+    const friends = fr.status === 'fulfilled' && fr.value ? fr.value.items || [] : [];
+    const albums = ar.status === 'fulfilled' && ar.value ? ar.value.items || [] : [];
+    const posts = wr.status === 'fulfilled' && wr.value ? wr.value.items || [] : [];
+    ingest({ profiles:[u, ...friends] });
+    const place = u.city && u.city.title ? 'Город: ' + esc(u.city.title) : '';
+    const bdate = u.bdate ? 'День рождения: ' + esc(u.bdate) : '';
+    const common = u.common_count != null ? 'Общих друзей: ' + u.common_count : '';
+    const info = [place, bdate, common, u.followers_count != null ? 'Подписчиков: ' + u.followers_count : ''].filter(Boolean);
+    const friendsHtml = friends.length ? friends.map(f => `<div class="dlg" data-profile="${f.id}">${avatarHTML(f.id, f.first_name + ' ' + f.last_name, f.photo_100)}<div class="inf"><div class="top"><div class="nm">${esc((f.first_name + ' ' + f.last_name).trim())}${onlineDot(f)}</div></div><div class="bot"><div class="pv">${esc(onlineText(f))}</div></div></div></div>`).join('') : '<div class="empty-nice"><i>' + ic('users') + '</i>Список друзей недоступен</div>';
+    const albumsHtml = albums.length ? albums.map(a => `<div class="row"><div class="ri g-blue">${ic('photo')}</div><div class="rl">${esc(a.title || 'Альбом')}<small>${a.size || 0} ${plural(a.size || 0, 'фото', 'фотографии', 'фотографий')}</small></div></div>`).join('') : '<div class="empty-nice"><i>' + ic('photo') + '</i>Альбомы недоступны</div>';
+    const postsHtml = posts.length ? posts.map(x => `<div class="row" style="display:block"><b>${esc(fmtList(x.date))}</b><small style="display:block;color:var(--text2);margin-top:5px;white-space:pre-wrap">${esc(decode(x.text || 'Запись без текста')).slice(0, 500)}</small></div>`).join('') : '<div class="empty-nice"><i>' + ic('file') + '</i>Записей на стене нет</div>';
+    body.innerHTML = `<div class="hero" style="margin-top:0"><div class="hero-top">${avatarHTML(u.id, u.first_name + ' ' + u.last_name, u.photo_200, 's64')}<div class="who"><div class="hi">${esc(onlineText(u))}${onlineDot(u)}</div><div class="nm">${esc((u.first_name + ' ' + u.last_name).trim())}</div></div></div>${u.status ? `<div style="margin-top:14px;opacity:.9">${esc(decode(u.status))}</div>` : ''}</div>
+      ${info.length ? `<div class="label" style="padding-left:20px">О пользователе</div><div class="grp">${info.map(x => `<div class="row"><div class="rl">${x}</div></div>`).join('')}</div>` : ''}
+      <div class="label" style="padding-left:20px">Друзья</div><div class="grp">${friendsHtml}</div>
+      <div class="label" style="padding-left:20px">Альбомы</div><div class="grp">${albumsHtml}</div>
+      <div class="label" style="padding-left:20px">Стена</div><div class="grp">${postsHtml}</div>`;
+  } catch(e){ body.innerHTML = '<div class="nothing">Не удалось загрузить профиль.<br>Проверьте доступ к VK API.</div>'; }
+}
+
 function setSub(loading){
   const d = dmap[curChat];
-  $('csub').innerHTML = loading ? '<span class="dots"><i></i><i></i><i></i></span>обновление' : esc(chatSubtitle(d) + (chatTotal ? ' · ' + chatTotal + ' ' + plural(chatTotal, 'сообщение', 'сообщения', 'сообщений') : ''));
+  $('csub').innerHTML = loading ? '<span class="dots"><i></i><i></i><i></i></span>обновление' : esc((d && d.type === 'user' ? onlineText(d) + ' · ' : '') + chatSubtitle(d) + (chatTotal ? ' · ' + chatTotal + ' ' + plural(chatTotal, 'сообщение', 'сообщения', 'сообщений') : ''));
 }
 async function openChat(peer){
   const gen = ++chatGen;
   curChat = peer; jumpMode = false; jumpAtEnd = false; chatAll = []; renderStart = 0; chatComplete = false; chatTotal = 0;
   const d = dmap[peer] || { name: names[peer] || 'Чат', photo: avatars[peer] || '' };
   $('ctitle').textContent = d.name;
-  $('c-av').innerHTML = avatarHTML(peer, d.name, d.photo, 's36');
+  $('c-av').innerHTML = avatarHTML(peer, d.name, d.photo, 's36'); $('c-av').dataset.profile = peer;
   $('to-latest').classList.add('hidden'); $('to-bottom').classList.remove('show');
   toggleSearch(false);
   if (screen !== 'chat') show('chat');
@@ -2304,6 +2372,8 @@ document.addEventListener('click', e => {
     document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.f === filter));
     listAnimated = false; show('main'); renderDialogs(); $('main-scroll').scrollTop = 0; return;
   }
+  const profile = e.target.closest('[data-profile]');
+  if (profile){ e.stopPropagation(); loadProfile(+profile.dataset.profile); return; }
   const p = e.target.closest('[data-peer]');
   if (p && !e.target.closest('#msgs')){ prevScreen = screen === 'home' ? 'home' : 'main'; openChat(+p.dataset.peer); }
 });
@@ -2318,6 +2388,8 @@ $('home-refresh').onclick = () => { loadDialogs(); toast('Обновляем…'
 $('main-back').onclick = () => show('home', true);
 $('back').onclick = leaveChat;
 $('close-settings').onclick = () => closePanel('settings-panel');
+$('profile-close').onclick = () => closePanel('profile-panel');
+$('c-av').addEventListener('click', () => curChat && loadProfile(curChat));
 $('att-close').onclick = () => closePanel('att-panel');
 $('btn-att').onclick = openAttach;
 $('btn-chat-search').onclick = () => toggleSearch(!$('chat-search').classList.contains('open'));
