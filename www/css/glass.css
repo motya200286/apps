@@ -13,8 +13,8 @@
   --gl:rgba(255,255,255,.50); --gl2:rgba(255,255,255,.34); --gl-strong:rgba(255,255,255,.72);
   --gl-brd:rgba(255,255,255,.75);
   --gl-hi:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.45);
-  --gl-sh:0 14px 34px -16px rgba(40,30,110,.38),0 2px 6px -2px rgba(40,30,110,.10);
-  --gl-blur:blur(26px) saturate(185%);
+  --gl-sh:0 10px 22px -14px rgba(40,30,110,.35);
+  --gl-blur:blur(18px) saturate(170%);--gl-top:rgba(255,255,255,.55);
   --surface:rgba(255,255,255,.50); --surface2:rgba(255,255,255,.36);
   --bg:#eceeff; --line:rgba(40,30,110,.10); --glass:rgba(255,255,255,.55);
   --shadow:var(--gl-hi),var(--gl-sh);
@@ -29,51 +29,42 @@ html[data-theme="dark"]{
   --gl:rgba(255,255,255,.085); --gl2:rgba(255,255,255,.055); --gl-strong:rgba(255,255,255,.16);
   --gl-brd:rgba(255,255,255,.20);
   --gl-hi:inset 0 1.5px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(255,255,255,.06),inset 0 0 0 1px rgba(255,255,255,.10);
-  --gl-sh:0 16px 36px -16px rgba(0,0,0,.75);
+  --gl-sh:0 10px 22px -14px rgba(0,0,0,.7);--gl-top:rgba(255,255,255,.10);
   --surface:rgba(255,255,255,.085); --surface2:rgba(255,255,255,.06);
   --bg:#0a0b18; --line:rgba(255,255,255,.10); --glass:rgba(16,14,32,.55);
 }
 html.oled{--amb:linear-gradient(#000,#000);--bg:#000}
 html,body{background:var(--bg)}
-.screen,.panel,#chat,#login{background:var(--amb);background-attachment:fixed}
+.screen,.panel,#chat,#login{background:var(--amb)}
 #msgs{background:transparent}
 
 /* ---- стеклянные поверхности ---- */
 .tile,.cd,.grp,.card-list,.acc-card,.kpi,.pa,.post,.alb,.vid,.id-it,.pk-row,.hero .stat,.empty,.qc-in,
 .search input,#chat-search input,.chip,.seg,.seg2,.pill,.btn.ghost,#to-bottom,.cell.tile2,.cell.voicec,.svc span,.day span,.m.in,.cw-fields input,.hb-bar{
-  background:var(--gl);border:1px solid var(--gl-brd);box-shadow:var(--gl-hi),var(--gl-sh);
-  -webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
+  background:linear-gradient(160deg,var(--gl-top),rgba(255,255,255,0) 42%),var(--gl);border:1px solid var(--gl-brd);box-shadow:var(--gl-hi),var(--gl-sh)}
 .tile,.cd,.grp,.card-list,.acc-card,.post,.alb,.vid,.empty{border-radius:28px}
 .grp .row{border-color:var(--line)}
 .hb-bar,.pill,.chip,.seg,.seg2{box-shadow:var(--gl-hi);-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--gl2)}
 .chip.on,.pill.on{background:var(--acc);color:#fff;border-color:transparent}
 .sheet{background:var(--gl-strong);border:1px solid var(--gl-brd);border-bottom:0;box-shadow:var(--gl-hi),0 -24px 60px -24px rgba(30,20,90,.5);
-  -webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%)}
+  -webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
 .sheet .grab{background:rgba(120,120,150,.45)}
-.backdrop{background:rgba(20,16,50,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.bar{background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);box-shadow:inset 0 -1px 0 var(--gl-brd)}
-
-/* ---- верхняя подсветка (блик) ---- */
-.tile,.cd,.grp,.post,.alb,.kpi,.empty{position:relative;overflow:hidden}
-.tile::after,.cd::after,.grp::after,.post::after,.kpi::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(160deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 38%);opacity:.55}
-html[data-theme="dark"] .tile::after,html[data-theme="dark"] .cd::after,html[data-theme="dark"] .grp::after,html[data-theme="dark"] .post::after,html[data-theme="dark"] .kpi::after{opacity:.16}
+.backdrop{background:rgba(20,16,50,.34)}
+.bar{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 -1px 0 var(--gl-brd)}
 
 /* ---- нижняя навигация как в iOS 26: капсула + линза ---- */
 #bnav{left:16px;right:16px;height:66px;padding:5px;border-radius:36px;background:var(--gl);border:1px solid var(--gl-brd);
-  box-shadow:var(--gl-hi),0 22px 44px -18px rgba(30,20,100,.5);-webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%);gap:2px}
+  box-shadow:var(--gl-hi),0 22px 44px -18px rgba(30,20,100,.5);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);gap:2px}
 #bnav button{height:56px;border-radius:30px;color:var(--text2);background:transparent;position:relative}
 #bnav button.on{color:var(--acc);background:var(--gl-strong);box-shadow:var(--gl-hi),0 6px 16px -8px var(--acc);border:1px solid var(--gl-brd)}
 html[data-theme="dark"] #bnav button{color:rgba(255,255,255,.7)}
 
 /* ---- шапка, заголовки ---- */
 .big-title{background:none;color:var(--text)}
-.ib{border-radius:50%;background:var(--gl2);border:1px solid var(--gl-brd);box-shadow:var(--gl-hi);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);margin:0 2px;width:42px;height:42px}
+.ib{border-radius:50%;background:var(--gl2);border:1px solid var(--gl-brd);box-shadow:var(--gl-hi);margin:0 2px;width:42px;height:42px}
 .ib:active{transform:scale(.92)}
-.hero{border:1px solid rgba(255,255,255,.55);box-shadow:var(--gl-hi),0 28px 50px -24px var(--acc);position:relative;overflow:hidden}
-.hero::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(155deg,rgba(255,255,255,.38),rgba(255,255,255,0) 45%);pointer-events:none}
-.tile .ic{background:var(--gl-strong);border:1px solid var(--gl-brd);box-shadow:var(--gl-hi)}
-.tile:nth-child(1) .ic{background:var(--grad);color:#fff}
+.hero{border:1px solid rgba(255,255,255,.55);box-shadow:var(--gl-hi),0 18px 30px -20px var(--acc)}
+
 
 /* ---- список чатов ---- */
 .dlg{border-radius:24px;margin:2px 10px;padding:10px 12px;transition:transform .2s,background .2s}
@@ -106,7 +97,7 @@ html[data-read="1"] .dlg .vkdot,html[data-read="1"] .m.out .time svg{display:non
 .transcript{margin:6px 2px 0;font-size:.92em;opacity:.85}
 
 /* ---- вкладки: вложения (5 кнопок), сегменты ---- */
-#att-seg{grid-template-columns:repeat(5,1fr);margin:6px 14px 10px;padding:4px;border-radius:22px;background:var(--gl);border:1px solid var(--gl-brd);box-shadow:var(--gl-hi);-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
+#att-seg{grid-template-columns:repeat(5,1fr);margin:6px 14px 10px;padding:4px;border-radius:22px;background:var(--gl);border:1px solid var(--gl-brd);box-shadow:var(--gl-hi)}
 #att-seg .ind{width:calc((100% - 8px)/5);border-radius:18px;background:var(--gl-strong);box-shadow:var(--gl-hi),0 4px 12px -6px var(--acc);border:1px solid var(--gl-brd)}
 #att-seg button{font-size:11.5px;padding:0 2px;white-space:nowrap;letter-spacing:-.02em;height:38px}
 .seg2{border-radius:22px;padding:4px}
@@ -144,3 +135,28 @@ input,select,textarea{color:var(--text)}
 
 /* ---- нейтральный экран остаётся чёрным ---- */
 #neutral{background:#000}
+
+/* ================= СТЕКИ: листающаяся колода разделов ================= */
+.tiles{display:flex;gap:0;padding:6px 0 4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;contain:layout paint}
+.tiles::-webkit-scrollbar{display:none}
+.tiles::before,.tiles::after{content:"";flex:0 0 13%}
+.tile{flex:0 0 78%;min-height:196px;margin:0 -2%;padding:20px;border-radius:32px;scroll-snap-align:center;scroll-snap-stop:always;justify-content:space-between;color:#fff;border:1px solid rgba(255,255,255,.5);
+  background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,0) 46%),linear-gradient(135deg,var(--c1,#6d5efc),var(--c2,#38b6ff));
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),0 18px 28px -18px var(--c1,#6d5efc);
+  transform:scale(var(--s,.9)) translateZ(0);opacity:var(--o,.8);transition:none;will-change:transform,opacity;position:relative;overflow:hidden}
+.tile:nth-child(1){--c1:#6d5efc;--c2:#38b6ff}.tile:nth-child(2){--c1:#ff5e8a;--c2:#ff9a5e}.tile:nth-child(3){--c1:#12b886;--c2:#4dd4c4}
+.tile:nth-child(4){--c1:#7c4dff;--c2:#c06cff}.tile:nth-child(5){--c1:#ff8a1f;--c2:#ffc23d}.tile:nth-child(6){--c1:#0aa5c9;--c2:#5e8bff}
+.tile:nth-child(7){--c1:#e0489a;--c2:#9b5cff}.tile:nth-child(8){--c1:#3f6df2;--c2:#7a5cff}.tile:nth-child(9){--c1:#5b6478;--c2:#8993a8}
+.tile .ic{width:54px;height:54px;border-radius:19px;background:rgba(255,255,255,.26);border:1px solid rgba(255,255,255,.5);color:#fff;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6)}
+.tile .ic svg{width:27px;height:27px}
+.tile b{font-size:23px;letter-spacing:-.03em;color:#fff}
+.tile small{color:rgba(255,255,255,.82);font-size:14px}
+.tile .cnt{background:#fff;color:var(--acc);top:18px;right:18px}
+.tile::after{content:"";position:absolute;right:-30px;bottom:-40px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.14);pointer-events:none}
+.deck-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}
+.deck-dots i{width:6px;height:6px;border-radius:3px;background:var(--mute);opacity:.35;transition:width .2s,opacity .2s,background .2s}
+.deck-dots i.on{width:20px;opacity:1;background:var(--acc)}
+
+/* вертикальный стек «Ждут прочтения» */
+.vstack{position:relative;margin:0 16px}
+html[data-reduce="1"] .tile{transform:none;opacity:1}
