@@ -41,6 +41,10 @@ jobs:
       - name: App icon
         run: cp -r resources/android/res/* android/app/src/main/res/
 
+      # Номер сборки для проверки обновлений
+      - name: Build number
+        run: sed -i "s/^const APP_BUILD = .*/const APP_BUILD = ${{ github.run_number }};/" www/js/app.js
+
       # Разрешения: отпечаток, уведомления, сохранение файлов
       - name: Android permissions
         run: |
@@ -59,4 +63,4 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "v${{ github.run_number }}" android/app/build/outputs/apk/debug/app-debug.apk --title "Build ${{ github.run_number }}" --notes "Debug APK"
+        run: gh release create "v${{ github.run_number }}" android/app/build/outputs/apk/debug/app-debug.apk --title "Build ${{ github.run_number }}" --notes "$(git log -1 --pretty=%B | sed '/^Co-authored-by/d')"
