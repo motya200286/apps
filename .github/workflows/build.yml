@@ -2,7 +2,7 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths: ['www/**', 'resources/**', 'package.json', 'capacitor.config.json', '.github/workflows/build.yml']
+    paths: ['www/**', 'resources/**', 'android/**', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/build.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -36,8 +36,7 @@ jobs:
             fi
           fi
 
-      - run: npx cap add android
-
+      # Android-платформа хранится в репозитории; повторно добавлять её нельзя.
       # Иконка приложения
       - name: App icon
         run: cp -r resources/android/res/* android/app/src/main/res/
