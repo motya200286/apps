@@ -131,10 +131,9 @@ input,select,textarea{color:var(--text)}
 
 /* ---- заглушка в «недавних» ---- */
 #privacy-cover{position:fixed;inset:0;z-index:5000;background:linear-gradient(160deg,#2b2a6e,#4b2f8f 55%,#0f5f7a);display:flex;align-items:center;justify-content:center}
-#privacy-cover .pc-logo{width:96px;height:96px;border-radius:26px;background:url(../img/alias-calc.png) center/cover;box-shadow:0 20px 50px -10px rgba(0,0,0,.5)}
+#privacy-cover .pc-logo{width:96px;height:96px;border-radius:26px;background:url(../icon.png) center/cover;box-shadow:0 20px 50px -10px rgba(0,0,0,.5)}
 
 /* ---- нейтральный экран остаётся чёрным ---- */
-#neutral{background:#000}
 
 /* ================= СТЕКИ: листающаяся колода разделов ================= */
 .tiles{display:flex;gap:0;padding:6px 0 4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;contain:layout paint}

@@ -16,47 +16,29 @@
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:exported="true">
-
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
         </activity>
 
-        <!-- Варианты значка и названия: включён всегда ровно один -->
-        <activity-alias android:name=".Alias_default" android:targetActivity=".MainActivity" android:enabled="true" android:exported="true" android:label="SWIPER" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Alias_calc" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Калькулятор" android:icon="@mipmap/ic_alias_calc" android:roundIcon="@mipmap/ic_alias_calc">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Alias_notes" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Заметки" android:icon="@mipmap/ic_alias_notes" android:roundIcon="@mipmap/ic_alias_notes">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Alias_clock" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Часы" android:icon="@mipmap/ic_alias_clock" android:roundIcon="@mipmap/ic_alias_clock">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Alias_weather" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Погода" android:icon="@mipmap/ic_alias_weather" android:roundIcon="@mipmap/ic_alias_weather">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias android:name=".Alias_files" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="Файлы" android:icon="@mipmap/ic_alias_files" android:roundIcon="@mipmap/ic_alias_files">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
 
+        <service
+            android:name=".VkService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="messenger_long_poll" />
+        </service>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -72,6 +54,11 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.CAMERA" />
