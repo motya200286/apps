@@ -3005,7 +3005,7 @@ async function sendText(){
     try { await api('messages.edit', { peer_id: ed.peer, message_id: ed.mid, message: t, keep_forward_messages: 1, keep_snippets: 1 }); toast('Изменено'); if (ed.peer === curChat) await afterSend(); }
     catch(e){ toast(errText(e)); } return; }
   if (!curChat) return; const peer = curChat; taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); buzz(12); sendBtn.classList.add('fly'); setTimeout(() => sendBtn.classList.remove('fly'), 400);
-  try { await api('messages.send', { peer_id: peer, random_id: rid(), message: t }); if (peer === curChat) await afterSend(); }
+  try { await api('messages.send', { peer_id: peer, random_id: rid(), message: t, ...replyParams(peer) }); replySent(); if (peer === curChat) await afterSend(); }
   catch(e){ taEl.value = t; autosize(); cmpBox.classList.add('has'); toast(errText(e)); }
 }
 
@@ -3100,6 +3100,68 @@ async function sendVoice(blob, peer, dur){
 })();
 /* капля отправки: на время перетекания включаем «липкий» фильтр */
 (function(){ let had = false, tm = 0; new MutationObserver(() => { const h = cmpBox.classList.contains('has'); if (h === had) return; had = h; cmpBox.classList.add('morph'); clearTimeout(tm); tm = setTimeout(() => cmpBox.classList.remove('morph'), 700); }).observe(cmpBox, { attributes: true, attributeFilter: ['class'] }); })();
+
+
+/* ================= ОТВЕТ СВАЙПОМ, ПЕРЕСЫЛКА, ВЫБОР НЕСКОЛЬКИХ ================= */
+let replyTo = null, selMode = false; const selIds = new Set();
+const replyBar = document.createElement('div'); replyBar.id = 'reply-bar'; replyBar.className = 'ctx-bar'; replyBar.innerHTML = '<b>Ответ</b><span></span><button aria-label="Отмена"><svg class="i"><use href="#i-x"/></svg></button>'; cmpBox.insertBefore(replyBar, cmpBox.firstChild);
+editBar.classList.add('ctx-bar');
+const msgBrief = m => { const t = (m.text || '').replace(/\s+/g, ' ').trim(); return t || (m.attachments && m.attachments.length ? 'Вложение' : (m.fwd_messages && m.fwd_messages.length ? 'Пересланные сообщения' : 'Сообщение')); };
+function setReply(m){ if (!m) { replyTo = null; cmpBox.classList.remove('replying'); return; } replyTo = { id: m.id, cmid: m.conversation_message_id || 0, peer: curChat }; replyBar.querySelector('b').textContent = 'Ответ: ' + (isOut(m) ? 'вам' : nmOf(m.from_id)).slice(0, 24); replyBar.querySelector('span').textContent = msgBrief(m); cmpBox.classList.add('replying'); buzz(10); if (!editing) taEl.focus(); }
+replyBar.querySelector('button').onclick = () => setReply(null);
+function replyParams(peer){ if (!replyTo || replyTo.peer !== peer) return {}; const r = replyTo; return r.cmid ? { forward: JSON.stringify({ peer_id: peer, conversation_message_ids: [r.cmid], is_reply: true }) } : { reply_to: r.id }; }
+function replySent(){ setReply(null); }
+const _openChatR = openChat; openChat = async function(peer){ setReply(null); exitSel(); return _openChatR(peer); };
+
+/* свайп вправо по сообщению = ответить */
+(() => {
+  const box = $('msgs'); let el = null, x0 = 0, y0 = 0, dx = 0, on = false, fired = false;
+  box.addEventListener('touchstart', e => { if (selMode || e.touches.length !== 1) return; const t = e.touches[0]; el = e.target.closest('.m'); if (!el || t.clientX < 28 || e.target.closest('a,button,[data-act],.old-box,.voice,input,textarea')) { el = null; return; } x0 = t.clientX; y0 = t.clientY; dx = 0; on = false; fired = false; }, { passive: true });
+  box.addEventListener('touchmove', e => { if (!el) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
+    if (!on){ if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ el = null; return; } if (dx > 12 && dx > Math.abs(dy) * 1.4){ on = true; el.style.transition = 'none'; clearTimeout(window.__lp); } else return; }
+    const k = Math.max(0, Math.min(dx, 120)); const x = k < 70 ? k : 70 + (k - 70) * .25; el.style.transform = `translateX(${x.toFixed(1)}px)`; el.classList.toggle('swr', k > 56);
+    if (k > 56 && !fired){ fired = true; buzz(14); } if (k <= 56) fired = false; }, { passive: true });
+  const end = () => { if (!el) return; const m = el; el = null; m.style.transition = 'transform .28s cubic-bezier(.3,1.4,.5,1)'; m.style.transform = ''; m.classList.remove('swr'); setTimeout(() => { m.style.transition = ''; }, 320);
+    if (on && dx > 56){ const msg = chatAll.find(x => x.id === +m.dataset.mid); if (msg) setReply(msg); } on = false; };
+  box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
+})();
+
+/* режим выбора */
+const selBar = document.createElement('div'); selBar.id = 'sel-bar';
+selBar.innerHTML = `<button class="ib" data-s="x" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button><b id="sel-n">0</b><span></span><button class="ib" data-s="copy" aria-label="Копировать"><svg class="i"><use href="#i-file"/></svg></button><button class="ib acc" data-s="fwd" aria-label="Переслать"><svg class="i"><use href="#i-sendup"/></svg></button>`;
+$('chat').appendChild(selBar);
+function paintSel(){ document.querySelectorAll('#msgs .m').forEach(m => m.classList.toggle('sel', selIds.has(+m.dataset.mid))); $('sel-n').textContent = selIds.size; }
+function enterSel(mid){ selMode = true; selIds.clear(); if (mid) selIds.add(mid); $('chat').classList.add('selmode'); paintSel(); }
+function exitSel(){ selMode = false; selIds.clear(); $('chat').classList.remove('selmode'); document.querySelectorAll('#msgs .m.sel').forEach(m => m.classList.remove('sel')); }
+$('msgs').addEventListener('click', e => { if (!selMode) return; const m = e.target.closest('.m'); e.stopPropagation(); e.preventDefault(); if (!m) return; const id = +m.dataset.mid; selIds.has(id) ? selIds.delete(id) : selIds.add(id); buzz(8); paintSel(); if (!selIds.size) exitSel(); }, true);
+const selMsgs = () => chatAll.filter(m => selIds.has(m.id)).sort((x, y) => x.date - y.date || x.id - y.id);
+selBar.onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s;
+  if (k === 'x') exitSel();
+  else if (k === 'copy'){ const t = selMsgs().map(m => { const d = new Date(m.date * 1000); return `${isOut(m) ? 'Вы' : nmOf(m.from_id)}, ${fmtTime(m.date)}: ${m.text || msgBrief(m)}`; }).join('\n'); copyText(t); exitSel(); }
+  else if (k === 'fwd') openFwd(selMsgs()); };
+
+/* выбор получателей и пересылка */
+let fwdSheet = null;
+function openFwd(msgs){
+  if (!msgs.length) return; const src = curChat; const chosen = new Set();
+  if (!fwdSheet){ fwdSheet = document.createElement('div'); fwdSheet.id = 'fwd-sheet'; fwdSheet.className = 'sheet'; document.body.appendChild(fwdSheet); }
+  const render = () => { const q = fwd_q.value.toLowerCase().trim(); fwd_list.innerHTML = dialogs.filter(d => !q || d.name.toLowerCase().includes(q)).map(d => `<button class="fwd-row${chosen.has(d.peer) ? ' on' : ''}" data-p="${d.peer}">${avatarHTML(d.peer, d.name, d.photo)}<span class="fn">${esc(d.name)}</span><i class="fck"><svg class="i"><use href="#i-check"/></svg></i></button>`).join('') || '<div class="nothing">Ничего не найдено</div>'; fwd_go.textContent = chosen.size ? 'Переслать · ' + chosen.size : 'Выберите получателей'; fwd_go.disabled = !chosen.size; };
+  fwdSheet.innerHTML = `<div class="grab"></div><h3>Переслать ${msgs.length} ${plural(msgs.length, 'сообщение', 'сообщения', 'сообщений')}</h3><input id="fwd-q" placeholder="Поиск по чатам" autocomplete="off"><div id="fwd-list"></div><input id="fwd-c" placeholder="Комментарий (необязательно)" autocomplete="off"><button class="btn" id="fwd-go" disabled>Выберите получателей</button>`;
+  const fwd_q = $('fwd-q'), fwd_list = $('fwd-list'), fwd_go = $('fwd-go'), fwd_c = $('fwd-c');
+  fwd_q.oninput = render; fwd_list.onclick = e => { const r = e.target.closest('[data-p]'); if (!r) return; const p = +r.dataset.p; chosen.has(p) ? chosen.delete(p) : chosen.add(p); buzz(8); r.classList.toggle('on', chosen.has(p)); fwd_go.textContent = chosen.size ? 'Переслать · ' + chosen.size : 'Выберите получателей'; fwd_go.disabled = !chosen.size; };
+  const close = () => { fwdSheet.classList.remove('open'); $('msg-backdrop').classList.remove('open'); $('msg-backdrop').onclick = closeMsgSheet; };
+  fwd_go.onclick = async () => { const peers = [...chosen], cm = msgs.map(m => m.conversation_message_id).filter(Boolean), ids = msgs.map(m => m.id), com = fwd_c.value.trim(); fwd_go.disabled = true; let ok = 0, bad = '';
+    for (let i = 0; i < peers.length; i++){ fwd_go.textContent = `Отправляем ${i + 1}/${peers.length}…`;
+      try { const p = { peer_id: peers[i], random_id: rid() }; if (com) p.message = com; if (cm.length === ids.length) p.forward = JSON.stringify({ peer_id: src, conversation_message_ids: cm, is_reply: false }); else p.forward_messages = ids.join(',');
+        await api('messages.send', p); ok++; } catch(err){ bad = errText(err); } if (i < peers.length - 1) await new Promise(r => setTimeout(r, 400)); }
+    close(); exitSel(); toast(ok === peers.length ? 'Переслано: ' + ok : (ok ? 'Переслано ' + ok + ' из ' + peers.length + '. ' : '') + bad); if (ok && peers.includes(curChat)) afterSend(); };
+  render(); $('msg-backdrop').onclick = close; $('msg-backdrop').classList.add('open'); requestAnimationFrame(() => fwdSheet.classList.add('open'));
+}
+
+/* пункты в меню сообщения */
+(function(){ const orig = openMsgSheet; openMsgSheet = function(mid){ orig(mid); const m = chatAll.find(x => x.id === mid); const g = $('msg-sheet-body').querySelector('.grp'); if (!m || !g) return;
+  const mk = (cls, ico, txt, fn) => { const b = document.createElement('button'); b.className = 'row'; b.innerHTML = `<div class="ri ${cls}">${ic(ico)}</div><div class="rl">${txt}</div>`; b.onclick = () => { closeMsgSheet(); fn(); }; return b; };
+  [mk('g-blue', 'chat', 'Ответить', () => setReply(m)), mk('g-violet', 'sync', 'Переслать', () => openFwd([m])), mk('g-teal', 'check', 'Выбрать несколько', () => enterSel(mid))].reverse().forEach(b => g.insertBefore(b, g.firstChild)); }; })();
 
 /* капля катается вокруг поля, пока оно в фокусе: каждый круг возвращается на место */
 (function(){

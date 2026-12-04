@@ -105,3 +105,33 @@ button,.row,.dlg,.tap{-webkit-tap-highlight-color:transparent}
 #edit-bar span{flex:1;min-width:0;font-size:13px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #edit-bar button{width:30px;height:30px;border-radius:50%;color:var(--text2);display:flex;align-items:center;justify-content:center}
 #edit-bar button svg{width:16px;height:16px}
+/* ответ, выбор, пересылка */
+#reply-bar{display:none;position:absolute;left:10px;right:10px;bottom:calc(100% + 4px);align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:16px;background:var(--surface2);border-left:3px solid var(--acc);box-shadow:0 4px 14px -6px rgba(0,0,0,.25);animation:riseIn .25s ease-out}
+#composer.replying #reply-bar{display:flex}
+#composer.editing #reply-bar{display:none}
+#reply-bar b{font-size:12px;font-weight:500;color:var(--acc);flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#reply-bar span{flex:1;min-width:0;font-size:13px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reply-bar button{width:30px;height:30px;border-radius:50%;color:var(--text2);display:flex;align-items:center;justify-content:center}
+#reply-bar button svg{width:16px;height:16px}
+#msgs{touch-action:pan-y}
+.m.swr::after{content:"";}
+.m.sel{outline:2px solid var(--acc);outline-offset:2px}
+#chat.selmode .m{cursor:pointer}
+#chat.selmode #composer{opacity:.4;pointer-events:none}
+#sel-bar{display:none;position:absolute;left:0;right:0;top:0;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 6px 0;align-items:center;gap:4px;background:var(--surface);z-index:80;box-shadow:0 2px 10px -6px rgba(0,0,0,.3);animation:riseIn .2s ease-out}
+#chat.selmode #sel-bar{display:flex}
+#sel-bar b{font-size:18px;font-weight:500;margin-left:6px;min-width:24px}
+#sel-bar span{flex:1}
+#sel-bar .ib.acc{background:var(--acc);color:#fff;border-radius:50%}
+#fwd-sheet{z-index:7000;max-height:82vh;display:flex;flex-direction:column;gap:10px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#fwd-sheet h3{margin:0 4px;font-weight:500}
+#fwd-sheet input{height:44px;border-radius:22px;border:0;background:var(--surface);padding:0 16px;font:inherit;font-size:15px;color:var(--text);outline:none}
+#fwd-list{overflow-y:auto;flex:1;min-height:120px;max-height:44vh;display:flex;flex-direction:column;gap:2px}
+.fwd-row{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:16px;text-align:left;color:var(--text);transition:background .15s}
+.fwd-row .av{width:42px;height:42px;flex:none}
+.fwd-row .fn{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fwd-row .fck{width:24px;height:24px;border-radius:50%;border:2px solid var(--text2);display:flex;align-items:center;justify-content:center;color:transparent;flex:none;transition:all .2s cubic-bezier(.34,1.56,.64,1)}
+.fwd-row .fck svg{width:14px;height:14px;stroke-width:3}
+.fwd-row.on{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.fwd-row.on .fck{background:var(--acc);border-color:var(--acc);color:#fff;transform:scale(1.1)}
+#fwd-go:disabled{opacity:.5}
