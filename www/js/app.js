@@ -471,7 +471,7 @@ function dlgRow(d, i, anim){
   const pre = d.out ? '<b>Вы: </b>' : (d.type === 'chat' && d.from && firstName(d.from) ? '<b>' + esc(firstName(d.from)) + ': </b>' : '');
   return `<div class="dlg${d.unread ? ' un' : ''}${anim ? ' list-in' : ''}${chatColor(d.peer) ? ' cc' : ''}" style="--i:${Math.min(i, 14)};--cc:${chatColor(d.peer) || 'transparent'}" data-peer="${d.peer}">
     ${avatarHTML(d.peer, d.name, d.photo)}
-    <div class="inf"><div class="top"><div class="nm">${esc(d.name)}${onlineDot(d)}</div><div class="tm">${isMuted(d.peer) ? '<span class="mi">' + ic('bell') + '</span>' : ''}${pinnedChats[d.peer] ? '<span title="Закреплённый чат" style="color:var(--acc);font-size:12px">●</span>' : ''}${tick}${fmtList(d.date)}</div></div>
+    <div class="inf"><div class="top"><div class="nm">${esc(d.name)}${onlineDot(d)}${IMP && IMP.has(d.peer) ? '<span class="impst">★</span>' : ''}</div><div class="tm">${isMuted(d.peer) ? '<span class="mi">' + ic('bell') + '</span>' : ''}${pinnedChats[d.peer] ? '<span title="Закреплённый чат" style="color:var(--acc);font-size:12px">●</span>' : ''}${tick}${fmtList(d.date)}</div></div>
     <div class="bot"><div class="pv">${(() => { const dr = lsGet('vkd_dr:' + me + ':' + d.peer, ''); return dr && dr.trim() ? '<span class="dr">Черновик:</span> ' + esc(dr.trim().slice(0, 80)) : pre + esc(d.text); })()}</div>${d.unread ? `<div class="badge">${d.unread > 999 ? '999+' : d.unread}</div>` : d.vkUnread && !settings.markRead ? '<i class="vkdot" title="Не прочитано в ВК"></i>' : ''}</div></div>
   </div>`;
 }
@@ -2918,11 +2918,13 @@ function startEdit(m){ editing = { mid: m.id, peer: curChat }; setEditUI(true, m
   const old = Date.now() / 1000 - m.date > 86400; const b = document.createElement('button'); b.className = 'row'; b.innerHTML = `<div class="ri g-blue">${ic('file')}</div><div class="rl">Изменить<small>${old ? 'ВК позволяет менять только в течение суток' : 'Изменение уйдёт в ВК'}</small></div>`;
   b.onclick = () => { closeMsgSheet(); if (old) return toast('Прошло больше суток: ВК не даст изменить'); startEdit(m); }; g.insertBefore(b, g.firstChild); }; })();
 async function sendText(){
-  const t = taEl.value.trim(); if (!t){ if (!lsGet('vkd_hint_voice', 0)){ lsSet('vkd_hint_voice', 1); toast('Удерживайте самолётик, чтобы записать голосовое'); } return; }
+  let t = taEl.value.trim(); if (!t){ if (!lsGet('vkd_hint_voice', 0)){ lsSet('vkd_hint_voice', 1); toast('Удерживайте самолётик, чтобы записать голосовое'); } return; }
   if (editing){ const ed = editing; if (!t) return toast('Сообщение не может быть пустым'); editing = null; setEditUI(false); taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + ed.peer, ''); cmpBox.classList.remove('has'); buzz(12);
     try { await api('messages.edit', { peer_id: ed.peer, message_id: ed.mid, message: t, keep_forward_messages: 1, keep_snippets: 1 }); toast('Изменено'); if (ed.peer === curChat) await afterSend(); }
     catch(e){ toast(errText(e)); } return; }
-  if (!curChat) return; const peer = curChat; taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); buzz(12); sendBtn.classList.add('fly'); setTimeout(() => sendBtn.classList.remove('fly'), 400);
+  if (!curChat) return; const peer = curChat;
+  { const g = await smartNightGate(peer, t); if (g && g.at){ t = smartPunct(t); schAdd(peer, t, g.at); taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); syncNative(); toast('Отправится утром'); return; } }
+  t = smartPunct(t); taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); buzz(12); sendBtn.classList.add('fly'); setTimeout(() => sendBtn.classList.remove('fly'), 400);
   try { await api('messages.send', { peer_id: peer, random_id: rid(), message: t, ...replyParams(peer) }); replySent(); if (peer === curChat) await afterSend(); }
   catch(e){ taEl.value = t; autosize(); cmpBox.classList.add('has'); toast(errText(e)); }
 }
@@ -3721,5 +3723,351 @@ setTimeout(statsCollect, 20000); setInterval(statsCollect, 40 * 60000);
 
 /* --- диагностика --- */
 $('row-diag') && $('row-diag').addEventListener('contextmenu', e => { e.preventDefault(); toast(diagInfo()); });
+
+
+/* ================= Build 48: умные функции ================= */
+const SMD = { replies: true, remind: true, remindMin: 60, important: true, unans: true, night: true, plans: true, activity: true, close: true, closeDays: 14, punct: false, punctDot: true, punctCap: false, summary: true, transcript: true };
+const SM = () => ({ ...SMD, ...(settings.smart || {}) });
+function smSet(k, v){ settings.smart = { ...SM(), [k]: v }; saveSettings(); }
+const DAY = 86400000, nowS = () => Date.now() / 1000;
+const inQuiet = () => { if (!settings.quiet) return false; const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = settings.qs == null ? 1380 : settings.qs, b = settings.qe == null ? 420 : settings.qe; return a > b ? (m >= a || m < b) : (m >= a && m < b); };
+const hm = m => p2(Math.floor(m / 60)) + ':' + p2(m % 60);
+
+/* --- тихие часы и важные чаты в уведомлениях --- */
+{ const _n = notify; notify = function(title, body, peer){ if (inQuiet() && !(peer && pinnedChats[peer])) return; if (peer && SM().important && IMP.has(+peer)) title = '★ ' + title; _n(title, body, peer); }; }
+
+/* --- автопунктуация --- */
+const NOPRE = new Set(['и', 'а', 'но', 'или', 'да', 'только', 'лишь', 'просто', 'даже', 'именно', 'не', 'ни', 'вот', 'же', 'то', 'ну', 'тем', 'более', 'тем более', 'причём', 'особенно']);
+const CHTO = new Set(['знаю', 'знаешь', 'знаете', 'думаю', 'думаешь', 'думаете', 'считаю', 'считаешь', 'говорю', 'говорил', 'говорила', 'сказал', 'сказала', 'сказали', 'скажи', 'понял', 'поняла', 'понимаю', 'понимаешь', 'видел', 'видела', 'вижу', 'слышал', 'слышала', 'слышу', 'надеюсь', 'уверен', 'уверена', 'кажется', 'казалось', 'жаль', 'рад', 'рада', 'помню', 'помнишь', 'представь', 'представляешь', 'смотри', 'оказалось', 'получается', 'ясно', 'понятно', 'так', 'заметил', 'заметила', 'решил', 'решила', 'написал', 'написала', 'пишет', 'обещаю', 'обещал', 'обещала', 'боюсь', 'сообщаю', 'напоминаю', 'проверь', 'выяснилось', 'главное', 'представьте', 'слышно', 'вдруг', 'будто']);
+const INTRO = ['ну', 'слушай', 'слушайте', 'кстати', 'например', 'короче', 'конечно', 'наверное', 'пожалуй', 'возможно', 'вообще-то', 'впрочем', 'итак', 'увы', 'к сожалению', 'к счастью', 'по-моему', 'во-первых', 'во-вторых', 'кроме того', 'таким образом', 'смотри', 'разумеется', 'безусловно', 'очевидно', 'вероятно', 'пожалуйста'];
+const QW = /^(кто|что|где|когда|куда|откуда|почему|зачем|как|какой|какая|какие|какое|каких|сколько|чей|разве|неужели|можно|можешь|сможешь|будешь|хочешь|есть|правда ли)(?=\s|$|[,!.?])/i;
+function punctLine(s){
+  let x = s.replace(/[ \t]+/g, ' ').trim(); if (!x) return s;
+  x = x.replace(/\s+([,.!?;:])(?!\)|[DPdpOo])/g, '$1');
+  x = x.replace(/,(?=[^\s\d)\]"»,])/g, ', ').replace(/;(?=[^\s)])/g, '; ');
+  x = x.replace(/([.!?])(?=[А-ЯЁA-Z][а-яёa-z])/g, '$1 ');
+  x = x.replace(/,{2,}/g, ',').replace(/,\s*([.!?…])/g, '$1').replace(/^[,;]\s*/, '');
+  x = x.replace(/(^|\s)(в|на|с|к|по|из|за|от|до|у)\s*,\s+/gi, '$1$2 ');
+  const prevW = (str, end) => ((str.slice(0, end).match(/([а-яёa-z-]+)$/i) || [])[1] || '').toLowerCase();
+  x = x.replace(/([а-яёa-z0-9)»"])\s+(а|но|однако|зато|хотя|чтобы|потому что|поэтому|так как|который|которая|которое|которые|которую|которого|которой|которым|которых|будто|словно|как будто|что)(?=\s|$)/gi, (m, p, w, off, str) => {
+    const pw = prevW(str, off + 1), lw = w.toLowerCase(); if (!pw) return m;
+    if (lw === 'что'){ return CHTO.has(pw) ? p + ', ' + w : m; }
+    if (NOPRE.has(pw)) return m;
+    if (/^(а|но|зато|однако)$/.test(lw) && /[.!?,:;]$/.test(str.slice(0, off + 1))) return m;
+    return p + ', ' + w;
+  });
+  x = x.replace(/^(привет|здравствуй|здравствуйте|добрый день|доброе утро|добрый вечер|хай|салют)(\s+)(?=\S)/i, (m, g, sp, off, str) => /[А-ЯЁ]/.test(str[off + m.length]) ? g + ', ' : m);
+  x = x.replace(new RegExp('(^|[.!?]\\s+)(' + INTRO.join('|') + ')(\\s+)(?=[а-яёa-z])', 'gi'), (m, a, w, sp) => a + w + ',' + sp);
+  x = x.replace(/,\s*,/g, ',');
+  return x;
+}
+function smartPunct(t){
+  const S = SM(); if (!S.punct) return t;
+  if (/https?:\/\/|www\.|[@#]\w|^\/|`|\{|\}|<|>/.test(t)) return t;
+  let out = t.split('\n').map(punctLine).join('\n').trim();
+  const words = out.split(/\s+/).filter(Boolean);
+  if (S.punctCap) out = out.replace(/^(\s*)([а-яёa-z])/, (m, a, b) => a + b.toUpperCase());
+  if (S.punctDot && !/[.!?…)(\]\u{1F300}-\u{1FAFF}\u2600-\u27BF]$/u.test(out) && /[а-яёa-z0-9]$/i.test(out)){
+    const last = out.split(/[.!?]\s+/).pop();
+    if (QW.test(last.trim()) || /\sли(\s|$)/i.test(last)) out += '?';
+    else if (words.length >= 4) out += '.';
+  }
+  return out;
+}
+window.smartPunct = smartPunct;
+
+/* --- авто-отложка ночью --- */
+function nextMorning(){ const d = new Date(), qe = settings.qe == null ? 420 : settings.qe, t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, qe, 0); if (t <= d) t.setDate(t.getDate() + 1); return t.getTime(); }
+function smartNightGate(peer, text){
+  const S = SM(), nightKey = 'vkd_ng:' + me + ':' + peer + ':' + new Date().toDateString();
+  if (!S.night || !inQuiet() || pinnedChats[peer] || lsGet(nightKey, 0) || text.length < 2) return Promise.resolve('send');
+  lsSet(nightKey, 1);
+  return new Promise(res => {
+    const at = nextMorning();
+    openSheetHTML(`<h3>Сейчас ночь</h3><p class="note" style="margin:0 0 12px">${esc(nmOf(peer))} может спать. Отправить сообщение утром, в ${hm(settings.qe == null ? 420 : settings.qe)}?</p><div class="hed-two"><button data-n="now">Сейчас</button><button class="pri" data-n="sch">Утром</button></div><button class="dm-it" data-n="off" style="margin-top:6px;justify-content:center;opacity:.7">Больше не предлагать</button>`, ev => {
+      const b = ev.target.closest('[data-n]'); if (!b) return; const k = b.dataset.n; done = true;
+      if (k === 'off') smSet('night', false);
+      closeMsgSheet(); res(k === 'sch' ? { at } : 'send');
+    });
+    let done = false; $('msg-backdrop').addEventListener('click', () => { if (!done){ done = true; res('send'); } }, { once: true });
+  });
+}
+
+/* --- умные ответы --- */
+const repBox = document.createElement('div'); repBox.id = 'smart-rep'; cmpBox.parentNode.insertBefore(repBox, cmpBox);
+function smartReplies(){
+  const S = SM(); if (!S.replies || !curChat || editing) return [];
+  const last = [...chatAll].reverse().find(m => !m.action && m.date); if (!last || isOut(last) || !last.text) return [];
+  if (nowS() - last.date > 2 * 86400) return [];
+  const t = last.text.toLowerCase().trim(), r = [];
+  if (/^(привет|здравств|добрый|доброе|хай|салют|здарова|приветствую)/.test(t)) r.push('Привет!', 'Привет, как дела?');
+  if (/(как дела|как ты|как жизнь|что нового|как поживаешь)/.test(t)) r.push('Хорошо, а у тебя?', 'Всё отлично', 'Нормально');
+  if (/(спасибо|благодарю|спс|благодарен)/.test(t)) r.push('Пожалуйста', 'Не за что');
+  if (/(извин|прости|сорри)/.test(t)) r.push('Ничего страшного', 'Всё нормально');
+  if (/(во сколько|когда|в какое время)/.test(t)) r.push('Сегодня вечером', 'Завтра', 'Напишу позже');
+  if (/(встретимся|увидимся|созвонимся|давай|пойд[её]м|погуляем|сходим)/.test(t)) r.push('Давай', 'Давай позже', 'Не получится');
+  if (/\?\s*$/.test(t) || /(можешь|сможешь|будешь|придёшь|пойдёшь|хочешь|готов|свободен|успеешь|видел|получил|нужно|надо)/.test(t)) r.push('Да', 'Нет', 'Пока не знаю');
+  if (/(доброй ночи|спокойной ночи|споки)/.test(t)) r.push('Спокойной ночи');
+  const freq = {}; chatAll.filter(m => isOut(m) && m.text && m.text.length >= 2 && m.text.length <= 24 && !/https?:/.test(m.text)).slice(-200).forEach(m => { const k = m.text.trim(); freq[k] = (freq[k] || 0) + 1; });
+  const fr = Object.entries(freq).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const out = []; [...r, ...fr, 'Хорошо', 'Понял', 'Сейчас отвечу'].forEach(x => { if (!out.some(y => y.toLowerCase() === x.toLowerCase())) out.push(x); });
+  return out.slice(0, 3);
+}
+let repKey = '';
+setInterval(() => {
+  if (screen !== 'chat') { if (repBox.innerHTML){ repBox.innerHTML = ''; repKey = ''; } return; }
+  const last = chatAll[chatAll.length - 1], key = curChat + ':' + (last ? last.id : 0) + ':' + (taEl.value ? 1 : 0) + SM().replies;
+  if (key === repKey) return; repKey = key;
+  const r = taEl.value.trim() ? [] : smartReplies();
+  repBox.innerHTML = r.map(x => `<button data-r="${esc(x)}">${esc(x)}</button>`).join(''); repBox.classList.toggle('on', r.length > 0);
+}, 1000);
+repBox.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; taEl.value = b.dataset.r; taEl.dispatchEvent(new Event('input')); taEl.focus(); buzz(8); });
+
+/* --- работа с кэшем чатов --- */
+let _smc = { t: 0, v: null };
+async function smCache(force){ if (!force && _smc.v && Date.now() - _smc.t < 60000) return _smc.v; const v = await readCachedChats(); _smc = { t: Date.now(), v }; return v; }
+const rowsOf = c => (c.items || []).filter(m => !m.action && m.date).slice().sort((a, b) => a.date - b.date);
+const isUser = p => p > 0 && p < 2e9;
+
+/* --- важные чаты --- */
+var IMP = new Set();
+async function refreshImportant(){
+  if (!acc || !SM().important) { IMP = new Set(); return; }
+  try {
+    const cs = await smCache(true), lim = nowS() - 30 * 86400, sc = [];
+    cs.forEach(c => { if (!isUser(c.peer)) return; const n = rowsOf(c).filter(m => m.date > lim).length; if (n >= 25 || pinnedChats[c.peer]) sc.push([c.peer, n + (pinnedChats[c.peer] ? 40 : 0)]); });
+    const nx = new Set(sc.sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => +x[0]));
+    const ch = nx.size !== IMP.size || [...nx].some(x => !IMP.has(x)); IMP = nx;
+    if (ch){ renderDialogs(); markImportantHome(); }
+  } catch(e){}
+}
+function markImportantHome(){
+  const box = $('recent'); if (!box || !SM().important) return;
+  const items = [...box.querySelectorAll('.rc[data-peer]')], imp = items.filter(x => IMP.has(+x.dataset.peer));
+  imp.reverse().forEach(x => { x.classList.add('imp'); box.insertBefore(x, box.firstChild); });
+}
+{ const _rh2 = renderHome; renderHome = async function(){ await _rh2(); markImportantHome(); }; }
+setTimeout(refreshImportant, 22000); setInterval(refreshImportant, 15 * 60000);
+
+/* --- баннер умных напоминаний --- */
+let barBusy = false;
+function smartBar(html, acts, key){
+  const old = $('smart-bar'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'smart-bar';
+  el.innerHTML = `<div class="sb-t">${html}</div><div class="sb-a">${acts.map(([k, l, cls]) => `<button data-s="${k}" class="${cls || ''}">${l}</button>`).join('')}</div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('in')); barBusy = true; buzz(10);
+  const close = () => { el.classList.remove('in'); setTimeout(() => el.remove(), 350); barBusy = false; };
+  el.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; close(); key(b.dataset.s); });
+  setTimeout(() => { if (el.isConnected && barBusy){ close(); } }, 30000);
+}
+const remKey = () => 'vkd_rem:' + me, snKey = () => 'vkd_sn:' + me;
+let lastBar = 0;
+function smartRemindTick(){
+  if (!acc || !appActive || barBusy || screen === 'login' || !$('lock').classList.contains('hidden') || inQuiet() || Date.now() - lastBar < 20 * 60000) return;
+  const S = SM(), rem = lsGet(remKey(), {}), sn = lsGet(snKey(), {});
+  if (S.remind){
+    const c = dialogs.find(d => d.type !== 'group' && isUser(d.peer) && !d.out && !d.unread && d.lastId && rem[d.peer] !== d.lastId && (sn[d.peer] || 0) < Date.now() && d.peer !== curChat && !isMuted(d.peer) && d.text && nowS() - d.date > S.remindMin * 60 && nowS() - d.date < 3 * 86400);
+    if (c){
+      lastBar = Date.now();
+      smartBar(`Вы не ответили: <b>${esc(c.name)}</b><small>${esc((c.text || '').slice(0, 70))}</small>`, [['open', 'Ответить', 'pri'], ['h1', 'Через час'], ['eve', 'Вечером'], ['tom', 'Завтра'], ['no', 'Не напоминать']], k => {
+        const r = lsGet(remKey(), {}), s = lsGet(snKey(), {});
+        if (k === 'open'){ r[c.peer] = c.lastId; lsSet(remKey(), r); prevScreen = screen === 'home' ? 'home' : 'main'; openChat(c.peer); return; }
+        if (k === 'no'){ r[c.peer] = c.lastId; lsSet(remKey(), r); return; }
+        const d = new Date(); let t;
+        if (k === 'h1') t = Date.now() + 3600000; else if (k === 'eve'){ d.setHours(19, 0, 0, 0); t = d > new Date() ? d.getTime() : Date.now() + 2 * 3600000; } else { d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); t = d.getTime(); }
+        s[c.peer] = t; lsSet(snKey(), s); toast('Напомню позже');
+      });
+      return;
+    }
+  }
+  if (S.close){
+    const day = new Date().toDateString(), seen = lsGet('vkd_cl:' + me, {});
+    if (seen.day !== day){
+      const c = closeList()[0];
+      if (c){
+        lastBar = Date.now(); lsSet('vkd_cl:' + me, { day });
+        smartBar(`Вы давно не писали: <b>${esc(nmOf(c.peer))}</b><small>${Math.floor((nowS() - c.date) / 86400)} дн. без сообщений</small>`, [['open', 'Написать', 'pri'], ['no', 'Позже']], k => { if (k === 'open'){ prevScreen = screen === 'home' ? 'home' : 'main'; openChat(c.peer); } });
+      }
+    }
+  }
+}
+function closeList(){
+  const S = SM(), lim = S.closeDays * 86400; const cnt = lsGet('vkd_cnt:' + me, {});
+  return dialogs.filter(d => isUser(d.peer) && d.type !== 'group' && (cnt[d.peer] || 0) >= 40 && nowS() - d.date > lim && nowS() - d.date < 365 * 86400).sort((a, b) => (cnt[b.peer] || 0) - (cnt[a.peer] || 0)).slice(0, 20);
+}
+async function refreshCounts(){
+  try { const cs = await smCache(true), lim = nowS() - 90 * 86400, o = {}; cs.forEach(c => { o[c.peer] = rowsOf(c).filter(m => m.date > lim).length; }); lsSet('vkd_cnt:' + me, o); } catch(e){}
+}
+setInterval(smartRemindTick, 3 * 60000); setTimeout(smartRemindTick, 35000);
+setTimeout(refreshCounts, 40000); setInterval(refreshCounts, 30 * 60000);
+
+/* --- списки: вопросы, планы, лучшее время, близкие --- */
+function smList(title, html){
+  openSub(title, html);
+  $('sub-body').onclick = e => {
+    const d = e.target.closest('[data-done]'); if (d){ const o = lsGet('vkd_plans:' + me, {}); if (o[d.dataset.done]) delete o[d.dataset.done]; else o[d.dataset.done] = 1; lsSet('vkd_plans:' + me, o); openPlans(); return; }
+    const p = e.target.closest('[data-peer]'); if (!p) return; const peer = +p.dataset.peer, mid = +(p.dataset.mid || 0);
+    closePanel('sub-panel'); closePanel('settings-panel'); show('main', false); openChat(peer).then(() => { if (mid) setTimeout(() => jumpTo(mid), 700); });
+  };
+}
+const collectNote = () => SC.run ? `<p class="note" style="margin:8px 16px">История чатов ещё собирается: ${SC.done} из ${SC.total}. Список дополнится.</p>` : '';
+async function openQuestions(){
+  const cs = await smCache(true), lim = nowS() - 21 * 86400, mine = [], theirs = [];
+  cs.forEach(c => {
+    const r = rowsOf(c); r.forEach((m, i) => {
+      if (m.date < lim || !m.text || m.text.indexOf('?') < 0 || m.text.length < 5) return;
+      const later = r.slice(i + 1);
+      if (isOut(m)){ if (!later.some(x => !isOut(x)) && isUser(c.peer)) mine.push({ peer: c.peer, m }); }
+      else if (!later.some(x => isOut(x))) theirs.push({ peer: c.peer, m });
+    });
+  });
+  const row = x => rowOf(x.peer, nmOf(x.peer), esc((x.m.text || '').replace(/\n/g, ' ').slice(0, 90)) + ' · ' + fmtAgo(nowS() - x.m.date) + ' назад').replace('<button class="row" data-peer="' + x.peer + '"', '<button class="row" data-peer="' + x.peer + '" data-mid="' + x.m.id + '"');
+  const sec = (t, a) => `<div class="label" style="padding:12px 20px 6px">${t} · ${a.length}</div><div class="grp">${a.length ? a.sort((p, q) => q.m.date - p.m.date).slice(0, 40).map(row).join('') : '<div class="nothing" style="padding:16px">Пусто</div>'}</div>`;
+  smList('Вопросы без ответа', collectNote() + sec('Вам не ответили', mine) + sec('Вы не ответили', theirs));
+}
+const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const WDN = { 'понедельник': 1, 'вторник': 2, 'среду': 3, 'четверг': 4, 'пятницу': 5, 'субботу': 6, 'воскресенье': 0 };
+const INTENT = /(встреч|созвон|договор|приду|придём|прид[её]м|сделаю|сделаем|отправлю|скину|напомни|надо|нужно|буду|будем|пойд[её]м|пойду|заберу|купить|купи|позвон|напиш|собрани|экзамен|сдать|день рождения|дедлайн|срок|зайду|заеду|увидимся|созвонимся|жду|приеду|приедем|прилет|вылет)/;
+function parsePlan(text, ts){
+  const t = text.toLowerCase(); if (t.length < 6 || !INTENT.test(t)) return null;
+  const b = new Date(ts * 1000); b.setHours(0, 0, 0, 0); let d = null, m;
+  const add = n => { const x = new Date(b); x.setDate(x.getDate() + n); return x; };
+  if (/послезавтра/.test(t)) d = add(2);
+  else if (/завтра/.test(t)) d = add(1);
+  else if (/сегодня/.test(t)) d = add(0);
+  else if ((m = t.match(/через\s+(\d+|пару|несколько)?\s*(дн|день|дня|дней|недел)/))) { const n = isNaN(+m[1]) ? 2 : +m[1]; d = add(/недел/.test(m[2]) ? n * 7 : n); }
+  else if ((m = t.match(/(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/))) { d = new Date(b.getFullYear(), MON.indexOf(m[2]), +m[1]); if (d < add(-30)) d.setFullYear(d.getFullYear() + 1); }
+  else if ((m = t.match(/(?:^|\s)(?:в|на|до|к)\s+(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?(?!\d)/)) && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12) { d = new Date(m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : b.getFullYear(), +m[2] - 1, +m[1]); if (!m[3] && d < add(-30)) d.setFullYear(d.getFullYear() + 1); }
+  else if ((m = t.match(/(?:в|на|до|к)\s+(понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)/))) { const wd = WDN[m[1]]; let n = (wd - b.getDay() + 7) % 7; if (!n) n = 7; d = add(n); }
+  if (!d) return null;
+  let allDay = true, h;
+  if ((m = t.match(/(?:в|к|до|около|с)\s*(\d{1,2})[:.](\d{2})/))) { d.setHours(+m[1], +m[2]); allDay = false; }
+  else if ((m = t.match(/(?:в|к|до|около)\s*(\d{1,2})\s*(час|ч(?=\s|$)|утра|вечера|дня|ночи)/))) { h = +m[1]; if (/вечера|дня/.test(m[2]) && h < 12) h += 12; d.setHours(h, 0); allDay = false; }
+  return { when: d.getTime(), allDay };
+}
+async function openPlans(){
+  const cs = await smCache(true), lim = nowS() - 45 * 86400, list = [], done = lsGet('vkd_plans:' + me, {});
+  cs.forEach(c => rowsOf(c).forEach(m => { if (m.date < lim || !m.text) return; const p = parsePlan(m.text, m.date); if (p) list.push({ key: c.peer + ':' + m.id, peer: c.peer, m, ...p }); }));
+  const up = list.filter(x => !done[x.key] && x.when >= Date.now() - 36 * 3600000).sort((a, b) => a.when - b.when), dn = list.filter(x => done[x.key]).sort((a, b) => b.when - a.when).slice(0, 15);
+  const fd = x => { const d = new Date(x.when); return d.getDate() + ' ' + MON[d.getMonth()] + (x.allDay ? '' : ', ' + hm(d.getHours() * 60 + d.getMinutes())); };
+  const row = (x, isDone) => `<div class="pl-row${isDone ? ' dn' : ''}"><button class="pl-ck" data-done="${esc(x.key)}">${ic('check')}</button><button class="pl-tx" data-peer="${x.peer}" data-mid="${x.m.id}"><b>${esc((x.m.text || '').replace(/\n/g, ' ').slice(0, 110))}</b><small>${fd(x)} · ${esc(nmOf(x.peer))}${x.when < Date.now() - 3600000 && !isDone ? ' · просрочено' : ''}</small></button></div>`;
+  smList('Договорённости и планы', collectNote() + `<div class="label" style="padding:12px 20px 6px">Предстоит · ${up.length}</div><div class="grp">${up.length ? up.map(x => row(x, false)).join('') : '<div class="nothing" style="padding:16px">Пока ничего не найдено</div>'}</div>${dn.length ? `<div class="label" style="padding:12px 20px 6px">Выполнено</div><div class="grp">${dn.map(x => row(x, true)).join('')}</div>` : ''}`);
+}
+function peerActivity(rows, peer){
+  const lim = nowS() - 90 * 86400, hrs = new Array(24).fill(0); let n = 0;
+  rows.forEach(m => { if (m.date > lim && !isOut(m)){ hrs[new Date(m.date * 1000).getHours()]++; n++; } });
+  if (n < 8) return null;
+  let best = 0, bi = 0; for (let h = 0; h < 24; h++){ const s = hrs[h] + hrs[(h + 1) % 24] + hrs[(h + 2) % 24]; if (s > best){ best = s; bi = h; } }
+  const dl = []; for (let i = 0; i < rows.length - 1; i++){ if (isOut(rows[i]) && !isOut(rows[i + 1]) && rows[i + 1].date - rows[i].date < 43200 && rows[i].date > lim) dl.push(rows[i + 1].date - rows[i].date); }
+  dl.sort((a, b) => a - b); const med = dl.length >= 4 ? dl[Math.floor(dl.length / 2)] : null;
+  return { from: bi, to: (bi + 3) % 24, med, n };
+}
+async function openBestTime(){
+  const cs = await smCache(true), res = [];
+  cs.filter(c => isUser(c.peer)).forEach(c => { const a = peerActivity(rowsOf(c), c.peer); if (a) res.push({ peer: c.peer, ...a }); });
+  res.sort((a, b) => b.n - a.n);
+  smList('Лучшее время написать', collectNote() + `<div class="grp">${res.length ? res.slice(0, 30).map(r => rowOf(r.peer, nmOf(r.peer), `обычно пишет с ${p2(r.from)}:00 до ${p2(r.to)}:00${r.med ? ' · отвечает за ' + fmtWait(r.med) : ''}`)).join('') : '<div class="nothing" style="padding:16px">Недостаточно истории</div>'}</div>`);
+}
+async function openClose(){
+  const l = closeList();
+  smList('Давно не писали', `<p class="note" style="margin:8px 16px">Люди, с которыми вы активно переписывались последние 90 дней, но не писали больше ${SM().closeDays} дн.</p><div class="grp">${l.length ? l.map(d => rowOf(d.peer, d.name, Math.floor((nowS() - d.date) / 86400) + ' дн. без сообщений')).join('') : '<div class="nothing" style="padding:16px">Все близкие на связи</div>'}</div>`);
+}
+
+/* --- Коротко о чате --- */
+const STOPW = new Set('это как так что для или все всё его еще ещё если когда тоже есть было быть будет только очень просто можно надо нужно меня тебя тебе мне мной там тут вот вас вам нас нам они она оно мой твой свой этот этого этой этом такой такая уже даже потом после перед через чтобы потому почему хотя либо ведь один одна нет да ну а но и в на не из за по от до под над при про без чем кто где куда зачем ничего себя были была были будет буду будешь'.split(' '));
+async function openSummary(peer){
+  openSub('Коротко: ' + nmOf(peer), '<div class="nothing">Читаем всю переписку…</div>');
+  let items = [];
+  try { await ensureHistory(peer); const c = await DB.get('chats', ck(peer)); items = c && c.items ? rowsOf(c) : []; } catch(e){}
+  if (peer === curChat){ const have = new Set(items.map(x => x.id)); chatAll.forEach(m => { if (!m.action && m.date && !have.has(m.id)) items.push(m); }); items.sort((a, b) => a.date - b.date); }
+  if (!items.length){ $('sub-body').innerHTML = emptyHTML('chat', 'Нет сообщений', 'История чата недоступна'); return; }
+  const out = items.filter(isOut).length, inn = items.length - out, first = items[0].date, last = items[items.length - 1].date, days = Math.max(1, Math.round((last - first) / 86400));
+  const perDay = {}, words = {}; let links = 0, voices = 0, photos = 0;
+  items.forEach(m => { const k = dkey(m.date); perDay[k] = (perDay[k] || 0) + 1; if (m.text){ if (/https?:\/\//.test(m.text)) links++; m.text.toLowerCase().replace(/[^а-яёa-z\s-]/g, ' ').split(/\s+/).forEach(w => { if (w.length >= 4 && !STOPW.has(w)) words[w] = (words[w] || 0) + 1; }); } (m.attachments || []).forEach(a => { if (a.type === 'audio_message') voices++; else if (a.type === 'photo') photos++; }); });
+  const bd = Object.entries(perDay).sort((a, b) => b[1] - a[1])[0], tw = Object.entries(words).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const lim = last - 14 * 86400, recent = items.filter(m => m.date > lim);
+  const qs = items.filter((m, i) => m.date > last - 21 * 86400 && m.text && m.text.includes('?') && !items.slice(i + 1).some(x => isOut(x) !== isOut(m))).slice(-4);
+  const pl = []; items.forEach(m => { if (m.date > last - 30 * 86400 && m.text){ const p = parsePlan(m.text, m.date); if (p && p.when >= Date.now() - 86400000) pl.push({ m, ...p }); } });
+  const D = ts => { const d = new Date(ts * 1000); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); };
+  const gist = recent.slice(-6).map(m => `<div class="sm-g${isOut(m) ? ' o' : ''}"><b>${isOut(m) ? 'Вы' : esc(firstName(m.from_id) || nmOf(peer))}:</b> ${esc((m.text || preview(m) || 'вложение').replace(/\n/g, ' ').slice(0, 110))}</div>`).join('');
+  $('sub-body').innerHTML = `<div class="pad">
+    <div class="cd"><div class="cd-h">Итого</div><p class="sm-p">Переписка с ${D(first)} по ${D(last)} (${days} дн.): ${fmtN(items.length)} ${plural(items.length, 'сообщение', 'сообщения', 'сообщений')}, из них ${fmtN(out)} от вас и ${fmtN(inn)} от собеседника. В среднем ${(items.length / days).toFixed(1).replace('.', ',')} в день.${bd ? ` Самый активный день: ${bd[0].split('-').reverse().join('.')} (${bd[1]}).` : ''}</p>
+      <p class="sm-p">Ссылок: ${links}, голосовых: ${voices}, фото: ${photos}.</p></div>
+    ${tw.length ? `<div class="cd"><div class="cd-h">О чём чаще всего</div><div class="chips-row" style="flex-wrap:wrap">${tw.map(([w, n]) => `<span class="pill">${esc(w)} · ${n}</span>`).join('')}</div></div>` : ''}
+    ${gist ? `<div class="cd"><div class="cd-h">Последнее за 2 недели · ${recent.length}</div>${gist}</div>` : ''}
+    ${qs.length ? `<div class="cd"><div class="cd-h">Открытые вопросы</div>${qs.map(m => `<div class="sm-g${isOut(m) ? ' o' : ''}"><b>${isOut(m) ? 'Вы' : 'Собеседник'}:</b> ${esc(m.text.replace(/\n/g, ' ').slice(0, 120))}</div>`).join('')}</div>` : ''}
+    ${pl.length ? `<div class="cd"><div class="cd-h">Договорённости</div>${pl.slice(-5).map(p => `<div class="sm-g">${esc(p.m.text.replace(/\n/g, ' ').slice(0, 120))}<small> · ${new Date(p.when).getDate()} ${MON[new Date(p.when).getMonth()]}</small></div>`).join('')}</div>` : ''}</div>`;
+}
+{ const _oci = openChatInfo; openChatInfo = async function(){ await _oci(); const body = $('chat-info-body'), S = SM(); if (!body || !curChat || body.querySelector('.sm-ci')) return;
+  let extra = ''; if (S.summary) extra += `<button class="row sm-ci" data-ci2="sum"><div class="ri g-violet">${ic('file')}</div><div class="rl">Коротко о чате<small>Пересказ всей переписки</small></div></button>`;
+  if (S.activity && isUser(curChat)){ try { const cs = await smCache(); const c = cs.find(x => x.peer === curChat), a = c && peerActivity(rowsOf(c), curChat); if (a) extra += `<div class="row sm-ci"><div class="ri g-teal">${ic('clock')}</div><div class="rl">Лучшее время написать<small>обычно пишет с ${p2(a.from)}:00 до ${p2(a.to)}:00${a.med ? ' · отвечает за ' + fmtWait(a.med) : ''}</small></div></div>`; } catch(e){} }
+  if (extra) body.insertAdjacentHTML('afterbegin', `<div class="grp" style="margin:10px 16px">${extra}</div>`); }; }
+document.addEventListener('click', e => { const b = e.target.closest('[data-ci2="sum"]'); if (b && curChat) openSummary(curChat); });
+
+/* --- расшифровка голосовых: кнопка Тт --- */
+function addTT(root){
+  if (!SM().transcript) return;
+  root.querySelectorAll('.voicec:not([data-tt])').forEach(v => { v.dataset.tt = '1'; v.insertAdjacentHTML('beforeend', '<button class="tt-btn" aria-label="Расшифровать">Тт</button>'); });
+}
+new MutationObserver(() => addTT($('msgs'))).observe($('msgs'), { childList: true, subtree: true });
+const trOf = m => { const a = (m.attachments || []).find(x => x.type === 'audio_message'); return a ? a.audio_message : null; };
+async function showTranscript(btn){
+  const mEl = btn.closest('.m'), mid = mEl && +mEl.dataset.mid; if (!mid) return;
+  let m = chatAll.find(x => x.id === mid), o = m && trOf(m), cell = btn.closest('.voicec'), box = cell.nextElementSibling && cell.nextElementSibling.classList.contains('tt-box') ? cell.nextElementSibling : null;
+  if (box){ box.remove(); return; }
+  box = document.createElement('div'); box.className = 'tt-box'; box.textContent = 'Расшифровываем…'; cell.after(box); btn.classList.add('busy');
+  const txt = x => (x && x.transcript) ? String(x.transcript).trim() : '';
+  for (let i = 0; i < 7; i++){
+    if (txt(o)){ box.textContent = txt(o); btn.classList.remove('busy'); return; }
+    if (i === 0 || (o && o.transcript_state === 'in_progress') || !o || !o.transcript_state){
+      try { const r = await api('messages.getById', { message_ids: mid, extended: 0 }); const it = r.items && r.items[0]; if (it){ o = trOf(it) || o; if (m && it.attachments) m.attachments = it.attachments; } } catch(e){}
+    }
+    if (txt(o)) continue;
+    if (o && o.transcript_state === 'done' && !txt(o)){ box.textContent = 'В голосовом не распознана речь'; btn.classList.remove('busy'); return; }
+    if (i >= 1 && !(o && o.transcript_state === 'in_progress')) break;
+    box.textContent = 'ВК расшифровывает…'; await sleep(2000);
+  }
+  btn.classList.remove('busy');
+  box.textContent = txt(o) || 'ВК не вернул расшифровку для этого сообщения. Вероятно, она недоступна для этого токена или сообщения';
+}
+$('msgs').addEventListener('click', e => { const b = e.target.closest('.tt-btn'); if (!b) return; e.stopImmediatePropagation(); e.preventDefault(); buzz(8); showTranscript(b); }, true);
+
+/* --- меню «Умные функции» --- */
+function openSmart(){
+  const S = SM(), sw = (k, t, d) => `<label class="line"><span>${t}${d ? `<small>${d}</small>` : ''}</span><span class="switch"><input type="checkbox" data-sm="${k}" ${S[k] ? 'checked' : ''}><span></span></span></label>`;
+  const sel = (k, arr) => `<select data-smv="${k}">${arr.map(([v, l]) => `<option value="${v}" ${String(S[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const go = (k, ico, t, d) => `<button class="row" data-sml="${k}"><div class="ri g-blue">${ic(ico)}</div><div class="rl">${t}<small>${d}</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>`;
+  openSub('Умные функции', `<div class="pad">
+    <p class="note" style="margin:0 0 10px">Всё считается на устройстве по вашим сохранённым чатам. Данные никуда не отправляются.</p>
+    <div class="cd"><div class="cd-h">В переписке</div>
+      ${sw('replies', 'Умные ответы', 'Быстрые варианты над полем ввода, с учётом ваших частых фраз')}
+      ${sw('punct', 'Автопунктуация', 'При отправке тихо расставляет запятые и знаки препинания')}
+      ${S.punct ? `${sw('punctDot', 'Точка и вопросительный знак в конце', 'Для сообщений от четырёх слов и вопросов')}${sw('punctCap', 'Заглавная буква в начале')}` : ''}
+      ${sw('summary', 'Коротко о чате', 'Пересказ всей переписки в информации о чате')}
+      ${sw('transcript', 'Расшифровка голосовых', 'Кнопка «Тт» рядом с голосовым сообщением')}</div>
+    <div class="cd"><div class="cd-h">Напоминания</div>
+      ${sw('remind', 'Напоминание об ответе', 'Если прочитали и не ответили')}
+      ${S.remind ? `<label class="line"><span>Напомнить через</span>${sel('remindMin', [[30, '30 мин'], [60, '1 час'], [120, '2 часа'], [240, '4 часа']])}</label>` : ''}
+      ${sw('close', 'Напоминание о близких', 'Если давно не писали тем, с кем много общались')}
+      ${S.close ? `<label class="line"><span>Порог</span>${sel('closeDays', [[7, '7 дней'], [14, '14 дней'], [30, '30 дней'], [60, '60 дней']])}</label>` : ''}</div>
+    <div class="cd"><div class="cd-h">Ночь</div>
+      <label class="line"><span>Тихие часы<small>Без уведомлений, кроме закреплённых</small></span><span class="switch"><input type="checkbox" data-quiet="1" ${settings.quiet ? 'checked' : ''}><span></span></span></label>
+      ${settings.quiet ? `<div class="line"><span>С</span><input type="time" data-qt="qs" value="${hm(settings.qs == null ? 1380 : settings.qs)}"><span>до</span><input type="time" data-qt="qe" value="${hm(settings.qe == null ? 420 : settings.qe)}"></div>` : ''}
+      ${sw('night', 'Отложка ночью', 'Предложит отправить утром, один раз за ночь для чата')}</div>
+    <div class="cd"><div class="cd-h">Важное</div>
+      ${sw('important', 'Важные чаты', 'С кем вы общаетесь чаще: звёздочка, выше в «Недавних» и в уведомлениях')}
+      ${sw('unans', 'Вопросы без ответа')}${sw('plans', 'Договорённости и планы', 'Даты и дела из переписки')}${sw('activity', 'Лучшее время написать')}</div>
+    <div class="grp" style="margin-top:6px">${go('unans', 'chat', 'Вопросы без ответа', 'Ваши и адресованные вам')}${go('plans', 'clock', 'Договорённости и планы', 'Список с отметками')}${go('best', 'users', 'Лучшее время написать', 'Когда контакты обычно онлайн')}${go('close', 'heart', 'Давно не писали', 'Близкие контакты')}</div></div>`);
+  const b = $('sub-body');
+  b.onchange = e => {
+    const t = e.target;
+    if (t.dataset.sm){ smSet(t.dataset.sm, t.checked); if (['punct', 'remind', 'close'].includes(t.dataset.sm)) openSmart(); if (t.dataset.sm === 'important') refreshImportant(); repKey = ''; }
+    else if (t.dataset.smv) smSet(t.dataset.smv, +t.value);
+    else if (t.dataset.quiet){ settings.quiet = t.checked; saveSettings(); syncNative(); openSmart(); }
+    else if (t.dataset.qt){ const [h, m] = t.value.split(':').map(Number); settings[t.dataset.qt] = h * 60 + m; saveSettings(); syncNative(); }
+  };
+  b.onclick = e => { const g = e.target.closest('[data-sml]'); if (!g) return; const k = g.dataset.sml; if (k === 'unans') openQuestions(); else if (k === 'plans') openPlans(); else if (k === 'best') openBestTime(); else if (k === 'close') openClose(); };
+}
+$('row-smart') && ($('row-smart').onclick = openSmart);
 
 })();
