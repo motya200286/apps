@@ -2325,12 +2325,12 @@ $('msg-backdrop').onclick = closeMsgSheet;
 /* ---- жесты: свайп назад, свайп по чату ---- */
 (() => {
   let sx = 0, sy = 0, edge = false;
-  document.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; edge = sx < 22 && e.touches.length === 1; }, { passive: true });
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; edge = (sx < 22 || sx > innerWidth - 22) && e.touches.length === 1; }, { passive: true });
   document.addEventListener('touchend', e => {
     if (!edge) return; edge = false; const t = e.changedTouches[0];
-    if (t.clientX - sx < 70 || Math.abs(t.clientY - sy) > 60) return;
+    const dxs = t.clientX - sx; if ((sx < 22 ? dxs < 70 : dxs > -70) || Math.abs(t.clientY - sy) > 60) return;
     if (!$('lock').classList.contains('hidden')) return;
-    if (topPanel() || screen === 'chat') goBack();
+    if (topPanel() || screen === 'chat' || screen === 'main' || document.querySelector('.sheet.open') || $('msg-sheet').classList.contains('open')) goBack();
   }, { passive: true });
   const box = $('list'); let row = null, x0 = 0, y0 = 0, dx = 0, moved = false, supp = 0;
   box.addEventListener('touchstart', e => { row = e.target.closest('.dlg'); if (!row) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; moved = false; }, { passive: true });
@@ -3280,7 +3280,7 @@ async function syncNative(){
 
 /* ---- отложенные сообщения ---- */
 const schKey = () => 'vkd_sched:' + me;
-const schGet = () => lsGet(schKey(), []) || [];
+const schGet = () => [];
 let schBusy = new Set();
 function schSet(a){ lsSet(schKey(), a); renderSchBar(); const r = $('row-sched-s'); if (r) r.textContent = a.length ? a.length + ' ' + plural(a.length, 'сообщение', 'сообщения', 'сообщений') : 'Нет запланированных'; syncNative(); }
 function schAdd(peer, text, at){ const a = schGet(); a.push({ id: rid(), peer, text, at, name: nmOf(peer), tries: 0 }); a.sort((x, y) => x.at - y.at); schSet(a); }
@@ -3327,7 +3327,7 @@ function openSchedule(){
       schAdd(peer, t, ms); taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); buzz(14); toast('Запланировано на ' + fmtDT(ms)); } });
 }
 const schBtn = document.createElement('button'); schBtn.id = 'cmp-sch'; schBtn.setAttribute('aria-label', 'Отправить позже'); schBtn.innerHTML = '<svg class="i"><use href="#i-clock"/></svg>'; schBtn.onclick = openSchedule;
-$('cmp-goo').after(schBtn);
+
 
 /* ---- вложения: фото и файлы ---- */
 const attBtn = document.createElement('button'); attBtn.id = 'cmp-att'; attBtn.setAttribute('aria-label', 'Прикрепить'); attBtn.innerHTML = '<svg class="i"><use href="#i-plus"/></svg>'; $('cmp-goo').before(attBtn);
@@ -3398,7 +3398,7 @@ pinBar.onclick = e => { const p = lsGet(pmKey(curChat), null); if (!p) return;
     return `<div class="dlg" data-global-peer="${peer}" data-global-id="${m.id}">${avatarHTML(peer, d.name, d.photo)}<div class="inf"><div class="top"><div class="nm">${esc(d.name)}</div><div class="tm">${esc(dayLabel(m.date))}, ${fmtTime(m.date)}</div></div><div class="bot"><div class="pv">${m.deleted ? '<span class="dr">удалено</span> ' : ''}${hl(m.text)}</div></div></div></div>`; }).join('')); }; })();
 
 /* ---- настройки: новые пункты ---- */
-$('row-sched').onclick = () => openSchList(0);
+try { localStorage.removeItem(schKey()); } catch(e){}
 $('row-bg').onclick = async () => { try { if (!Identity) throw new Error('нативный модуль недоступен (' + diagInfo() + ')'); await Identity.ignoreBattery(); toast('Разрешите работу без ограничений в окне Android'); syncNative(); } catch(e){ toast('Не вышло: ' + (e && e.message ? e.message : e)); } };
 (function(){ const s0 = syncNative; const o1 = $('set-notif').onchange; $('set-notif').addEventListener('change', () => setTimeout(syncNative, 400)); $('set-notif-mode').addEventListener('change', () => setTimeout(syncNative, 100)); })();
 { const _tp = togglePin; togglePin = function(peer){ _tp(peer); syncNative(); }; }
@@ -3447,7 +3447,7 @@ function heroSides(){
       <button class="qact" data-sm2="best">${ic('clock')}<span>Лучшее время</span></button>
       <button class="qact" data-sm2="close">${ic('heart')}<span>Давно не писали</span></button>
       <button class="qact" data-sm2="places">${ic('goto')}<span>Адреса и места</span></button>
-      <button class="qact" data-sm2="sched">${ic('sendup')}<span>Отложенные</span></button>
+      <button class="qact" data-open="bm">${ic('heart')}<span>Закладки</span></button>
     </div>`;
   const rc = d => `<div class="rc tap${d.unread ? ' un' : ''}" data-peer="${d.peer}">${avatarHTML(d.peer, d.name, d.photo)}<span>${esc(d.name.split(' ')[0])}</span></div>`;
   $('hero-r').innerHTML = `<i class="hpat"></i><div class="hs-h"><b>Недавние</b></div>
@@ -3785,6 +3785,7 @@ let nightBusy = false;
 const inNight = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = settings.qs == null ? 1380 : settings.qs, b = settings.qe == null ? 420 : settings.qe; return a > b ? (m >= a || m < b) : (m >= a && m < b); };
 function smartNightGate(peer, text){
   const S = SM(), nightKey = 'vkd_ng:' + me + ':' + peer + ':' + new Date().toDateString();
+  return Promise.resolve('send');
   if (nightBusy) return Promise.resolve('stop');
   if (S.night !== true || !inNight() || pinnedChats[peer] || lsGet(nightKey, 0) || text.length < 2) return Promise.resolve('send');
   nightBusy = true; lsSet(nightKey, 1);
@@ -4066,7 +4067,6 @@ function openSmart(){
     <div class="cd"><div class="cd-h">Ночь</div>
       <label class="line"><span>Тихие часы<small>Без уведомлений, кроме закреплённых</small></span><span class="switch"><input type="checkbox" data-quiet="1" ${settings.quiet ? 'checked' : ''}><span></span></span></label>
       ${settings.quiet ? `<div class="line"><span>С</span><input type="time" data-qt="qs" value="${hm(settings.qs == null ? 1380 : settings.qs)}"><span>до</span><input type="time" data-qt="qe" value="${hm(settings.qe == null ? 420 : settings.qe)}"></div>` : ''}
-      ${sw('night', 'Отложка ночью', 'В ночные часы (по тихим часам, 23:00–07:00) предложит отправить утром. По умолчанию выключено')}</div>
     <div class="cd"><div class="cd-h">Важное</div>
       ${sw('important', 'Важные чаты', 'С кем вы общаетесь чаще: звёздочка, выше в «Недавних» и в уведомлениях')}
       ${sw('unans', 'Вопросы без ответа')}${sw('plans', 'Договорённости и планы', 'Даты и дела из переписки')}${sw('activity', 'Лучшее время написать')}</div>
@@ -4101,7 +4101,7 @@ Object.assign(SMD, { digest: true, archive: true, archiveDays: 90, ctx: true, ni
 /* --- быстрые действия --- */
 $('home-scroll').addEventListener('click', e => {
   const b = e.target.closest('[data-sm2]'); if (!b) return; buzz(8);
-  const k = b.dataset.sm2, f = { unans: openQuestions, plans: openPlans, best: openBestTime, close: openClose, places: openPlaces, sched: () => openSchList(0) }[k]; if (f) f();
+  const k = b.dataset.sm2, f = { unans: openQuestions, plans: openPlans, best: openBestTime, close: openClose, places: openPlaces }[k]; if (f) f();
 });
 
 /* --- адреса и места --- */
@@ -4273,9 +4273,23 @@ window.digestRefresh = async () => { dgSig = ''; await digestData(); await wxLoa
 function orbitHTML(){
   const fr = homeFriends.slice().sort((a, b) => (+b.online || 0) - (+a.online || 0)).slice(0, 16), n1 = Math.min(6, Math.ceil(fr.length * .4)), r1 = fr.slice(0, n1), r2 = fr.slice(n1);
   const nm = f => (f.first_name || '') + ' ' + (f.last_name || '');
-  const ring = (arr, cls, size) => `<div class="orb-r ${cls}" style="width:${size}%;height:${size}%">${arr.map((f, i) => { const a = (i / arr.length) * 2 * Math.PI + (cls === 'r2' ? .5 : 0); return `<div class="orb-n${+f.online === 1 ? ' on' : ''}" data-profile="${f.id}" title="${esc(nm(f))}" style="left:${(50 + 50 * Math.cos(a)).toFixed(2)}%;top:${(50 + 50 * Math.sin(a)).toFixed(2)}%"><div class="orb-i">${avatarHTML(f.id, nm(f), f.photo_100)}</div></div>`; }).join('')}</div>`;
+  const ring = (arr, cls, size) => `<div class="fo-r ${cls}" style="width:${size}%;height:${size}%">${arr.map((f, i) => { const a = (i / arr.length) * 2 * Math.PI + (cls === 'r2' ? .5 : 0); return `<div class="fo-n${+f.online === 1 ? ' on' : ''}" data-profile="${f.id}" title="${esc(nm(f))}" style="left:${(50 + 50 * Math.cos(a)).toFixed(2)}%;top:${(50 + 50 * Math.sin(a)).toFixed(2)}%"><div class="fo-i">${avatarHTML(f.id, nm(f), f.photo_100)}</div></div>`; }).join('')}</div>`;
   const on = homeFriends.filter(f => +f.online === 1).length;
-  return `<div class="orb"><i class="orb-c1"></i><i class="orb-c2"></i>${ring(r2, 'r2', 92)}${ring(r1, 'r1', 56)}<div class="orb-me">${avatarHTML(acc.id, acc.name || 'VK', acc.photo, 's64')}</div><div class="orb-cap">${on ? 'В сети: ' + on : 'Никого в сети'} · друзей ${homeFriends.length}</div></div>`;
+  return `<div class="fo"><i class="fo-c1"></i><i class="fo-c2"></i>${ring(r2, 'r2', 92)}${ring(r1, 'r1', 56)}<div class="fo-me">${avatarHTML(acc.id, acc.name || 'VK', acc.photo, 's64')}</div><div class="fo-cap">${on ? 'В сети: ' + on : 'Никого в сети'} · друзей ${homeFriends.length}</div></div>`;
 }
+
+/* ================= Build 52: надёжный «назад» ================= */
+{ const _gb = goBack; let lastBack = 0; goBack = function(){
+  const now = Date.now(); if (now - lastBack < 300) return; lastBack = now;
+  if ($('vplayer').classList.contains('hidden') && $('viewer').classList.contains('hidden') && $('lock').classList.contains('hidden')){
+    const fs = $('fwd-sheet'); if (fs && fs.classList.contains('open')){ fs.classList.remove('open'); $('msg-backdrop').classList.remove('open'); $('msg-backdrop').onclick = closeMsgSheet; return; }
+    if ($('msg-sheet').classList.contains('open')) return closeMsgSheet();
+    const sh = document.querySelector('.sheet.open'); if (sh){ const bd = document.querySelector('.backdrop.open'); if (bd) bd.click(); else sh.classList.remove('open'); return; }
+    const sb = $('smart-bar'); 
+    if (typeof selMode !== 'undefined' && selMode && screen === 'chat') return exitSel();
+    if (cmpBox.classList.contains('editing') && screen === 'chat'){ const x = cmpBox.querySelector('#edit-bar button'); if (x){ x.click(); return; } }
+  }
+  return _gb();
+}; }
 
 })();
