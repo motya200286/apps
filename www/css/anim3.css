@@ -226,3 +226,25 @@ html[data-anim=off] #hero-d *{animation:none!important}
 #chat-ctx.on{display:flex}
 #chat-ctx .cx{display:flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 12px;border-radius:16px;border:0;background:var(--sf2,rgba(127,127,127,.14));color:inherit;font-size:12.5px}
 #chat-ctx .cx svg{width:15px;height:15px}
+
+/* ===== Build 51: орбита ===== */
+#home-friends:has(.orb){display:block;overflow:visible}
+.orb{position:relative;width:min(100%,360px);aspect-ratio:1;margin:0 auto 18px}
+.orb-c1,.orb-c2{position:absolute;left:50%;top:50%;border:1.5px dashed rgba(127,127,127,.4);border-radius:50%;transform:translate(-50%,-50%)}
+.orb-c1{width:56%;height:56%}.orb-c2{width:92%;height:92%}
+.orb-r{position:absolute;left:50%;top:50%;margin:0;transform:translate(-50%,-50%)}
+.orb-r.r1{animation:orbS 46s linear infinite}.orb-r.r2{animation:orbS 80s linear infinite reverse}
+@keyframes orbS{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.orb-n{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0}
+.orb-i{width:100%;height:100%;border-radius:50%}
+.orb-r.r1 .orb-i{animation:orbS2 46s linear infinite}.orb-r.r2 .orb-i{animation:orbS2 80s linear infinite reverse}
+@keyframes orbS2{to{transform:rotate(-360deg)}}
+.orb-r.r2 .orb-i{animation-name:orbS3}@keyframes orbS3{to{transform:rotate(-360deg)}}
+.orb-i .av,.orb-i>*{width:100%!important;height:100%!important}
+.orb-n.on::after{content:"";position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#3ccf6e;border:2px solid var(--bg,#fff)}
+.orb-me{position:absolute;left:50%;top:50%;width:68px;height:68px;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 5px color-mix(in srgb,var(--acc,#4b73c9) 25%,transparent);animation:orbP 3s ease-in-out infinite}
+.orb-me>*{width:100%!important;height:100%!important}
+@keyframes orbP{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--acc,#4b73c9) 8%,transparent)}}
+.orb-cap{position:absolute;left:0;right:0;bottom:-16px;text-align:center;font-size:12px;opacity:.7}
+html[data-anim=off] .orb *{animation:none!important}
+html[data-anim=calm] .orb-r,html[data-anim=calm] .orb-r .orb-i{animation-duration:140s}
