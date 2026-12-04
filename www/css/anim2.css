@@ -102,7 +102,7 @@ button,.row,.tile,.chip,.dlg,.ib,.pk,.acc-card,.sc,.cell{transition:transform .2
 .hero .hpat{position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hpat,none)}
 #hero-track.cu .hero{background:var(--hbg)!important;color:var(--hfg)!important;border-radius:var(--hr)!important;box-shadow:0 14px 28px -16px rgba(0,0,0,.35)!important}
 #hero-track.cu .hero *{color:inherit}
-#hero-track.cu .hero .stat,#hero-track.cu .hero .qa,#hero-track.cu .hero .hs-pen{background:var(--hsoft)!important}
+#hero-track.cu .hero .stat,#hero-track.cu .hero .qact,#hero-track.cu .hero .hs-pen{background:var(--hsoft)!important}
 #hero-track:not(.cu) .hero{border-radius:var(--hr,28px)!important}
 #hero-track.nostat .stats{display:none}
 #hero-track.noavs .acc-stack{display:none}
@@ -111,11 +111,11 @@ button,.row,.tile,.chip,.dlg,.ib,.pk,.acc-card,.sc,.cell{transition:transform .2
 .hs-h b{font-size:15px;font-weight:800;letter-spacing:-.01em}
 .hs-pen{width:34px;height:34px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center}
 .hs-pen svg{width:17px;height:17px}
-.qa-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.qa{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:68px;padding:8px 4px;border-radius:18px;background:var(--surface);font-size:11.5px;font-weight:700;text-align:center;line-height:1.15}
-.qa svg{width:22px;height:22px;color:var(--acc)}
-#hero-track.cu .qa svg{color:inherit}
-.qa:active{transform:scale(.92)}
+.qact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qact{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:68px;padding:8px 4px;border-radius:18px;background:var(--surface);font-size:11.5px;font-weight:700;text-align:center;line-height:1.15}
+.qact svg{width:22px;height:22px;color:var(--acc)}
+#hero-track.cu .qact svg{color:inherit}
+.qact:active{transform:scale(.92)}
 .hs-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;touch-action:pan-x}
 .hs-row::-webkit-scrollbar{display:none}
 .hero .rc{width:56px}.hero .rc .av{width:50px;height:50px;font-size:18px}
