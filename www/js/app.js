@@ -3103,12 +3103,12 @@ async function sendVoice(blob, peer, dur){
 
 /* капля катается вокруг поля, пока оно в фокусе: каждый круг возвращается на место */
 (function(){
-  const goo = $('cmp-goo'), gd = goo.querySelector('.gd'); const orb = document.createElement('div'); orb.className = 'orb'; orb.innerHTML = '<i></i><i></i><i></i>'; goo.appendChild(orb);
-  const bl = [...orb.children], SZ = [15, 12, 9]; bl.forEach((b, i) => { b.style.width = b.style.height = SZ[i] + 'px'; });
+  const goo = $('cmp-goo'), gd = goo.querySelector('.gd'); const orb = document.createElement('div'); orb.className = 'orb'; orb.innerHTML = '<i></i>'.repeat(14); goo.appendChild(orb);
+  const bl = [...orb.children], SZ = [10, 9.6, 9.2, 8.8, 8.4, 8, 7.6, 7.2, 6.8, 6.4, 6, 5.6, 5.2, 4.8]; bl.forEach((b, i) => { b.style.width = b.style.height = SZ[i] + 'px'; });
   let raf = 0, t0 = 0, running = false;
   const want = () => document.activeElement === taEl && !cmpBox.classList.contains('has') && !cmpBox.classList.contains('recording') && screen === 'chat';
   const sm = x => x * x * (3 - 2 * x);
-  function track(s, W, H){ const r = 17, o = 6, L1 = Math.max(0, W - 2 * o - 2 * r), L2 = Math.max(0, H - 2 * o - 2 * r), A = Math.PI * r / 2, tot = 2 * L1 + 2 * L2 + 4 * A;
+  function track(s, W, H){ const r = 26, o = -3, L1 = Math.max(0, W - 2 * o - 2 * r), L2 = Math.max(0, H - 2 * o - 2 * r), A = Math.PI * r / 2, tot = 2 * L1 + 2 * L2 + 4 * A;
     s = ((s % tot) + tot) % tot; const cx1 = W - o - r, cx0 = o + r, cy1 = H - o - r, cy0 = o + r;
     if (s < L1) return [cx1 - s, H - o]; s -= L1;
     if (s < A){ const a = Math.PI / 2 + s / r; return [cx0 + r * Math.cos(a), cy1 + r * Math.sin(a)]; } s -= A;
@@ -3118,15 +3118,15 @@ async function sendVoice(blob, peer, dur){
     if (s < A){ const a = Math.PI * 1.5 + s / r; return [cx1 + r * Math.cos(a), cy0 + r * Math.sin(a)]; } s -= A;
     if (s < L2) return [W - o, cy0 + s];
     s -= L2; const a = s / r; return [cx1 + r * Math.cos(a), cy1 + r * Math.sin(a)]; }
-  const tot = (W, H) => 2 * Math.max(0, W - 46) + 2 * Math.max(0, H - 46) + 2 * Math.PI * 17;
+  const tot = (W, H) => 2 * Math.max(0, W - 46) + 2 * Math.max(0, H - 46) + 2 * Math.PI * 26;
   function tick(now){
     if (!running) return; if (!want()){ stop(); return; }
     const W = goo.offsetWidth, H = goo.offsetHeight, LAP = 2600, REST = 700, p0 = ((now - t0) % (LAP + REST)) / LAP, T = tot(W, H), hx = W - 23, hy = H - 23; let e0 = 0;
-    bl.forEach((b, i) => { const p = p0 - i * .018; let e = 0, x = hx, y = hy;
+    bl.forEach((b, i) => { const p = p0 - i * .0045; let e = 0, x = hx, y = hy;
       if (p > 0 && p < 1){ e = sm(Math.min(1, p / .1)) * sm(Math.min(1, (1 - p) / .12)); const q = track(p * T, W, H); x = hx + (q[0] - hx) * e; y = hy + (q[1] - hy) * e; }
-      if (i === 0) e0 = e; const k = i ? 1 : 1 + Math.sin(Math.min(1, p0) * Math.PI * 8) * .06 * e;
-      b.style.opacity = e > .02 || i === 0 ? '1' : '0'; b.style.transform = `translate(${(x - SZ[i] / 2).toFixed(1)}px,${(y - SZ[i] / 2).toFixed(1)}px) scale(${k.toFixed(3)})`; });
-    cmpBox.style.setProperty('--e', e0.toFixed(3)); gd.style.transform = `scale(${(1 - .8 * e0).toFixed(3)})`; gd.style.opacity = (1 - e0).toFixed(3);
+      if (i === 0) e0 = e; const k = i ? 1 : 1 + (46 / SZ[0] - 1) * (1 - sm(Math.min(1, e * 1.7)));
+      b.style.opacity = i === 0 || e > .01 ? '1' : '0'; b.style.transform = `translate(${(x - SZ[i] / 2).toFixed(1)}px,${(y - SZ[i] / 2).toFixed(1)}px) scale(${k.toFixed(3)})`; });
+    cmpBox.style.setProperty('--e', e0.toFixed(3)); gd.style.opacity = '0';
     raf = requestAnimationFrame(tick);
   }
   function start(){ if (running || !want()) return; running = true; t0 = performance.now(); cmpBox.classList.add('orbit'); raf = requestAnimationFrame(tick); }
