@@ -63,6 +63,10 @@ public class AppIdentityPlugin extends Plugin {
             e.putBoolean("notif", notif);
             e.putString("mode", call.getString("mode", "all"));
             e.putString("pinned", call.getString("pinned", "[]"));
+            e.putString("muted", call.getString("muted", "[]"));
+            e.putBoolean("quiet", Boolean.TRUE.equals(call.getBoolean("quiet", false)));
+            e.putInt("qs", call.getInt("qs", 1380));
+            e.putInt("qe", call.getInt("qe", 420));
             e.putString("sched", sched == null ? "[]" : sched);
             e.putBoolean("run", run);
             e.apply();
@@ -105,6 +109,82 @@ public class AppIdentityPlugin extends Plugin {
     public void setSecure(PluginCall call) {
         getActivity().runOnUiThread(() -> getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE));
         call.resolve();
+    }
+
+    // ---------- токены в общей папке (переживают переустановку) ----------
+    @PluginMethod
+    public void vaultWrite(PluginCall call) {
+        String data = call.getString("data", "");
+        try {
+            android.content.Context c = getContext();
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentResolver cr = c.getContentResolver();
+                android.net.Uri coll = android.provider.MediaStore.Files.getContentUri("external");
+                android.net.Uri found = vaultFind(cr, coll);
+                if (found == null) {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "vault.json");
+                    v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                    v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Documents/SWIPER");
+                    found = cr.insert(coll, v);
+                }
+                if (found == null) { call.reject("no uri"); return; }
+                java.io.OutputStream os = cr.openOutputStream(found, "wt");
+                if (os == null) { call.reject("no stream"); return; }
+                os.write(data.getBytes("UTF-8"));
+                os.close();
+            } else {
+                java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "SWIPER");
+                dir.mkdirs();
+                java.io.FileOutputStream os = new java.io.FileOutputStream(new java.io.File(dir, "vault.json"));
+                os.write(data.getBytes("UTF-8"));
+                os.close();
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
+    private android.net.Uri vaultFind(android.content.ContentResolver cr, android.net.Uri coll) {
+        android.database.Cursor q = null;
+        try {
+            q = cr.query(coll, new String[]{android.provider.MediaStore.MediaColumns._ID},
+                    android.provider.MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + android.provider.MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?",
+                    new String[]{"vault.json", "Documents/SWIPER%"}, null);
+            if (q != null && q.moveToFirst()) return android.content.ContentUris.withAppendedId(coll, q.getLong(0));
+        } catch (Exception ignored) {
+        } finally {
+            if (q != null) q.close();
+        }
+        return null;
+    }
+
+    @PluginMethod
+    public void vaultRead(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("data", "");
+        try {
+            android.content.Context c = getContext();
+            java.io.InputStream in = null;
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentResolver cr = c.getContentResolver();
+                android.net.Uri u = vaultFind(cr, android.provider.MediaStore.Files.getContentUri("external"));
+                if (u != null) in = cr.openInputStream(u);
+            } else {
+                java.io.File f = new java.io.File(new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "SWIPER"), "vault.json");
+                if (f.exists()) in = new java.io.FileInputStream(f);
+            }
+            if (in != null) {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                in.close();
+                r.put("data", out.toString("UTF-8"));
+            }
+        } catch (Exception ignored) { }
+        call.resolve(r);
     }
 
     // ---------- ярлык чата ----------
