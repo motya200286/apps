@@ -4,14 +4,14 @@
 #cmp-goo .gl{position:absolute;inset:0;pointer-events:none}
 #composer.morph .gl{filter:url(#goo)}
 .gp{position:absolute;left:0;top:0;bottom:0;right:0;border-radius:23px;background:var(--surface2);transition:right .55s cubic-bezier(.34,1.45,.5,1)}
-.gd{position:absolute;right:0;bottom:0;width:46px;height:46px;border-radius:50%;background:var(--acc);opacity:0;transform:translateX(-64px) scale(.25);transition:transform .6s cubic-bezier(.34,1.5,.5,1),opacity .25s,background .3s}
-#composer.has .gp,#composer.recording .gp{right:54px}
-#composer.has .gd{opacity:1;transform:none;animation:blob 3.4s ease-in-out .7s infinite}
+.gd{position:absolute;right:0;bottom:0;width:46px;height:46px;border-radius:50%;background:var(--acc);opacity:1;transform:none;transition:transform .6s cubic-bezier(.34,1.5,.5,1),opacity .25s,background .3s}
+#composer .gp{right:54px}
+#composer.has .gd{animation:blob 3.4s ease-in-out .7s infinite}
 #composer.recording .gd{opacity:1;transform:scale(1.12);background:var(--bad);animation:ping 1.2s infinite}
 @keyframes blob{0%,100%{border-radius:50%;translate:0 0}25%{border-radius:46% 54% 52% 48%;translate:-1.5px -1px}50%{border-radius:54% 46% 48% 52%;translate:1px -1.5px}75%{border-radius:48% 52% 54% 46%;translate:1.5px .5px}}
 #cmp-ta{position:relative;z-index:1;flex:1;min-width:0;min-height:46px;background:transparent!important;border:0!important;box-shadow:none!important;padding:12px 18px;margin-right:0;transition:margin-right .55s cubic-bezier(.34,1.45,.5,1)}
-#composer.has #cmp-ta{margin-right:54px}
-#cmp-send{position:absolute;right:0;bottom:0;z-index:2;width:46px;height:46px;border-radius:50%;background:none!important;box-shadow:none!important;opacity:1!important;color:var(--text2);animation:none!important;transform:none!important;display:flex;align-items:center;justify-content:center}
+#cmp-ta{margin-right:54px}
+#cmp-send{position:absolute;right:0;bottom:0;z-index:2;width:46px;height:46px;border-radius:50%;background:none!important;box-shadow:none!important;opacity:1!important;color:#fff;animation:none!important;transform:none!important;display:flex;align-items:center;justify-content:center}
 #composer.recording #cmp-send{transform:none!important}
 #cmp-send svg{position:absolute;width:22px;height:22px;stroke-width:2.1;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .2s}
 #cmp-send .ic-up{opacity:0;transform:scale(.3) rotate(-90deg);color:#fff}
@@ -90,3 +90,18 @@ button,.row,.dlg,.tap{-webkit-tap-highlight-color:transparent}
 .grp.cmp .row:has(.switch) .ri{grid-area:ic}
 .grp.cmp .row:has(.switch) .switch{grid-area:sw;margin:0}
 .grp.cmp .row:has(.switch) .rl{grid-area:tx;flex:none;overflow:hidden;overflow-wrap:normal}
+
+#msg-sheet{z-index:7000}
+/* орбита капли */
+.orb{position:absolute;inset:0;pointer-events:none;z-index:3}
+.orb i{position:absolute;left:0;top:0;border-radius:50%;background:var(--acc);opacity:0;will-change:transform}
+#composer.orbit .orb{filter:url(#goo2)}
+#composer.orbit .gd{transition:none;animation:none}
+#composer.orbit #cmp-send{opacity:calc(1 - var(--e,0))!important}
+/* режим редактирования */
+#edit-bar{display:none;position:absolute;left:10px;right:10px;bottom:calc(100% + 4px);align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:16px;background:var(--surface2);box-shadow:0 4px 14px -6px rgba(0,0,0,.25);animation:riseIn .25s ease-out}
+#composer.editing #edit-bar{display:flex}
+#edit-bar b{font-size:12px;font-weight:500;color:var(--acc);flex:none}
+#edit-bar span{flex:1;min-width:0;font-size:13px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#edit-bar button{width:30px;height:30px;border-radius:50%;color:var(--text2);display:flex;align-items:center;justify-content:center}
+#edit-bar button svg{width:16px;height:16px}
