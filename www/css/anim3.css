@@ -231,7 +231,7 @@ html[data-anim=off] #hero-d *{animation:none!important}
 #home-friends:has(.fo){display:block;overflow:visible}
 .fo{position:relative;width:min(100%,360px);aspect-ratio:1;margin:0 auto 18px}
 .fo-c1,.fo-c2{position:absolute;left:50%;top:50%;border:2px solid color-mix(in srgb,var(--acc,#4b73c9) 38%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--acc,#4b73c9) 18%,transparent),inset 0 0 18px color-mix(in srgb,var(--acc,#4b73c9) 12%,transparent);border-radius:50%;transform:translate(-50%,-50%)}
-.fo-c1{width:56%;height:56%}.fo-c2{width:92%;height:92%}
+.fo-c1{width:56%;height:56%}.fo-c2{width:82%;height:82%}
 .fo-r{position:absolute;left:50%;top:50%;margin:0;transform:translate(-50%,-50%)}
 .fo-r.r1{animation:foS 46s linear infinite}.fo-r.r2{animation:foS 80s linear infinite reverse}
 @keyframes foS{to{transform:translate(-50%,-50%) rotate(360deg)}}
@@ -248,3 +248,8 @@ html[data-anim=off] #hero-d *{animation:none!important}
 .fo-cap{position:absolute;left:0;right:0;bottom:-16px;text-align:center;font-size:12px;opacity:.7}
 html[data-anim=off] .fo *{animation:none!important}
 html[data-anim=calm] .fo-r,html[data-anim=calm] .fo-r .fo-i{animation-duration:140s}
+
+#home-scroll,#home{overflow-x:clip;max-width:100vw}
+#home-scroll{overscroll-behavior-x:none}
+
+html,body{overflow-x:hidden}

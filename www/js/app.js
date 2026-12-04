@@ -4275,7 +4275,7 @@ function orbitHTML(){
   const nm = f => (f.first_name || '') + ' ' + (f.last_name || '');
   const ring = (arr, cls, size) => `<div class="fo-r ${cls}" style="width:${size}%;height:${size}%">${arr.map((f, i) => { const a = (i / arr.length) * 2 * Math.PI + (cls === 'r2' ? .5 : 0); return `<div class="fo-n${+f.online === 1 ? ' on' : ''}" data-profile="${f.id}" title="${esc(nm(f))}" style="left:${(50 + 50 * Math.cos(a)).toFixed(2)}%;top:${(50 + 50 * Math.sin(a)).toFixed(2)}%"><div class="fo-i">${avatarHTML(f.id, nm(f), f.photo_100)}</div></div>`; }).join('')}</div>`;
   const on = homeFriends.filter(f => +f.online === 1).length;
-  return `<div class="fo"><i class="fo-c1"></i><i class="fo-c2"></i>${ring(r2, 'r2', 92)}${ring(r1, 'r1', 56)}<div class="fo-me">${avatarHTML(acc.id, acc.name || 'VK', acc.photo, 's64')}</div><div class="fo-cap">${on ? 'В сети: ' + on : 'Никого в сети'} · друзей ${homeFriends.length}</div></div>`;
+  return `<div class="fo"><i class="fo-c1"></i><i class="fo-c2"></i>${ring(r2, 'r2', 82)}${ring(r1, 'r1', 56)}<div class="fo-me">${avatarHTML(acc.id, acc.name || 'VK', acc.photo, 's64')}</div><div class="fo-cap">${on ? 'В сети: ' + on : 'Никого в сети'} · друзей ${homeFriends.length}</div></div>`;
 }
 
 /* ================= Build 52: надёжный «назад» ================= */
