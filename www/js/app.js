@@ -157,7 +157,7 @@ function jsonp(url){
   });
 }
 // Разрешены только чтение и отправка сообщений (messages.send, загрузка голосового): остальные методы заблокированы
-const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual|getRequests)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.(get|getComments|getById)|groups\.getById|video\.(get|getAlbums)|likes\.getList|utils\.resolveScreenName|messages\.send|docs\.(getMessagesUploadServer|save))$/;
+const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual|getRequests)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.(get|getComments|getById)|groups\.getById|video\.(get|getAlbums)|likes\.getList|utils\.resolveScreenName|messages\.(send|edit)|docs\.(getMessagesUploadServer|save))$/;
 async function api(method, params = {}, tries = 0){
   if (!READ_ONLY.test(method)) throw { error_code: -1, error_msg: 'Метод ' + method + ' запрещён' };
   const q = new URLSearchParams({ ...params, access_token: token, v: V }).toString();
@@ -1717,13 +1717,6 @@ function neutralCorner(i, down){ neutralCorners[i]=down; clearTimeout(neutralHol
 $('pin-pad').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) pressPin(b.dataset.k); });
 $('lock-cancel').onclick = () => { afterPinSet = null; pinKey = 'vkd_pin'; hideLock(); };
 $('go').onclick = () => addAccount($('link').value.trim());
-const VK_AUTH = 'https://oauth.vk.com/authorize?client_id=2685278&redirect_uri=https://api.vk.com/blank.html&display=page&scope=offline,friends,messages,video,notify,photos,audio,status,wall,docs,groups,notifications,stats,email,phone&response_type=token';
-$('vk-oauth').onclick = async () => {
-  if (Identity && Identity.vkAuth){
-    try { const r = await Identity.vkAuth({ url: VK_AUTH, stop: 'https://api.vk.com/blank.html' }); if (r && r.url){ $('link').value = r.url; addAccount(r.url); } }
-    catch(e){ if (!/cancel/i.test(String(e && e.message || e))) { toast('Вход ВК: ' + String(e && e.message || e)); $('lerr').textContent = 'Вход ВК: ' + String(e && e.message || e) + '. Можно вставить токен вручную.'; } }
-  } else { window.open(VK_AUTH, '_blank'); toast('Скопируйте адрес после входа и вставьте ниже'); }
-};
 $('login-back').onclick = () => acc && show('home', true);
 function accClick(e){
   const rm = e.target.closest('[data-rm]'); if (rm){ e.stopPropagation(); removeAccount(+rm.dataset.rm); return; }
@@ -2997,8 +2990,20 @@ function autosize(){ taEl.style.height = 'auto'; taEl.style.height = Math.min(ta
 taEl.addEventListener('input', () => { autosize(); if (curChat) lsSet('vkd_dr:' + me + ':' + curChat, taEl.value); cmpBox.classList.toggle('has', !!taEl.value.trim()); });
 function loadDraft(){ const d = curChat ? (lsGet('vkd_dr:' + me + ':' + curChat, '') || '') : ''; taEl.value = d; autosize(); cmpBox.classList.toggle('has', !!d.trim()); }
 async function afterSend(){ try { const g = chatGen; await syncNewest(g, 30); const b = $('msgs'); b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); } catch(e){} }
+let editing = null;
+const editBar = document.createElement('div'); editBar.id = 'edit-bar'; editBar.innerHTML = '<b>Изменение</b><span></span><button aria-label="Отмена"><svg class="i"><use href="#i-x"/></svg></button>'; cmpBox.insertBefore(editBar, cmpBox.firstChild);
+function setEditUI(on, text){ cmpBox.classList.toggle('editing', on); if (on) editBar.querySelector('span').textContent = text || ''; }
+function cancelEdit(){ if (!editing) return; editing = null; setEditUI(false); taEl.value = ''; autosize(); cmpBox.classList.remove('has'); loadDraft(); }
+editBar.querySelector('button').onclick = cancelEdit;
+function startEdit(m){ editing = { mid: m.id, peer: curChat }; setEditUI(true, m.text || ''); taEl.value = m.text || ''; autosize(); cmpBox.classList.toggle('has', !!taEl.value.trim()); taEl.focus(); }
+(function(){ const orig = openMsgSheet; openMsgSheet = function(mid){ orig(mid); const m = chatAll.find(x => x.id === mid); const g = $('msg-sheet-body').querySelector('.grp'); if (!m || !g || !isOut(m) || !m.text) return;
+  const old = Date.now() / 1000 - m.date > 86400; const b = document.createElement('button'); b.className = 'row'; b.innerHTML = `<div class="ri g-blue">${ic('file')}</div><div class="rl">Изменить<small>${old ? 'ВК позволяет менять только в течение суток' : 'Изменение уйдёт в ВК'}</small></div>`;
+  b.onclick = () => { closeMsgSheet(); if (old) return toast('Прошло больше суток: ВК не даст изменить'); startEdit(m); }; g.insertBefore(b, g.firstChild); }; })();
 async function sendText(){
   const t = taEl.value.trim(); if (!t){ if (!lsGet('vkd_hint_voice', 0)){ lsSet('vkd_hint_voice', 1); toast('Удерживайте самолётик, чтобы записать голосовое'); } return; }
+  if (editing){ const ed = editing; if (!t) return toast('Сообщение не может быть пустым'); editing = null; setEditUI(false); taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + ed.peer, ''); cmpBox.classList.remove('has'); buzz(12);
+    try { await api('messages.edit', { peer_id: ed.peer, message_id: ed.mid, message: t, keep_forward_messages: 1, keep_snippets: 1 }); toast('Изменено'); if (ed.peer === curChat) await afterSend(); }
+    catch(e){ toast(errText(e)); } return; }
   if (!curChat) return; const peer = curChat; taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); buzz(12); sendBtn.classList.add('fly'); setTimeout(() => sendBtn.classList.remove('fly'), 400);
   try { await api('messages.send', { peer_id: peer, random_id: rid(), message: t }); if (peer === curChat) await afterSend(); }
   catch(e){ taEl.value = t; autosize(); cmpBox.classList.add('has'); toast(errText(e)); }
@@ -3095,6 +3100,39 @@ async function sendVoice(blob, peer, dur){
 })();
 /* капля отправки: на время перетекания включаем «липкий» фильтр */
 (function(){ let had = false, tm = 0; new MutationObserver(() => { const h = cmpBox.classList.contains('has'); if (h === had) return; had = h; cmpBox.classList.add('morph'); clearTimeout(tm); tm = setTimeout(() => cmpBox.classList.remove('morph'), 700); }).observe(cmpBox, { attributes: true, attributeFilter: ['class'] }); })();
+
+/* капля катается вокруг поля, пока оно в фокусе: каждый круг возвращается на место */
+(function(){
+  const goo = $('cmp-goo'), gd = goo.querySelector('.gd'); const orb = document.createElement('div'); orb.className = 'orb'; orb.innerHTML = '<i></i><i></i><i></i>'; goo.appendChild(orb);
+  const bl = [...orb.children], SZ = [15, 12, 9]; bl.forEach((b, i) => { b.style.width = b.style.height = SZ[i] + 'px'; });
+  let raf = 0, t0 = 0, running = false;
+  const want = () => document.activeElement === taEl && !cmpBox.classList.contains('has') && !cmpBox.classList.contains('recording') && screen === 'chat';
+  const sm = x => x * x * (3 - 2 * x);
+  function track(s, W, H){ const r = 17, o = 6, L1 = Math.max(0, W - 2 * o - 2 * r), L2 = Math.max(0, H - 2 * o - 2 * r), A = Math.PI * r / 2, tot = 2 * L1 + 2 * L2 + 4 * A;
+    s = ((s % tot) + tot) % tot; const cx1 = W - o - r, cx0 = o + r, cy1 = H - o - r, cy0 = o + r;
+    if (s < L1) return [cx1 - s, H - o]; s -= L1;
+    if (s < A){ const a = Math.PI / 2 + s / r; return [cx0 + r * Math.cos(a), cy1 + r * Math.sin(a)]; } s -= A;
+    if (s < L2) return [o, cy1 - s]; s -= L2;
+    if (s < A){ const a = Math.PI + s / r; return [cx0 + r * Math.cos(a), cy0 + r * Math.sin(a)]; } s -= A;
+    if (s < L1) return [cx0 + s, o]; s -= L1;
+    if (s < A){ const a = Math.PI * 1.5 + s / r; return [cx1 + r * Math.cos(a), cy0 + r * Math.sin(a)]; } s -= A;
+    if (s < L2) return [W - o, cy0 + s];
+    s -= L2; const a = s / r; return [cx1 + r * Math.cos(a), cy1 + r * Math.sin(a)]; }
+  const tot = (W, H) => 2 * Math.max(0, W - 46) + 2 * Math.max(0, H - 46) + 2 * Math.PI * 17;
+  function tick(now){
+    if (!running) return; if (!want()){ stop(); return; }
+    const W = goo.offsetWidth, H = goo.offsetHeight, LAP = 2600, REST = 700, p0 = ((now - t0) % (LAP + REST)) / LAP, T = tot(W, H), hx = W - 23, hy = H - 23; let e0 = 0;
+    bl.forEach((b, i) => { const p = p0 - i * .018; let e = 0, x = hx, y = hy;
+      if (p > 0 && p < 1){ e = sm(Math.min(1, p / .1)) * sm(Math.min(1, (1 - p) / .12)); const q = track(p * T, W, H); x = hx + (q[0] - hx) * e; y = hy + (q[1] - hy) * e; }
+      if (i === 0) e0 = e; const k = i ? 1 : 1 + Math.sin(Math.min(1, p0) * Math.PI * 8) * .06 * e;
+      b.style.opacity = e > .02 || i === 0 ? '1' : '0'; b.style.transform = `translate(${(x - SZ[i] / 2).toFixed(1)}px,${(y - SZ[i] / 2).toFixed(1)}px) scale(${k.toFixed(3)})`; });
+    cmpBox.style.setProperty('--e', e0.toFixed(3)); gd.style.transform = `scale(${(1 - .8 * e0).toFixed(3)})`; gd.style.opacity = (1 - e0).toFixed(3);
+    raf = requestAnimationFrame(tick);
+  }
+  function start(){ if (running || !want()) return; running = true; t0 = performance.now(); cmpBox.classList.add('orbit'); raf = requestAnimationFrame(tick); }
+  function stop(){ if (!running) return; running = false; cancelAnimationFrame(raf); cmpBox.classList.remove('orbit'); cmpBox.style.removeProperty('--e'); gd.style.transform = gd.style.opacity = ''; bl.forEach(b => { b.style.opacity = '0'; }); }
+  taEl.addEventListener('focus', start); taEl.addEventListener('blur', stop); taEl.addEventListener('input', () => { if (want()) start(); else stop(); });
+})();
 taEl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && navigator.maxTouchPoints === 0){ e.preventDefault(); sendText(); } });
 
 /* черновики и пустой чат */

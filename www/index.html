@@ -80,8 +80,7 @@
         <div class="label">Сохранённые аккаунты</div>
         <div class="acc-list" id="saved-list"></div>
       </div>
-      <button class="btn" id="vk-oauth">Войти через ВКонтакте</button>
-      <div class="label" id="add-label">Или вставьте токен</div>
+      <div class="label" id="add-label">Войти по токену</div>
       <textarea id="link" rows="4" placeholder="https://oauth.vk.com/blank.html#access_token=…" style="resize:none"></textarea>
       <div class="err" id="lerr"></div>
       <button class="btn" id="go">Войти</button>
@@ -172,7 +171,7 @@
       <div id="cmp-goo"><div class="gl"><i class="gp"></i><i class="gd"></i></div>
         <textarea id="cmp-ta" rows="1" placeholder="Сообщение" enterkeyhint="send"></textarea>
         <button id="cmp-send" aria-label="Отправить"><svg class="i ic-mic"><use href="#i-mic"/></svg><svg class="i ic-up"><use href="#i-sendup"/></svg></button></div>
-      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="goo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="6"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter><symbol id="i-sendup" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></symbol></svg></div>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="goo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="6"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter><filter id="goo2" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur in="SourceGraphic" stdDeviation="3.2"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter><symbol id="i-sendup" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></symbol></svg></div>
     <button id="to-bottom"><svg class="i"><use href="#i-down"/></svg></button>
     <button id="to-latest" class="hidden"><svg class="i"><use href="#i-down"/></svg>К последним сообщениям</button>
   </div>
