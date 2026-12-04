@@ -50,7 +50,7 @@ const PRESETS = [
   ['#c9973a','Шампань'],['#e0245e','Рубин'],['#8b5cf6','Аметист'],['#3f3f46','Графит']
 ];
 const APP_BUILD = 0;
-const defaults = { themeMode:'manual', oled:false, chatBg:'plain', bubStyle:'grad', bubbleR:20, msgFs:16, dens:'std', avSize:54, pvLines:1, readMode:false, haptic:true, appIcon:'default', appName:'', secure:false, cover:true, qhShake:false, blurPv:true, intruder:false, notifMode:'all', ghToken:'', dark:false, acc:'#4b73c9', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', neutralOnStart:true, qhTap:false, qhFlip:false, animStickers:true };
+const defaults = { themeMode:'manual', oled:false, chatBg:'plain', bubStyle:'grad', bubbleR:20, msgFs:16, dens:'std', avSize:54, pvLines:1, readMode:false, markRead:false, haptic:true, appIcon:'default', appName:'', secure:false, cover:true, qhShake:false, blurPv:true, intruder:false, notifMode:'all', ghToken:'', dark:false, acc:'#4b73c9', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', neutralOnStart:true, qhTap:false, qhFlip:false, animStickers:true };
 let settings = { ...defaults };
 let activityTimer = null, lastActivityAt = Date.now(), calcExpr = '', neutralCorners = [false, false], neutralHoldTimer = null;
 function loadPins(){ try { pinnedChats = JSON.parse(localStorage.getItem('vkd_pins:' + me) || '{}'); } catch(e){ pinnedChats = {}; } }
@@ -157,7 +157,7 @@ function jsonp(url){
   });
 }
 // Разрешены только чтение и отправка сообщений (messages.send, загрузка голосового): остальные методы заблокированы
-const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual|getRequests)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.(get|getComments|getById)|groups\.getById|video\.(get|getAlbums)|likes\.getList|utils\.resolveScreenName|messages\.(send|edit|delete)|docs\.(getMessagesUploadServer|save))$/;
+const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual|getRequests)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.(get|getComments|getById)|groups\.getById|video\.(get|getAlbums)|likes\.getList|utils\.resolveScreenName|messages\.(send|edit|delete|markAsRead)|docs\.(getMessagesUploadServer|save))$/;
 async function api(method, params = {}, tries = 0){
   if (!READ_ONLY.test(method)) throw { error_code: -1, error_msg: 'Метод ' + method + ' запрещён' };
   const q = new URLSearchParams({ ...params, access_token: token, v: V }).toString();
@@ -410,8 +410,13 @@ function effUnread(d){
   if (d.lastId && d.lastId <= r.id) return 0;
   return vk >= r.u ? vk - r.u : vk;
 }
+function vkMarkRead(peer){
+  const d = dmap[peer]; if (!settings.markRead || !d || !d.vkUnread) return;
+  d.vkUnread = 0; api('messages.markAsRead', { peer_id: peer, mark_conversation_as_read: 1 }).catch(() => { d.vkUnread = d.vkUnread || 1; });
+}
 function markLocalRead(peer){
   const d = dmap[peer]; if (!d) return;
+  if (settings.markRead && (screen === 'chat' && curChat === peer || dmap[peer])) vkMarkRead(peer);
   const lastIn = chatAll.length && curChat === peer ? chatAll[chatAll.length - 1].id : d.lastId;
   const id = Math.max(d.lastId || 0, lastIn || 0);
   const prev = LR[peer];
@@ -456,7 +461,7 @@ function dlgRow(d, i, anim){
   return `<div class="dlg${d.unread ? ' un' : ''}${anim ? ' list-in' : ''}${chatColor(d.peer) ? ' cc' : ''}" style="--i:${Math.min(i, 14)};--cc:${chatColor(d.peer) || 'transparent'}" data-peer="${d.peer}">
     ${avatarHTML(d.peer, d.name, d.photo)}
     <div class="inf"><div class="top"><div class="nm">${esc(d.name)}${onlineDot(d)}</div><div class="tm">${pinnedChats[d.peer] ? '<span title="Закреплённый чат" style="color:var(--acc);font-size:12px">●</span>' : ''}${tick}${fmtList(d.date)}</div></div>
-    <div class="bot"><div class="pv">${pre}${esc(d.text)}</div>${d.unread ? `<div class="badge">${d.unread > 999 ? '999+' : d.unread}</div>` : d.vkUnread && settings.vkDot ? '<i class="vkdot" title="Не прочитано в ВК"></i>' : ''}</div></div>
+    <div class="bot"><div class="pv">${pre}${esc(d.text)}</div>${d.unread ? `<div class="badge">${d.unread > 999 ? '999+' : d.unread}</div>` : d.vkUnread && !settings.markRead ? '<i class="vkdot" title="Не прочитано в ВК"></i>' : ''}</div></div>
   </div>`;
 }
 let listAnimated = false;
@@ -1617,7 +1622,7 @@ function renderSettings(){
   $('set-dark').checked = settings.dark;
   $('set-font').value = settings.font; $('font-v').textContent = settings.font + ' px';
   $('set-notif').checked = settings.notif; $('set-auto').checked = settings.auto;
-  $('set-vault').checked = settings.vault !== false; $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = settings.vkDot; $('set-notrace').checked = settings.noTrace !== false; $('set-lock-mins').value = settings.autoLockMins || 0; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена'; $('set-neutral').value = settings.neutral || 'off';
+  $('set-vault').checked = settings.vault !== false; $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = !!settings.markRead; $('set-notrace').checked = settings.noTrace !== false; $('set-lock-mins').value = settings.autoLockMins || 0; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена'; $('set-neutral').value = settings.neutral || 'off';
   $('set-neutral-start').checked = settings.neutralOnStart !== false; $('set-qh-tap').checked = !!settings.qhTap; $('set-qh-flip').checked = !!settings.qhFlip; $('set-cover').checked = settings.cover !== false; $('set-qh-shake').checked = !!settings.qhShake; $('set-blurpv').checked = settings.blurPv !== false; $('set-intruder').checked = !!settings.intruder; $('set-notif-mode').value = settings.notifMode || 'all'; $('set-gh-token').value = settings.ghToken || ''; $('row-pin2-s').textContent = decoyPin() ? 'Включён' : 'Выключен';
   $('pin-state').textContent = savedPin() ? 'Включён' : 'Выключен';
   $('bio-state').textContent = !savedPin() ? 'Сначала задайте ПИН-код' : settings.bio ? 'Включён' : 'Выключен';
@@ -1638,7 +1643,7 @@ $('set-relock').onchange = e => { settings.relock = e.target.checked; saveSettin
 $('set-notrace').onchange = e => { settings.noTrace = e.target.checked; saveSettings(); toast(e.target.checked ? 'Режим «без следа» включён' : 'Режим «без следа» выключен'); };
 $('set-lock-mins').oninput = e => { settings.autoLockMins = +e.target.value; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена'; saveSettings(); resetActivityTimer(); };
 $('set-vault').onchange = e => { settings.vault = e.target.checked; saveSettings(); if (!e.target.checked && PL.Filesystem) PL.Filesystem.deleteFile({ path: VAULT, directory: 'DATA' }).catch(() => {}); toast(e.target.checked ? 'Токены хранятся в памяти устройства' : 'Токены удалены из памяти'); };
-$('set-vkdot').onchange = e => { settings.vkDot = e.target.checked; saveSettings(); renderDialogs(); renderHome(); };
+$('set-vkdot').onchange = e => { settings.markRead = e.target.checked; if (e.target.checked && curChat && screen === 'chat') vkMarkRead(curChat); saveSettings(); renderDialogs(); renderHome(); };
 $('set-notif').onchange = async e => {
   if (e.target.checked){ const ok = await ensureNotif(); if (!ok){ e.target.checked = false; return; } }
   settings.notif = e.target.checked; saveSettings();
