@@ -2923,7 +2923,7 @@ async function sendText(){
     try { await api('messages.edit', { peer_id: ed.peer, message_id: ed.mid, message: t, keep_forward_messages: 1, keep_snippets: 1 }); toast('Изменено'); if (ed.peer === curChat) await afterSend(); }
     catch(e){ toast(errText(e)); } return; }
   if (!curChat) return; const peer = curChat;
-  { const g = await smartNightGate(peer, t); if (g && g.at){ t = smartPunct(t); schAdd(peer, t, g.at); taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); syncNative(); toast('Отправится утром'); return; } }
+  { const g = await smartNightGate(peer, t); if (g === 'stop') return; if (g && g.at){ t = smartPunct(t); schAdd(peer, t, g.at); taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); syncNative(); toast('Отправится утром'); return; } }
   t = smartPunct(t); taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); buzz(12); sendBtn.classList.add('fly'); setTimeout(() => sendBtn.classList.remove('fly'), 400);
   try { await api('messages.send', { peer_id: peer, random_id: rid(), message: t, ...replyParams(peer) }); replySent(); if (peer === curChat) await afterSend(); }
   catch(e){ taEl.value = t; autosize(); cmpBox.classList.add('has'); toast(errText(e)); }
@@ -3441,12 +3441,12 @@ function heroSides(){
   const un = dialogs.filter(d => d.unread).length, pins = dialogs.filter(d => pinnedChats[d.peer]);
   $('hero-l').innerHTML = `<i class="hpat"></i><div class="hs-h"><b>Быстрые действия</b><button class="hs-pen" data-qa="edit" aria-label="Настроить карточку">${ic('pen')}</button></div>
     <div class="qact-grid">
-      <button class="qact" data-go="unread">${ic('inbox')}<span>Непрочитанные${un ? ' · ' + un : ''}</span></button>
-      <button class="qact" data-qa="search">${ic('search')}<span>Поиск</span></button>
-      <button class="qact" data-qa="sched">${ic('clock')}<span>Отложенные</span></button>
-      <button class="qact" data-open="unans">${ic('chat')}<span>Без ответа</span></button>
-      <button class="qact" data-open="bm">${ic('heart')}<span>Закладки</span></button>
-      <button class="qact" data-qa="theme">${ic('moon')}<span>${settings.dark ? 'Светлая' : 'Тёмная'}</span></button>
+      <button class="qact" data-sm2="unans">${ic('chat')}<span>Вопросы без ответа</span></button>
+      <button class="qact" data-sm2="plans">${ic('check2')}<span>Договорённости</span></button>
+      <button class="qact" data-sm2="best">${ic('clock')}<span>Лучшее время</span></button>
+      <button class="qact" data-sm2="close">${ic('heart')}<span>Давно не писали</span></button>
+      <button class="qact" data-sm2="places">${ic('goto')}<span>Адреса и места</span></button>
+      <button class="qact" data-sm2="sched">${ic('sendup')}<span>Отложенные</span></button>
     </div>`;
   const rc = d => `<div class="rc tap${d.unread ? ' un' : ''}" data-peer="${d.peer}">${avatarHTML(d.peer, d.name, d.photo)}<span>${esc(d.name.split(' ')[0])}</span></div>`;
   $('hero-r').innerHTML = `<i class="hpat"></i><div class="hs-h"><b>Недавние</b></div>
@@ -3461,7 +3461,7 @@ function heroSides(){
 }; }
 (function(){
   const tr = $('hero-track'), dots = document.querySelectorAll('#hero-dots i'); let centered = false;
-  const center = () => { if (tr.clientWidth && !centered){ centered = true; tr.scrollLeft = tr.clientWidth; } };
+  const center = () => { if (tr.clientWidth && !centered){ centered = true; tr.scrollLeft = tr.clientWidth * 2; } };
   new ResizeObserver(center).observe(tr);
   tr.addEventListener('scroll', () => { const w = tr.clientWidth || 1, i = Math.round(tr.scrollLeft / w); dots.forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
   $('home-scroll').addEventListener('click', e => {
@@ -3598,7 +3598,7 @@ function auroraCols(){
   return [`hsl(${H(-8)} ${S}% 34%)`, `hsl(${H(38)} ${S}% 46%)`, `hsl(${H(72)} 85% 62%)`, `hsl(${H(-58)} 80% 58%)`, `hsl(${H(165)} 70% 58%)`];
 }
 function ensureBlobs(){
-  ['hero', 'hero-l', 'hero-r'].forEach(id => { const el = $(id); if (el && !el.querySelector('.hbl')) el.insertAdjacentHTML('afterbegin', '<i class="hbl b1"></i><i class="hbl b2"></i><i class="hbl b3"></i>'); });
+  ['hero', 'hero-l', 'hero-d', 'hero-r'].forEach(id => { const el = $(id); if (el && !el.querySelector('.hln')) el.insertAdjacentHTML('afterbegin', '<i class="hln"><b></b><b></b></i><svg class="hsv" viewBox="0 0 300 200" preserveAspectRatio="none"><path d="M-10 150 C60 90 120 190 200 110 S290 60 320 90"/><path d="M-10 100 C70 40 110 140 190 70 S280 20 320 50"/><path d="M-10 190 C80 150 130 200 210 160 S290 120 320 140"/></svg>'); });
 }
 function syncPrev(){ const pv = $('hero-pv'); if (pv && $('hero')) pv.innerHTML = $('hero').innerHTML; }
 let heroOn = {}, tkIdx = 0;
@@ -3726,7 +3726,7 @@ $('row-diag') && $('row-diag').addEventListener('contextmenu', e => { e.preventD
 
 
 /* ================= Build 48: умные функции ================= */
-const SMD = { replies: true, remind: true, remindMin: 60, important: true, unans: true, night: true, plans: true, activity: true, close: true, closeDays: 14, punct: false, punctDot: true, punctCap: false, summary: true, transcript: true };
+const SMD = { replies: true, remind: true, remindMin: 60, important: true, unans: true, night: false, plans: true, activity: true, close: true, closeDays: 14, punct: false, punctDot: true, punctCap: false, summary: true, transcript: true };
 const SM = () => ({ ...SMD, ...(settings.smart || {}) });
 function smSet(k, v){ settings.smart = { ...SM(), [k]: v }; saveSettings(); }
 const DAY = 86400000, nowS = () => Date.now() / 1000;
@@ -3778,18 +3778,21 @@ window.smartPunct = smartPunct;
 
 /* --- авто-отложка ночью --- */
 function nextMorning(){ const d = new Date(), qe = settings.qe == null ? 420 : settings.qe, t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, qe, 0); if (t <= d) t.setDate(t.getDate() + 1); return t.getTime(); }
+let nightBusy = false;
+const inNight = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = settings.qs == null ? 1380 : settings.qs, b = settings.qe == null ? 420 : settings.qe; return a > b ? (m >= a || m < b) : (m >= a && m < b); };
 function smartNightGate(peer, text){
   const S = SM(), nightKey = 'vkd_ng:' + me + ':' + peer + ':' + new Date().toDateString();
-  if (!S.night || !inQuiet() || pinnedChats[peer] || lsGet(nightKey, 0) || text.length < 2) return Promise.resolve('send');
-  lsSet(nightKey, 1);
+  if (nightBusy) return Promise.resolve('stop');
+  if (S.night !== true || !inNight() || pinnedChats[peer] || lsGet(nightKey, 0) || text.length < 2) return Promise.resolve('send');
+  nightBusy = true; lsSet(nightKey, 1);
   return new Promise(res => {
     const at = nextMorning();
     openSheetHTML(`<h3>Сейчас ночь</h3><p class="note" style="margin:0 0 12px">${esc(nmOf(peer))} может спать. Отправить сообщение утром, в ${hm(settings.qe == null ? 420 : settings.qe)}?</p><div class="hed-two"><button data-n="now">Сейчас</button><button class="pri" data-n="sch">Утром</button></div><button class="dm-it" data-n="off" style="margin-top:6px;justify-content:center;opacity:.7">Больше не предлагать</button>`, ev => {
       const b = ev.target.closest('[data-n]'); if (!b) return; const k = b.dataset.n; done = true;
       if (k === 'off') smSet('night', false);
-      closeMsgSheet(); res(k === 'sch' ? { at } : 'send');
+      nightBusy = false; closeMsgSheet(); res(k === 'sch' ? { at } : 'send');
     });
-    let done = false; $('msg-backdrop').addEventListener('click', () => { if (!done){ done = true; res('send'); } }, { once: true });
+    let done = false; $('msg-backdrop').addEventListener('click', () => { if (!done){ done = true; nightBusy = false; res('send'); } }, { once: true });
   });
 }
 
@@ -4050,10 +4053,17 @@ function openSmart(){
       ${S.remind ? `<label class="line"><span>Напомнить через</span>${sel('remindMin', [[30, '30 мин'], [60, '1 час'], [120, '2 часа'], [240, '4 часа']])}</label>` : ''}
       ${sw('close', 'Напоминание о близких', 'Если давно не писали тем, с кем много общались')}
       ${S.close ? `<label class="line"><span>Порог</span>${sel('closeDays', [[7, '7 дней'], [14, '14 дней'], [30, '30 дней'], [60, '60 дней']])}</label>` : ''}</div>
+    <div class="cd"><div class="cd-h">Сводка и погода</div>
+      ${sw('digest', 'Карточка «Сводка»', 'Слева от основной карточки на главной')}
+      <label class="line"><span>Город<small>Пусто: город из профиля VK</small></span><input type="text" data-city="1" value="${esc(settings.wxCity || '')}" placeholder="Например, Самара" style="max-width:150px;text-align:right"></label></div>
+    <div class="cd"><div class="cd-h">Чаты</div>
+      ${sw('ctx', 'Подсказки в личных чатах', 'Обещания и кто чаще пишет первым')}
+      ${sw('archive', 'Автоархив', 'Тихие чаты уходят в «Архив» и возвращаются с новым сообщением')}
+      ${S.archive ? `<label class="line"><span>Тихо дольше</span>${sel('archiveDays', [[30, '30 дней'], [60, '60 дней'], [90, '90 дней'], [180, '180 дней']])}</label>` : ''}</div>
     <div class="cd"><div class="cd-h">Ночь</div>
       <label class="line"><span>Тихие часы<small>Без уведомлений, кроме закреплённых</small></span><span class="switch"><input type="checkbox" data-quiet="1" ${settings.quiet ? 'checked' : ''}><span></span></span></label>
       ${settings.quiet ? `<div class="line"><span>С</span><input type="time" data-qt="qs" value="${hm(settings.qs == null ? 1380 : settings.qs)}"><span>до</span><input type="time" data-qt="qe" value="${hm(settings.qe == null ? 420 : settings.qe)}"></div>` : ''}
-      ${sw('night', 'Отложка ночью', 'Предложит отправить утром, один раз за ночь для чата')}</div>
+      ${sw('night', 'Отложка ночью', 'В ночные часы (по тихим часам, 23:00–07:00) предложит отправить утром. По умолчанию выключено')}</div>
     <div class="cd"><div class="cd-h">Важное</div>
       ${sw('important', 'Важные чаты', 'С кем вы общаетесь чаще: звёздочка, выше в «Недавних» и в уведомлениях')}
       ${sw('unans', 'Вопросы без ответа')}${sw('plans', 'Договорённости и планы', 'Даты и дела из переписки')}${sw('activity', 'Лучшее время написать')}</div>
@@ -4061,13 +4071,199 @@ function openSmart(){
   const b = $('sub-body');
   b.onchange = e => {
     const t = e.target;
-    if (t.dataset.sm){ smSet(t.dataset.sm, t.checked); if (['punct', 'remind', 'close'].includes(t.dataset.sm)) openSmart(); if (t.dataset.sm === 'important') refreshImportant(); repKey = ''; }
-    else if (t.dataset.smv) smSet(t.dataset.smv, +t.value);
+    if (t.dataset.sm){ smSet(t.dataset.sm, t.checked); if (['punct', 'remind', 'close', 'archive'].includes(t.dataset.sm)) openSmart(); if (t.dataset.sm === 'archive') renderDialogs(); if (t.dataset.sm === 'digest') digestRender(); if (t.dataset.sm === 'ctx') ctxUpdate(true); if (t.dataset.sm === 'important') refreshImportant(); repKey = ''; }
+    else if (t.dataset.city){ settings.wxCity = t.value.trim(); saveSettings(); window.digestRefresh(); }
+    else if (t.dataset.smv){ smSet(t.dataset.smv, +t.value); if (t.dataset.smv === 'archiveDays') renderDialogs(); }
     else if (t.dataset.quiet){ settings.quiet = t.checked; saveSettings(); syncNative(); openSmart(); }
     else if (t.dataset.qt){ const [h, m] = t.value.split(':').map(Number); settings[t.dataset.qt] = h * 60 + m; saveSettings(); syncNative(); }
   };
   b.onclick = e => { const g = e.target.closest('[data-sml]'); if (!g) return; const k = g.dataset.sml; if (k === 'unans') openQuestions(); else if (k === 'plans') openPlans(); else if (k === 'best') openBestTime(); else if (k === 'close') openClose(); };
 }
 $('row-smart') && ($('row-smart').onclick = openSmart);
+
+/* ================= Build 49: сводка, места, подсказки в чате, архив ================= */
+if (!settings.m49){ settings.m49 = 1; if (settings.smart && settings.smart.night) settings.smart = { ...settings.smart, night: false }; saveSettings(); }
+Object.assign(SMD, { digest: true, archive: true, archiveDays: 90, ctx: true, night: false });
+
+/* --- линии в цвет акцента --- */
+{ const _hs = heroStyle; heroStyle = function(){
+  _hs();
+  const tr = $('hero-track'); if (!tr) return;
+  const [h, s] = hexHsl(settings.acc || '#4b73c9'), S = Math.round(Math.max(55, Math.min(95, s * 100)));
+  const c1 = `hsl(${Math.round(h)} ${S}% 78% / .62)`, c2 = `hsl(${Math.round(h)} ${S}% 88% / .32)`;
+  tr.style.setProperty('--hln', c1); tr.style.setProperty('--hln2', c2);
+  const pv = $('hero-prev'); if (pv){ pv.style.setProperty('--hln', c1); pv.style.setProperty('--hln2', c2); }
+}; }
+
+/* --- быстрые действия --- */
+$('home-scroll').addEventListener('click', e => {
+  const b = e.target.closest('[data-sm2]'); if (!b) return; buzz(8);
+  const k = b.dataset.sm2, f = { unans: openQuestions, plans: openPlans, best: openBestTime, close: openClose, places: openPlaces, sched: () => openSchList(0) }[k]; if (f) f();
+});
+
+/* --- адреса и места --- */
+const ADDR_RE = /(?:ул\.?|улица|просп\.?|проспект|пр-т|пер\.?|переулок|бульвар|б-р|шоссе|наб\.?|набережная|пл\.?|площадь|мкр\.?|микрорайон)\s+[А-ЯЁA-Z0-9][A-Za-zА-Яа-яЁё0-9.\-]*(?:\s+[А-ЯЁ][А-Яа-яЁё.\-]*)?(?:[,\s]+(?:д\.?|дом)?\s*\d+[а-яА-Я]?(?:[\/\-]\d+)?)?/g;
+const PLACE_RE = /(?:^|\s)(?:в|на|у|возле|около|рядом с)\s+(?:кафе|ресторане|баре|кинотеатре|ТЦ|ТРЦ|торговом центре|метро|вокзале|аэропорту|парке|офисе|клинике|больнице|университете|институте|школе|магазине|отеле|гостинице|театре|музее|клубе|кофейне|пиццерии)\s*[«"“]?[А-ЯЁA-Z][A-Za-zА-Яа-яЁё0-9\- ]{1,24}[»"”]?/g;
+const MAPLINK_RE = /https?:\/\/(?:yandex\.[a-z]+\/maps|maps\.google|www\.google\.[a-z]+\/maps|goo\.gl\/maps|maps\.app\.goo\.gl|2gis\.[a-z]+|go\.2gis\.com)[^\s]*/gi;
+async function openPlaces(){
+  const cs = await smCache(true), lim = nowS() - 120 * 86400, seen = new Set(), out = [];
+  cs.forEach(c => rowsOf(c).forEach(m => {
+    if (m.date < lim) return; const add = (label, url) => { const k = label.toLowerCase(); if (seen.has(k)) return; seen.add(k); out.push({ peer: c.peer, m, label, url }); };
+    if (m.geo){ const g = m.geo, co = g.coordinates || {}; const lb = (g.place && (g.place.title || g.place.address)) || 'Геопозиция'; if (co.latitude != null) add(lb + ' · ' + co.latitude.toFixed(4) + ', ' + co.longitude.toFixed(4), 'https://yandex.ru/maps/?pt=' + co.longitude + ',' + co.latitude + '&z=16'); }
+    const t = m.text || ''; if (!t) return;
+    (t.match(MAPLINK_RE) || []).forEach(u => add(u.replace(/^https?:\/\//, '').slice(0, 50), u));
+    (t.match(ADDR_RE) || []).forEach(a => { a = a.trim().replace(/[,.\s]+$/, ''); if (a.length >= 8) add(a, 'https://yandex.ru/maps/?text=' + encodeURIComponent(a)); });
+    (t.match(PLACE_RE) || []).forEach(a => { a = a.trim(); add(a, 'https://yandex.ru/maps/?text=' + encodeURIComponent(a.replace(/^(?:в|на|у|возле|около|рядом с)\s+/, ''))); });
+  }));
+  out.sort((a, b) => b.m.date - a.m.date);
+  const d = x => { const t = new Date(x.m.date * 1000); return t.getDate() + ' ' + MON[t.getMonth()]; };
+  const rows = out.slice(0, 60).map(x => `<div class="pl-row"><button class="pl-ck" data-map="${esc(x.url)}">${ic('goto')}</button><button class="pl-tx" data-peer="${x.peer}" data-mid="${x.m.id}"><b>${esc(x.label)}</b><small>${d(x)} · ${esc(nmOf(x.peer))}</small></button></div>`).join('');
+  smList('Адреса и места', collectNote() + `<div class="label" style="padding:12px 20px 6px">Найдено · ${out.length}</div><div class="grp">${rows || '<div class="nothing" style="padding:16px">Адресов пока не найдено</div>'}</div><p class="note" style="margin:10px 16px">Значок слева открывает место на карте, строка — сообщение.</p>`);
+  const o = $('sub-body').onclick; $('sub-body').onclick = e => { const m = e.target.closest('[data-map]'); if (m){ _openUrl(m.dataset.map); return; } o(e); };
+}
+
+/* --- подсказки в личных чатах --- */
+const ctxEl = document.createElement('div'); ctxEl.id = 'chat-ctx'; $('msgs').parentNode.insertBefore(ctxEl, $('msgs'));
+const PROM_RE = /(скину|скинем|отправлю|пришлю|позвоню|наберу|напишу|сделаю|принесу|заберу|куплю|узнаю|проверю|посмотрю|перезвоню|зайду|заеду|закажу|оплачу|переведу|верну|подготовлю)/;
+const DONE_RE = /(сделал|отправил|скинул|позвонил|готово|скинула|сделала|отправила|позвонила|принёс|принес|купил|купила|узнал|узнала|проверил|проверила|оплатил|оплатила|перевёл|перевел|вернул|вернула)/;
+function findPromises(rows){
+  const lim = nowS() - 30 * 86400, marks = lsGet('vkd_prom:' + me, {}), res = [];
+  rows.forEach((m, i) => { if (!isOut(m) || m.date < lim || !m.text || m.text.length < 6 || m.text.length > 300 || m.text.indexOf('?') >= 0 || !PROM_RE.test(m.text.toLowerCase())) return;
+    const key = curChat + ':' + m.id; if (marks[key]) return;
+    if (rows.slice(i + 1).some(x => isOut(x) && x.date - m.date < 14 * 86400 && x.text && DONE_RE.test(x.text.toLowerCase()))) return;
+    res.push({ key, m }); });
+  return res.slice(-10);
+}
+function startShare(rows){
+  const lim = nowS() - 90 * 86400, r = rows.filter(m => m.date > lim); let me_ = 0, th = 0, prev = 0;
+  r.forEach(m => { if (!prev || m.date - prev > 6 * 3600){ if (isOut(m)) me_++; else th++; } prev = m.date; });
+  return me_ + th >= 6 ? { me: me_, th, p: Math.round(me_ / (me_ + th) * 100) } : null;
+}
+let ctxKey = '';
+async function ctxUpdate(force){
+  if (!curChat || !isUser(curChat) || !SM().ctx){ ctxEl.classList.remove('on'); ctxEl.innerHTML = ''; return; }
+  const peer = curChat, rows = chatAll.filter(m => !m.action && m.date).slice().sort((a, b) => a.date - b.date);
+  const k = peer + ':' + rows.length + ':' + (rows.length ? rows[rows.length - 1].id : 0); if (!force && k === ctxKey) return; ctxKey = k;
+  const pr = findPromises(rows), st = startShare(rows); let h = '';
+  if (pr.length) h += `<button class="cx" data-cx="prom">${ic('check2')}<span>Обещания · ${pr.length}</span></button>`;
+  if (st) h += `<button class="cx" data-cx="st">${ic('swap')}<span>Первым пишете: вы ${st.p}% · ${esc((nmOf(peer) || '').split(' ')[0])} ${100 - st.p}%</span></button>`;
+  ctxEl.innerHTML = h; ctxEl.classList.toggle('on', !!h); ctxEl._pr = pr; ctxEl._st = st;
+}
+ctxEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-cx]'); if (!b) return; buzz(8);
+  if (b.dataset.cx === 'prom'){
+    const pr = ctxEl._pr || [], d = x => { const t = new Date(x.m.date * 1000); return t.getDate() + ' ' + MON[t.getMonth()]; };
+    openSheetHTML(`<h3>Ваши обещания</h3><div class="grp">${pr.map(x => `<div class="pl-row"><button class="pl-ck" data-pdone="${esc(x.key)}">${ic('check')}</button><button class="pl-tx" data-pj="${x.m.id}"><b>${esc(x.m.text.replace(/\n/g, ' ').slice(0, 110))}</b><small>${d(x)}</small></button></div>`).join('')}</div>`, ev => {
+      const dn = ev.target.closest('[data-pdone]'); if (dn){ const o = lsGet('vkd_prom:' + me, {}); o[dn.dataset.pdone] = 1; lsSet('vkd_prom:' + me, o); closeMsgSheet(); ctxUpdate(true); toast('Отмечено выполненным'); return; }
+      const j = ev.target.closest('[data-pj]'); if (j){ closeMsgSheet(); jumpTo(+j.dataset.pj); }
+    });
+  } else if (ctxEl._st){ const s = ctxEl._st; toast('За 90 дней: вы начали ' + s.me + ' ' + plural(s.me, 'разговор', 'разговора', 'разговоров') + ', собеседник ' + s.th); }
+});
+{ const _oc = openChat; openChat = async function(){ ctxKey = ''; ctxEl.classList.remove('on'); const r = await _oc.apply(this, arguments); setTimeout(() => ctxUpdate(true), 600); return r; }; }
+setInterval(() => { if (curChat) ctxUpdate(); }, 3000);
+
+/* --- автоархив --- */
+const archMap = () => lsGet('vkd_arch:' + me, {});
+function isArch(d){
+  if (!SM().archive || !isUser(d.peer) && d.type !== 'chat') return false;
+  const m = archMap();
+  if (m[d.peer] != null){ if (d.date > m[d.peer] || d.unread || pinnedChats[d.peer]){ delete m[d.peer]; lsSet('vkd_arch:' + me, m); return false; } return true; }
+  if (!dlgLoaded || pinnedChats[d.peer] || d.unread || IMP.has(d.peer) || !d.date) return false;
+  if (nowS() - d.date > SM().archiveDays * 86400){ m[d.peer] = d.date; lsSet('vkd_arch:' + me, m); return true; }
+  return false;
+}
+{ const _rd = renderDialogs; renderDialogs = function(){
+  if (!$('chip-arch')){ const c = document.createElement('button'); c.className = 'chip'; c.dataset.f = 'arch'; c.innerHTML = 'Архив<em id="chip-arch"></em>'; $('chips').appendChild(c); }
+  const on = SM().archive; $('chips').querySelector('[data-f="arch"]').style.display = on ? '' : 'none';
+  if (!on && filter === 'arch'){ filter = 'all'; $('chips').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.f === 'all')); }
+  const all = dialogs; let n = 0;
+  if (on){ const keep = []; const arch = []; all.forEach(d => (isArch(d) ? arch : keep).push(d)); n = arch.length; $('chip-arch').textContent = n || '';
+    const q = $('q').value.trim(); dialogs = filter === 'arch' ? arch : (q ? all : keep); }
+  const sf = filter; if (filter === 'arch') filter = 'all';
+  try { _rd(); } finally { dialogs = all; filter = sf; }
+  if (on && sf === 'arch' && !n) $('list').innerHTML = '<div class="nothing">Архив пуст. Сюда попадают чаты без сообщений дольше ' + SM().archiveDays + ' дн.</div>';
+}; }
+
+/* --- карточка «Сводка» --- */
+const WMO = c => c === 0 ? 'Ясно' : c <= 2 ? 'Переменная облачность' : c === 3 ? 'Пасмурно' : (c === 45 || c === 48) ? 'Туман' : c <= 57 ? 'Морось' : c <= 67 ? 'Дождь' : c <= 77 ? 'Снег' : c <= 82 ? 'Ливень' : c <= 86 ? 'Снегопад' : 'Гроза';
+const wxKind = c => c === 0 ? 'sun' : c <= 3 ? 'cloud' : (c === 45 || c === 48) ? 'cloud' : (c <= 67 || (c >= 80 && c <= 82) || c >= 95) ? 'rain' : 'snow';
+const wxIcon = k => ({
+  sun: '<svg class="wxi sun" viewBox="0 0 48 48"><g class="rays" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M10 38l4-4M34 14l4-4"/></g><circle cx="24" cy="24" r="8" fill="currentColor"/></svg>',
+  cloud: '<svg class="wxi cloud" viewBox="0 0 48 48"><path fill="currentColor" d="M14 34a8 8 0 0 1-1-15.9A11 11 0 0 1 34 16a9 9 0 0 1 1 18z"/></svg>',
+  rain: '<svg class="wxi rain" viewBox="0 0 48 48"><path fill="currentColor" d="M14 28a8 8 0 0 1-1-15.9A11 11 0 0 1 34 10a9 9 0 0 1 1 18z"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path class="d1" d="M15 34l-2 6"/><path class="d2" d="M24 34l-2 6"/><path class="d3" d="M33 34l-2 6"/></g></svg>',
+  snow: '<svg class="wxi snow" viewBox="0 0 48 48"><path fill="currentColor" d="M14 28a8 8 0 0 1-1-15.9A11 11 0 0 1 34 10a9 9 0 0 1 1 18z"/><g fill="currentColor"><circle class="d1" cx="15" cy="37" r="2"/><circle class="d2" cx="24" cy="37" r="2"/><circle class="d3" cx="33" cy="37" r="2"/></g></svg>'
+})[k];
+const sgn = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(Math.round(n)) + '°';
+let WX = null, WXERR = '', wxBusy = false;
+async function wxCity(){
+  const man = (settings.wxCity || '').trim(); if (man) return man;
+  const c = lsGet('vkd_vkcity:' + me, null); if (c) return c;
+  try { const r = await api('users.get', { fields: 'city' }); const t = r && r[0] && r[0].city && r[0].city.title; if (t){ lsSet('vkd_vkcity:' + me, t); return t; } } catch(e){}
+  return '';
+}
+async function wxLoad(force){
+  if (wxBusy) return; const city = await wxCity();
+  if (!city){ WX = null; WXERR = 'Укажите город в настройках: Умные функции'; digestRender(); return; }
+  const key = 'vkd_wx:' + city.toLowerCase(), c = lsGet(key, null);
+  if (!force && c && Date.now() - c.t < 30 * 60000){ WX = c; WXERR = ''; return; }
+  wxBusy = true;
+  try {
+    let g = lsGet('vkd_geo:' + city.toLowerCase(), null);
+    if (!g){ const r = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=1&language=ru&format=json')).json(); const x = r.results && r.results[0]; if (!x) throw new Error('city'); g = { la: x.latitude, lo: x.longitude, n: x.name }; lsSet('vkd_geo:' + city.toLowerCase(), g); }
+    const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.la}&longitude=${g.lo}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=1`)).json();
+    WX = { t: Date.now(), city: g.n, cur: w.current, day: { max: w.daily.temperature_2m_max[0], min: w.daily.temperature_2m_min[0], pr: (w.daily.precipitation_probability_max || [0])[0] || 0, code: w.daily.weather_code[0] } };
+    lsSet(key, WX); WXERR = '';
+  } catch(e){ if (c){ WX = c; WXERR = ''; } else { WX = null; WXERR = e.message === 'city' ? 'Город «' + city + '» не найден' : 'Нет данных о погоде'; } }
+  wxBusy = false; digestRender();
+}
+let DG = { plans: [], t: 0 };
+async function digestData(){
+  try {
+    const cs = await smCache(false), done = lsGet('vkd_plans:' + me, {}), td = new Date(); td.setHours(0, 0, 0, 0); const a = td.getTime(), b = a + DAY, lim = nowS() - 10 * 86400, pl = [];
+    cs.forEach(c => rowsOf(c).forEach(m => { if (m.date < lim || !m.text) return; const p = parsePlan(m.text, m.date); if (p && p.when >= a && p.when < b && !done[c.peer + ':' + m.id]) pl.push({ peer: c.peer, mid: m.id, text: m.text, when: p.when, allDay: p.allDay }); }));
+    DG = { plans: pl.sort((x, y) => x.when - y.when), t: Date.now() };
+  } catch(e){}
+}
+let dgSig = '';
+function digestRender(){
+  const el = $('hero-d'); if (!el) return;
+  if (!SM().digest){ el.parentNode.style.display = 'none'; return; } el.parentNode.style.display = '';
+  const now = new Date(), WD = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+  const greet = now.getHours() < 5 ? 'Доброй ночи' : now.getHours() < 12 ? 'Доброе утро' : now.getHours() < 18 ? 'Добрый день' : 'Добрый вечер';
+  let wx = '';
+  if (WX){ const code = WX.cur.weather_code, tip = WX.day.pr >= 50 || wxKind(code) === 'rain' ? 'Возьмите зонт' : WX.cur.temperature_2m <= -10 ? 'Холодно, одевайтесь теплее' : WX.cur.temperature_2m >= 28 ? 'Жарко, берите воду' : WX.day.max - WX.day.min >= 12 ? 'Большой перепад, одевайтесь слоями' : '';
+    wx = `<div class="dg-wx">${wxIcon(wxKind(code))}<div class="dg-t">${sgn(WX.cur.temperature_2m)}</div><div class="dg-d"><b>${WMO(code)}</b><span>${esc(WX.city)} · ощущается ${sgn(WX.cur.apparent_temperature)}</span><span>Днём ${sgn(WX.day.max)}, ночью ${sgn(WX.day.min)} · осадки ${Math.round(WX.day.pr)}%</span></div></div>${tip ? `<div class="dg-tip">${tip}</div>` : ''}`; }
+  else wx = `<div class="dg-wx off"><div class="dg-d"><b>${wxBusy ? 'Загружаю погоду…' : esc(WXERR || 'Погода загружается')}</b></div></div>`;
+  const wait = dialogs.filter(d => d.unread && isUser(d.peer)).sort((a, b) => a.date - b.date), nu = dialogs.filter(d => d.unread).length;
+  const av = d => `<div class="rc tap" data-peer="${d.peer}">${avatarHTML(d.peer, d.name, d.photo)}<span>${esc(d.name.split(' ')[0])}</span></div>`;
+  const sch = schGet().filter(s => s.at > Date.now()).sort((a, b) => a.at - b.at)[0];
+  const items = [];
+  DG.plans.forEach(p => { const dt = new Date(p.when); items.push({ t: p.allDay ? 'весь день' : hm(dt.getHours() * 60 + dt.getMinutes()), tx: p.text.replace(/\n/g, ' ').slice(0, 60), peer: p.peer, mid: p.mid, past: !p.allDay && p.when < Date.now() }); });
+  if (sch){ const dt = new Date(sch.at); items.push({ t: hm(dt.getHours() * 60 + dt.getMinutes()), tx: 'Отправка: ' + sch.text.slice(0, 40) + ' → ' + (sch.name || nmOf(sch.peer)).split(' ')[0], peer: sch.peer }); }
+  const nxt = DG.plans.find(p => !p.allDay && p.when > Date.now()); let cd = '';
+  if (nxt){ const mm = Math.round((nxt.when - Date.now()) / 60000); cd = mm < 60 ? 'До ближайшего дела ' + mm + ' мин' : 'До ближайшего дела ' + Math.floor(mm / 60) + ' ч ' + (mm % 60) + ' мин'; }
+  else if (nu) cd = nu + ' ' + plural(nu, 'непрочитанный чат', 'непрочитанных чата', 'непрочитанных чатов');
+  else cd = 'Всё прочитано';
+  const body = `<div class="dg-top"><div><b class="dg-g">${greet}</b><small>${WD[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}</small></div><div class="dg-clock"><span class="hh">${p2(now.getHours())}</span><i>:</i><span class="mm">${p2(now.getMinutes())}</span></div></div>${wx}
+    <div class="dg-sec">Ждут ответа${wait.length ? ' · ' + wait.length : ''}</div><div class="hs-row">${wait.length ? wait.slice(0, 6).map(av).join('') : '<small class="hs-e">Все чаты отвечены</small>'}</div>
+    <div class="dg-sec">Сегодня</div>${items.length ? items.slice(0, 4).map(x => `<button class="dg-it${x.past ? ' pst' : ''}" data-peer="${x.peer}"${x.mid ? ` data-mid="${x.mid}"` : ''}><em>${x.t}</em><span>${esc(x.tx)}</span></button>`).join('') : '<small class="hs-e">Дел из переписки на сегодня нет</small>'}
+    <div class="dg-foot"><i></i><span>${cd}</span></div>`;
+  const sig = body.replace(/<span class="mm">\d+<\/span>/, ''); 
+  if (!el.querySelector('.dg')){ el.innerHTML = '<i class="hpat"></i><div class="dg"></div>'; ensureBlobs(); }
+  const box = el.querySelector('.dg');
+  if (sig !== dgSig){ dgSig = sig; box.innerHTML = body; box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); }
+  else { const mm = box.querySelector('.mm'), hh = box.querySelector('.hh'); if (mm) mm.textContent = p2(now.getMinutes()); if (hh) hh.textContent = p2(now.getHours()); }
+}
+$('hero-d').addEventListener('click', e => {
+  const p = e.target.closest('[data-peer]'); if (!p) return; const peer = +p.dataset.peer, mid = +(p.dataset.mid || 0);
+  openChat(peer).then(() => { if (mid) setTimeout(() => jumpTo(mid), 700); });
+});
+{ const _rh2 = renderHome; renderHome = async function(){ await _rh2(); digestRender(); }; }
+async function digestTick(){ if (screen !== 'main' && screen !== 'home') { } digestRender(); }
+setInterval(digestTick, 15000);
+setInterval(async () => { await digestData(); digestRender(); }, 5 * 60000);
+setInterval(() => wxLoad(false).then(digestRender), 10 * 60000);
+setTimeout(async () => { await digestData(); await wxLoad(false); digestRender(); }, 2500);
+window.digestRefresh = async () => { dgSig = ''; await digestData(); await wxLoad(true); digestRender(); };
 
 })();
