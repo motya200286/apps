@@ -2701,7 +2701,8 @@ const REPO = 'motya200286/apps';
 let updInfo = null;
 async function ghFetch(path, opt = {}){
   const h = { Accept: 'application/vnd.github+json' }; if (settings.ghToken) h.Authorization = 'Bearer ' + settings.ghToken;
-  const r = await fetch('https://api.github.com/repos/' + REPO + path, { headers: { ...h, ...(opt.headers || {}) } });
+  let r = await fetch('https://api.github.com/repos/' + REPO + path, { headers: { ...h, ...(opt.headers || {}) } });
+  if ((r.status === 401 || r.status === 403) && h.Authorization){ delete h.Authorization; r = await fetch('https://api.github.com/repos/' + REPO + path, { headers: { ...h, ...(opt.headers || {}) } }); }
   if (!r.ok) throw Error('HTTP ' + r.status); return r.json();
 }
 async function checkUpdatesNew(silent){
@@ -2715,7 +2716,7 @@ async function checkUpdatesNew(silent){
     if (el) el.textContent = newer ? 'Доступна сборка ' + n + (APP_BUILD ? ' (у вас ' + APP_BUILD + ')' : '') : 'Установлена последняя версия (' + (APP_BUILD || n) + ')';
     if (newer){ showUpdateSheet(); } else if (!silent) toast('Обновлений нет');
   } catch(e){
-    const msg = /404|401|403/.test(String(e.message)) ? (settings.ghToken ? 'Нет доступа: проверьте токен GitHub' : 'Репозиторий приватный: укажите токен GitHub ниже') : 'Нет связи с GitHub';
+    const msg = /404|401|403/.test(String(e.message)) ? 'Не удалось проверить обновления, попробуйте позже' : 'Нет связи с GitHub';
     if (el) el.textContent = msg; if (!silent) toast(msg);
   }
 }
