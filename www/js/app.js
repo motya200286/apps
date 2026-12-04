@@ -2924,7 +2924,6 @@ async function sendText(){
     try { await api('messages.edit', { peer_id: ed.peer, message_id: ed.mid, message: t, keep_forward_messages: 1, keep_snippets: 1 }); toast('Изменено'); if (ed.peer === curChat) await afterSend(); }
     catch(e){ toast(errText(e)); } return; }
   if (!curChat) return; const peer = curChat;
-  { const g = await smartNightGate(peer, t); if (g === 'stop') return; if (g && g.at){ t = smartPunct(t); schAdd(peer, t, g.at); taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); syncNative(); toast('Отправится утром'); return; } }
   t = smartPunct(t); taEl.value = ''; autosize(); lsSet('vkd_dr:' + me + ':' + peer, ''); cmpBox.classList.remove('has'); buzz(12); sendBtn.classList.add('fly'); setTimeout(() => sendBtn.classList.remove('fly'), 400);
   try { await api('messages.send', { peer_id: peer, random_id: rid(), message: t, ...replyParams(peer) }); replySent(); if (peer === curChat) await afterSend(); }
   catch(e){ taEl.value = t; autosize(); cmpBox.classList.add('has'); toast(errText(e)); }
