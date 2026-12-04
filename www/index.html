@@ -216,8 +216,6 @@
     <div class="scroll"><div id="compare-body"></div></div></div>
 
   <!-- ЗНАЧОК И НАЗВАНИЕ -->
-  <div id="identity-panel" class="panel"><div class="bar always"><button class="ib" data-panel-close="identity-panel"><svg class="i"><use href="#i-back"/></svg></button><div class="t">Значок и название</div></div>
-    <div class="scroll"><div id="identity-body"></div></div></div>
 
   <!-- КАСТОМИЗАЦИЯ -->
   <div id="customization-panel" class="panel"><div class="bar always"><button class="ib" data-panel-close="customization-panel"><svg class="i"><use href="#i-back"/></svg></button><div class="t">Оформление</div></div>
@@ -279,7 +277,6 @@
       <div class="grp cmp">
         <div class="row"><div class="ri g-violet"><svg class="i"><use href="#i-moon"/></svg></div><div class="rl">Тёмная тема</div><label class="switch"><input type="checkbox" id="set-dark"><span></span></label></div>
         <button class="row" id="row-color"><div class="ri g-pink"><svg class="i"><use href="#i-sparkle"/></svg></div><div class="rl">Цвет оформления<small id="color-state"></small></div><span class="color-dot" id="color-dot"></span></button>
-        <button class="row" data-open="identity"><div class="ri g-orange"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Значок и название<small>Нейтральные варианты</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <button class="row" data-open="customization"><div class="ri g-violet"><svg class="i"><use href="#i-sparkle"/></svg></div><div class="rl">Внешний вид чатов<small>Фон, пузыри, плотность</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-text"/></svg></div><div class="rl">Размер текста<small id="font-v">16 px</small></div><input type="range" id="set-font" min="14" max="20" step="1"></div>
       </div>
@@ -289,19 +286,13 @@
         <button class="row" id="row-pin"><div class="ri g-gray"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">ПИН-код<small id="pin-state">Выключен</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-finger"/></svg></div><div class="rl">Вход по отпечатку<small id="bio-state">Нужен ПИН-код</small></div><label class="switch"><input type="checkbox" id="set-bio"><span></span></label></div>
         <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-sync"/></svg></div><div class="rl">Блокировать при выходе<small>Через 30 секунд в фоне</small></div><label class="switch"><input type="checkbox" id="set-relock"><span></span></label></div>
-        <button class="row" id="row-pin2"><div class="ri g-gray"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Подставной ПИН-код<small id="row-pin2-s">Откроет калькулятор вместо приложения</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <div class="row"><div class="ri g-red"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Фото нарушителя<small>Снимок фронтальной камерой при неверном ПИН-коде, сохраняется в галерею</small></div><label class="switch"><input type="checkbox" id="set-intruder"><span></span></label></div>
         <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-shield"/></svg></div><div class="rl">Закрывать превью в недавних<small>Вместо содержимого показывается заглушка</small></div><label class="switch"><input type="checkbox" id="set-cover"><span></span></label></div>
         <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Автоблокировка<small id="lock-mins-v">Выключена</small></div><input type="range" id="set-lock-mins" min="0" max="60" step="1"></div>
       </div>
 
-      <div class="label" style="padding-left:20px">Маскировка</div>
+      <div class="label" style="padding-left:20px">Вид списка</div>
       <div class="grp cmp">
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Нейтральный экран<small>Маскирует приложение при запуске и по жесту</small></div><select id="set-neutral" class="rv"><option value="off">Выключен</option><option value="calculator">Калькулятор</option><option value="notes">Заметки</option><option value="weather">Погода</option><option value="clock">Часы</option></select></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Показывать при запуске<small>Иначе только по жесту</small></div><label class="switch"><input type="checkbox" id="set-neutral-start"><span></span></label></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Тройной тап по названию<small>На главном экране</small></div><label class="switch"><input type="checkbox" id="set-qh-tap"><span></span></label></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Переворот экраном вниз<small>Удержать 1,5 секунды</small></div><label class="switch"><input type="checkbox" id="set-qh-flip"><span></span></label></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Встряхнуть, чтобы скрыть<small>Резкая встряска открывает нейтральный экран</small></div><label class="switch"><input type="checkbox" id="set-qh-shake"><span></span></label></div>
         <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Размывать превью в списке<small>Текст последнего сообщения виден при нажатии</small></div><label class="switch"><input type="checkbox" id="set-blurpv"><span></span></label></div>
       </div>
 
@@ -310,8 +301,6 @@
         <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">Уведомления<small>О новых сообщениях</small></div><label class="switch"><input type="checkbox" id="set-notif"><span></span></label></div>
         <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-refresh"/></svg></div><div class="rl">Автообновление<small>Каждые 30 секунд</small></div><label class="switch"><input type="checkbox" id="set-auto"><span></span></label></div>
         <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-dot"/></svg></div><div class="rl">Отмечать прочтение<small>Вкл: ВК видит прочтение. Выкл: только на устройстве, у чата кружок</small></div><label class="switch"><input type="checkbox" id="set-vkdot"><span></span></label></div>
-        <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Режим «только чтение»<small>Прочтение отмечается только в приложении — в ВК сообщения остаются непрочитанными</small></div><span class="rv" style="color:var(--ok)">Всегда</span></div>
-        <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Режим «без следа»<small>Не отправлять действия чтения и присутствия в VK</small></div><label class="switch"><input type="checkbox" id="set-notrace"><span></span></label></div>
         <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">От кого уведомлять<small>Закреплённые чаты считаются избранными</small></div><select id="set-notif-mode" class="rv"><option value="all">От всех</option><option value="fav">Только избранные</option></select></div>
       </div>
 
@@ -340,26 +329,6 @@
       </div>
 
       <div class="foot">Диалоги · данные хранятся только на устройстве</div>
-    </div>
-  </div>
-
-  <!-- НЕЙТРАЛЬНЫЙ ЭКРАН -->
-  <div id="neutral" class="screen hidden">
-    <div class="nt-head"><span id="neutral-title">Калькулятор</span></div>
-    <div class="nt-body">
-      <div id="neutral-calc">
-        <div class="calc-out"><input id="calc-display" value="0" readonly></div>
-        <div class="calc-grid">
-          <button data-calc="C" class="fn">C</button><button data-calc="⌫" class="fn">⌫</button><button data-calc="%" class="fn">%</button><button data-calc="/" class="op">÷</button>
-          <button data-calc="7">7</button><button data-calc="8">8</button><button data-calc="9">9</button><button data-calc="*" class="op">×</button>
-          <button data-calc="4">4</button><button data-calc="5">5</button><button data-calc="6">6</button><button data-calc="-" class="op">−</button>
-          <button data-calc="1">1</button><button data-calc="2">2</button><button data-calc="3">3</button><button data-calc="+" class="op">+</button>
-          <button data-calc="0" class="z">0</button><button data-calc=".">,</button><button data-calc="=" class="op eq">=</button>
-        </div>
-      </div>
-      <div id="neutral-notes" class="hidden"><textarea id="neutral-note" placeholder="Запишите что-нибудь…"></textarea></div>
-      <div id="neutral-weather" class="hidden"><div class="wx"><div class="wx-t">+3°</div><div class="wx-d">Облачно с прояснениями</div><p id="neutral-weather-text">Нет подключения к сервису погоды</p></div></div>
-      <div id="neutral-clock" class="hidden"><div class="clk" id="clk-time">00:00</div><div class="clk-d" id="clk-date"></div></div>
     </div>
   </div>
 

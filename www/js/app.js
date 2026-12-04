@@ -52,12 +52,12 @@ const PRESETS = [
 const APP_BUILD = 0;
 const defaults = { themeMode:'manual', oled:false, chatBg:'plain', bubStyle:'grad', bubbleR:20, msgFs:16, dens:'std', avSize:54, pvLines:1, readMode:false, markRead:false, haptic:true, appIcon:'default', appName:'', secure:false, cover:true, qhShake:false, blurPv:true, intruder:false, notifMode:'all', ghToken:'', dark:false, acc:'#4b73c9', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', neutralOnStart:true, qhTap:false, qhFlip:false, animStickers:true };
 let settings = { ...defaults };
-let activityTimer = null, lastActivityAt = Date.now(), calcExpr = '', neutralCorners = [false, false], neutralHoldTimer = null;
+let activityTimer = null, lastActivityAt = Date.now();
 function loadPins(){ try { pinnedChats = JSON.parse(localStorage.getItem('vkd_pins:' + me) || '{}'); } catch(e){ pinnedChats = {}; } }
 function savePins(){ localStorage.setItem('vkd_pins:' + me, JSON.stringify(pinnedChats)); }
 function togglePin(peer){ pinnedChats[peer] = !pinnedChats[peer]; if (!pinnedChats[peer]) delete pinnedChats[peer]; savePins(); dialogs.sort((a,b) => (+!!pinnedChats[b.peer] - +!!pinnedChats[a.peer]) || (b.date - a.date)); renderDialogs(); renderHome(); toast(pinnedChats[peer] ? 'Чат закреплён' : 'Чат откреплён'); }
 function loadSettings(){
-  try { const s = localStorage.getItem('vkd_settings'); if (s) settings = { ...defaults, ...JSON.parse(s) };  if (settings.appIcon === 'calc' && !settings.appName) settings.appIcon = 'default'; } catch(e){}
+  try { const s = localStorage.getItem('vkd_settings'); if (s) settings = { ...defaults, ...JSON.parse(s) }; } catch(e){}
   if (settings.acc === '#3e88ec' || settings.acc === '#6d5efc') settings.acc = '#4b73c9';
   applySettings();
 }
@@ -156,8 +156,8 @@ function jsonp(url){
     document.head.appendChild(s);
   });
 }
-// Разрешены только чтение и отправка сообщений (messages.send, загрузка голосового): остальные методы заблокированы
-const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual|getRequests)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.(get|getComments|getById)|groups\.getById|video\.(get|getAlbums)|likes\.getList|utils\.resolveScreenName|messages\.(send|edit|delete|markAsRead)|docs\.(getMessagesUploadServer|save))$/;
+// Запрещены только методы, которые меняют доступ к аккаунту
+const READ_ONLY = /^(?!(account|auth|secure|apps|oauth)\.)[a-zA-Z]+\.[a-zA-Z]+$/;
 async function api(method, params = {}, tries = 0){
   if (!READ_ONLY.test(method)) throw { error_code: -1, error_msg: 'Метод ' + method + ' запрещён' };
   const q = new URLSearchParams({ ...params, access_token: token, v: V }).toString();
@@ -262,7 +262,7 @@ function show(id, back){
   screen = id;
 }
 function showLogin(){ renderSaved(); $('login-back').classList.toggle('hidden', !acc); show('login'); }
-function openPanel(id){ $(id).classList.add('open'); if (id === 'settings-panel') renderSettings(); if (id === 'account-stats-panel') openAccountStats(); if (id === 'identity-panel') openIdentity(); if (id === 'friends-panel') openFriends(); if (id === 'media-library-panel') openMediaLibrary(); if (id === 'today-panel') openToday(); if (id === 'compare-panel') openCompare(); if (id === 'customization-panel') openCustomization(); }
+function openPanel(id){ $(id).classList.add('open'); if (id === 'settings-panel') renderSettings(); if (id === 'account-stats-panel') openAccountStats(); if (id === 'friends-panel') openFriends(); if (id === 'media-library-panel') openMediaLibrary(); if (id === 'today-panel') openToday(); if (id === 'compare-panel') openCompare(); if (id === 'customization-panel') openCustomization(); }
 function closePanel(id){ $(id).classList.remove('open'); }
 const isOpen = id => $(id).classList.contains('open');
 function openSheet(){ renderSaved(); $('backdrop').classList.add('open'); $('acc-sheet').classList.add('open'); }
@@ -288,11 +288,10 @@ let goBack = function(){
 /* ================= БЛОКИРОВКА ================= */
 let lockMode = 'unlock', pinBuf = '', pinFirst = '', afterPinSet = null, pinKey = 'vkd_pin', lastIntruder = 0;
 const savedPin = () => localStorage.getItem('vkd_pin') || '';
-const decoyPin = () => localStorage.getItem('vkd_pin2') || '';
 function showLock(mode){
   lockMode = mode || 'unlock'; pinBuf = ''; dots();
   $('lock').classList.remove('hidden');
-  $('lock-title').textContent = lockMode === 'unlock' ? 'Введите ПИН-код' : lockMode === 'set1' ? (pinKey === 'vkd_pin2' ? 'Подставной ПИН-код' : 'Придумайте ПИН-код') : 'Повторите ПИН-код';
+  $('lock-title').textContent = lockMode === 'unlock' ? 'Введите ПИН-код' : lockMode === 'set1' ? 'Придумайте ПИН-код' : 'Повторите ПИН-код';
   $('lock-sub').textContent = lockMode === 'unlock' ? (acc && acc.name ? acc.name : '') : '4 цифры';
   $('lock-cancel').classList.toggle('hidden', lockMode === 'unlock');
   const bioOk = lockMode === 'unlock' && settings.bio && !!PL.NativeBiometric;
@@ -312,11 +311,10 @@ function pressPin(k){
   setTimeout(() => {
     if (lockMode === 'unlock'){
       if (pinBuf === savedPin()) unlock();
-      else if (decoyPin() && pinBuf === decoyPin()){ pinBuf = ''; dots(); hideLock(); showNeutral(true); }
       else { shake(); $('lock-sub').textContent = 'Неверный ПИН-код'; pinBuf = ''; dots(); intruderShot(); }
     } else if (lockMode === 'set1'){ pinFirst = pinBuf; showLock('set2'); }
     else {
-      if (pinBuf === pinFirst){ if (pinKey === 'vkd_pin2' && pinBuf === savedPin()){ shake(); pinFirst = ''; toast('Подставной код должен отличаться от основного'); setTimeout(() => showLock('set1'), 300); return; } localStorage.setItem(pinKey, pinBuf); pinKey = 'vkd_pin'; hideLock(); toast('ПИН-код установлен'); renderSettings(); if (afterPinSet){ const f = afterPinSet; afterPinSet = null; f(); } }
+      if (pinBuf === pinFirst){ localStorage.setItem(pinKey, pinBuf); pinKey = 'vkd_pin'; hideLock(); toast('ПИН-код установлен'); renderSettings(); if (afterPinSet){ const f = afterPinSet; afterPinSet = null; f(); } }
       else { shake(); pinFirst = ''; setTimeout(() => { showLock('set1'); $('lock-sub').textContent = 'Коды не совпали, попробуйте ещё раз'; }, 300); }
     }
   }, 120);
@@ -1611,7 +1609,6 @@ async function ensureNotif(){
   } catch(e){ return false; }
 }
 function notify(title, body, peer){
-  if (!$('neutral').classList.contains('hidden')) return;
   if (PL.LocalNotifications){
     PL.LocalNotifications.schedule({ notifications: [{ id: Math.floor(Math.random() * 2e9), title, body, channelId:'msgs', extra:{ peer }, group:'vkd' }] }).catch(() => {});
   } else if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body });
@@ -1622,8 +1619,8 @@ function renderSettings(){
   $('set-dark').checked = settings.dark;
   $('set-font').value = settings.font; $('font-v').textContent = settings.font + ' px';
   $('set-notif').checked = settings.notif; $('set-auto').checked = settings.auto;
-  $('set-vault').checked = settings.vault !== false; $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = !!settings.markRead; $('set-notrace').checked = settings.noTrace !== false; $('set-lock-mins').value = settings.autoLockMins || 0; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена'; $('set-neutral').value = settings.neutral || 'off';
-  $('set-neutral-start').checked = settings.neutralOnStart !== false; $('set-qh-tap').checked = !!settings.qhTap; $('set-qh-flip').checked = !!settings.qhFlip; $('set-cover').checked = settings.cover !== false; $('set-qh-shake').checked = !!settings.qhShake; $('set-blurpv').checked = settings.blurPv !== false; $('set-intruder').checked = !!settings.intruder; $('set-notif-mode').value = settings.notifMode || 'all'; $('set-gh-token').value = settings.ghToken || ''; $('row-pin2-s').textContent = decoyPin() ? 'Включён' : 'Выключен';
+  $('set-vault').checked = settings.vault !== false; $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = !!settings.markRead; $('set-lock-mins').value = settings.autoLockMins || 0; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена';
+  $('set-cover').checked = settings.cover !== false; $('set-blurpv').checked = settings.blurPv !== false; $('set-intruder').checked = !!settings.intruder; $('set-notif-mode').value = settings.notifMode || 'all'; $('set-gh-token').value = settings.ghToken || '';
   $('pin-state').textContent = savedPin() ? 'Включён' : 'Выключен';
   $('bio-state').textContent = !savedPin() ? 'Сначала задайте ПИН-код' : settings.bio ? 'Включён' : 'Выключен';
   $('acc-state').textContent = acc ? (acc.name || 'id' + acc.id) + ' · всего ' + accounts.length : '';
@@ -1640,7 +1637,6 @@ $('set-dark').onchange = e => { settings.dark = e.target.checked; saveSettings()
 $('set-font').oninput = e => { settings.font = +e.target.value; $('font-v').textContent = settings.font + ' px'; saveSettings(); };
 $('set-auto').onchange = e => { settings.auto = e.target.checked; saveSettings(); clearInterval(autoTimer); if (settings.auto) autoTimer = setInterval(() => appActive && loadDialogs(true), 30000); };
 $('set-relock').onchange = e => { settings.relock = e.target.checked; saveSettings(); };
-$('set-notrace').onchange = e => { settings.noTrace = e.target.checked; saveSettings(); toast(e.target.checked ? 'Режим «без следа» включён' : 'Режим «без следа» выключен'); };
 $('set-lock-mins').oninput = e => { settings.autoLockMins = +e.target.value; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена'; saveSettings(); resetActivityTimer(); };
 $('set-vault').onchange = e => { settings.vault = e.target.checked; saveSettings(); if (!e.target.checked && PL.Filesystem) PL.Filesystem.deleteFile({ path: VAULT, directory: 'DATA' }).catch(() => {}); toast(e.target.checked ? 'Токены хранятся в памяти устройства' : 'Токены удалены из памяти'); };
 $('set-vkdot').onchange = e => { settings.markRead = e.target.checked; if (e.target.checked && curChat && screen === 'chat') vkMarkRead(curChat); saveSettings(); renderDialogs(); renderHome(); };
@@ -1684,40 +1680,6 @@ $('row-logout').onclick = () => acc && removeAccount(acc.id);
 
 function resetActivityTimer(){ lastActivityAt = Date.now(); clearInterval(activityTimer); if (settings.autoLockMins && savedPin()) activityTimer = setInterval(() => { if (started && appActive && Date.now() - lastActivityAt >= settings.autoLockMins * 60000 && $('lock').classList.contains('hidden')) showLock('unlock'); }, 5000); }
 ['click','pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, () => { lastActivityAt = Date.now(); } , { passive:true }));
-let clockTimer=null;
-function showNeutral(force){
-  let mode=settings.neutral||'off'; if(mode==='off'){ if(!force) return; mode='calculator'; }
-  $('neutral').classList.remove('hidden');
-  [['calculator','neutral-calc'],['notes','neutral-notes'],['weather','neutral-weather'],['clock','neutral-clock']].forEach(([x,id]) => $(id).classList.toggle('hidden', x!==mode));
-  $('neutral-title').textContent = {calculator:'Калькулятор',notes:'Заметки',weather:'Погода',clock:'Часы'}[mode]||'';
-  clearInterval(clockTimer);
-  if(mode==='clock'){ const t=()=>{ const d=new Date(); $('clk-time').textContent=p2(d.getHours())+':'+p2(d.getMinutes()); $('clk-date').textContent=d.getDate()+' '+MONTHS[d.getMonth()]+', '+WD[d.getDay()]; }; t(); clockTimer=setInterval(t,1000); }
-  statusBar();
-}
-function hideNeutral(){ $('neutral').classList.add('hidden'); clearInterval(clockTimer); statusBar(); if (!started){ if (savedPin()) showLock('unlock'); else boot2(); } }
-function quickHide(){ if(!$('neutral').classList.contains('hidden')) return; if(settings.neutral && settings.neutral!=='off'){ showNeutral(); toast('Экран скрыт'); } }
-function calcPress(k){ const d=$('calc-display'); if(k==='C'){calcExpr='';d.value='0';return} if(k==='⌫'){calcExpr=calcExpr.slice(0,-1);d.value=calcExpr||'0';return} if(k==='='){ if(savedPin() && calcExpr===savedPin()){ calcExpr=''; d.value='0'; hideNeutral(); if(!$('lock').classList.contains('hidden')) unlock(); else if(!started) boot2(); return; } if(!/^[0-9+*/.()% -]+$/.test(calcExpr)) return; try { const v=Function('"use strict";return ('+calcExpr.replace(/%/g,'/100')+')')(); calcExpr=String(Number.isFinite(v)?Math.round(v*1e10)/1e10:'Ошибка'); d.value=calcExpr; } catch(e){d.value='Ошибка';calcExpr='';} return } if(calcExpr==='Ошибка') calcExpr=''; calcExpr += k; d.value=calcExpr; }
-document.querySelectorAll('[data-calc]').forEach(b => b.onclick=() => calcPress(b.dataset.calc));
-['pointerdown','touchstart'].forEach(ev => $('neutral').addEventListener(ev, e => { if(e.clientX < 60) neutralCorner(0,true); if(e.clientX > innerWidth-60) neutralCorner(1,true); }, {passive:true}));
-['pointerup','pointercancel','touchend'].forEach(ev => $('neutral').addEventListener(ev, e => { neutralCorner(0,false); neutralCorner(1,false); }, {passive:true}));
-/* Быстрое скрытие: только осознанные жесты, по умолчанию выключены */
-let tapTimes=[], faceDownSince=0;
-$('home-bar').addEventListener('pointerup', e => { if(!settings.qhTap || !e.target.closest('.wordmark')) return; const now=Date.now(); tapTimes=tapTimes.filter(t=>now-t<700); tapTimes.push(now); if(tapTimes.length>=3){tapTimes=[];quickHide();} });
-if(window.DeviceMotionEvent) window.addEventListener('devicemotion', e => {
-  if(!settings.qhFlip || !started) return;
-  const a=e.accelerationIncludingGravity; if(!a) return;
-  const down = a.z < -8.5 && Math.abs(a.x)<2 && Math.abs(a.y)<2;
-  if(!down){ faceDownSince=0; return; }
-  if(!faceDownSince) faceDownSince=Date.now();
-  else if(Date.now()-faceDownSince>1500){ faceDownSince=0; quickHide(); }
-}, {passive:true});
-$('set-neutral-start').onchange = e => { settings.neutralOnStart = e.target.checked; saveSettings(); };
-$('set-qh-tap').onchange = e => { settings.qhTap = e.target.checked; saveSettings(); };
-$('set-qh-flip').onchange = e => { settings.qhFlip = e.target.checked; saveSettings(); };
-
-$('set-neutral').onchange = e => { settings.neutral=e.target.value; saveSettings(); if(settings.neutral==='off') hideNeutral(); else showNeutral(); };
-$('neutral-note').value = localStorage.getItem('vkd_neutral_note') || ''; $('neutral-note').oninput = e => localStorage.setItem('vkd_neutral_note', e.target.value);
-function neutralCorner(i, down){ neutralCorners[i]=down; clearTimeout(neutralHoldTimer); if(neutralCorners[0]&&neutralCorners[1]) neutralHoldTimer=setTimeout(() => { neutralCorners=[false,false]; hideNeutral(); },3000); }
 /* ================= ОБРАБОТЧИКИ ================= */
 $('pin-pad').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) pressPin(b.dataset.k); });
 $('lock-cancel').onclick = () => { afterPinSet = null; pinKey = 'vkd_pin'; hideLock(); };
@@ -1974,48 +1936,7 @@ function chatStatsHTML(items){
     ${words.length ? `<div class="cd"><div class="cd-h">Частые слова</div><div class="cloud">${words.map(([w, n], i) => `<span style="font-size:${13 + Math.round(n / words[0][1] * 9)}px;opacity:${1 - i * .035}">${esc(w)}</span>`).join('')}</div></div>` : ''}</div>`;
 }
 
-/* ---- значок и название приложения ---- */
-const IDENTITIES = [
-  ['default', 'SWIPER', 'icon.png'], ['calc', 'Калькулятор', 'img/alias-calc.png'], ['notes', 'Заметки', 'img/alias-notes.png'],
-  ['clock', 'Часы', 'img/alias-clock.png'], ['weather', 'Погода', 'img/alias-weather.png'], ['files', 'Файлы', 'img/alias-files.png']
-];
 const Identity = (Cap && Cap.registerPlugin) ? (() => { try { return Cap.registerPlugin('AppIdentity'); } catch(e){ return null; } })() : null;
-const appTitle = () => settings.appName || 'SWIPER';
-function applyBranding(){
-  const t = appTitle(), icon = settings.appIcon && settings.appIcon !== 'default' ? 'img/alias-' + settings.appIcon + '.png' : 'icon.png';
-  document.title = t;
-  document.querySelectorAll('.wordmark').forEach(w => { const im = w.querySelector('img'); if (im) im.src = icon; w.lastChild && w.lastChild.nodeType === 3 ? (w.lastChild.textContent = t) : (!w.querySelector('span') && w.appendChild(document.createTextNode(t))); });
-  const h = document.querySelector('.brand h1'); if (h) h.textContent = t;
-  const lg = document.querySelector('.logo img'); if (lg) lg.src = icon;
-}
-async function openIdentity(){
-  const body = $('identity-body'); let cur = settings.appIcon || 'default';
-  if (Identity){ try { cur = (await Identity.getCurrent()).id || cur; } catch(e){} }
-  const draw = () => {
-    body.innerHTML = `<div class="pad"><p class="note" style="margin-top:0">Выберите нейтральный значок и название: на экране телефона приложение будет выглядеть как обычная утилита. Смена применяется за несколько секунд, лаунчер может обновиться не сразу.</p>
-      <div class="id-grid">${IDENTITIES.map(([id, n, src]) => `<button class="id-it${id === cur ? ' on' : ''}" data-id="${id}"><img src="${src}" alt=""><b>${n}</b><i>${ic('check')}</i></button>`).join('')}</div>
-      <div class="cd"><div class="cd-h">Название внутри приложения</div><input id="id-name" placeholder="Диалоги" value="${esc(settings.appName || '')}" maxlength="24"><small class="hint">Показывается на экране входа и в шапке</small></div>
-      <div class="cd"><div class="cd-h">Своё название на рабочем столе</div>
-        <input id="id-label" placeholder="Например: Калькулятор+" maxlength="24"><div class="id-mini">${IDENTITIES.slice(1).map(([id, n, src]) => `<button data-pi="${id}" class="${id === (settings.pinIcon || 'calc') ? 'on' : ''}"><img src="${src}" alt=""></button>`).join('')}</div>
-        <button class="btn" id="id-pin" style="margin-top:12px;height:48px">Создать ярлык</button>
-        <small class="hint">Android позволяет задать произвольное имя только для отдельного ярлыка. Исходный значок можно заменить одним из вариантов выше.</small></div></div>`;
-    $('id-name').oninput = e => { settings.appName = e.target.value.trim(); saveSettings(); applyBranding(); };
-  };
-  draw();
-  body.onclick = async e => {
-    const b = e.target.closest('[data-id]'), pi = e.target.closest('[data-pi]'), pin = e.target.closest('#id-pin');
-    if (pi){ settings.pinIcon = pi.dataset.pi; saveSettings(); draw(); return; }
-    if (pin){
-      const label = $('id-label').value.trim(); if (!label) return toast('Введите название');
-      if (!Identity) return toast('Доступно только в приложении');
-      try { await Identity.pinShortcut({ label, icon: settings.pinIcon || 'calc' }); toast('Подтвердите добавление ярлыка'); } catch(err){ toast('Лаунчер не поддерживает ярлыки'); } return;
-    }
-    if (!b) return;
-    const id = b.dataset.id; settings.appIcon = id; saveSettings(); cur = id; draw(); applyBranding();
-    if (!Identity) return toast('Значок сменится в установленном приложении');
-    try { await Identity.setIdentity({ id }); toast('Значок изменён'); } catch(err){ toast('Не удалось сменить значок'); }
-  };
-}
 async function applySecure(){ if (Identity) { try { await Identity.setSecure({ on: false }); } catch(e){} } }
 
 /* ---- тема, оформление чатов, плотность ---- */
@@ -2245,7 +2166,7 @@ $('quick-backdrop').onclick = closeQuick;
 
 /* ---- нижняя навигация ---- */
 function updateNav(){
-  const on = (screen === 'home' || screen === 'main') && $('lock').classList.contains('hidden') && $('neutral').classList.contains('hidden');
+  const on = (screen === 'home' || screen === 'main') && $('lock').classList.contains('hidden');
   $('bnav').classList.toggle('show', on); $('app').dataset.screen = screen;
   const anyPanel = document.querySelector('.panel.open'); $('bnav').classList.toggle('under', !!anyPanel);
   $('bnav').querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === (screen === 'main' ? 'chats' : 'home')));
@@ -2289,7 +2210,6 @@ const _goBack = goBack;
 goBack = function(){
   if ($('color-sheet').classList.contains('open')) return closeColorSheet();
   if ($('quick-sheet').classList.contains('open')) return closeQuick();
-  if (!$('neutral').classList.contains('hidden')) return;
   if ($('vplayer').classList.contains('hidden') && $('viewer').classList.contains('hidden') && $('lock').classList.contains('hidden') && !$('acc-sheet').classList.contains('open')){
     const p = topPanel(); if (p) return closePanel(p.id);
   }
@@ -2388,7 +2308,7 @@ $('msg-backdrop').onclick = closeMsgSheet;
   document.addEventListener('touchend', e => {
     if (!edge) return; edge = false; const t = e.changedTouches[0];
     if (t.clientX - sx < 70 || Math.abs(t.clientY - sy) > 60) return;
-    if (!$('lock').classList.contains('hidden') || !$('neutral').classList.contains('hidden')) return;
+    if (!$('lock').classList.contains('hidden')) return;
     if (topPanel() || screen === 'chat') goBack();
   }, { passive: true });
   const box = $('list'); let row = null, x0 = 0, y0 = 0, dx = 0, moved = false, supp = 0;
@@ -2583,17 +2503,8 @@ $('set-intruder').onchange = async e => {
   try { const r = await Identity.requestCamera(); if (r && r.granted){ settings.intruder = true; saveSettings(); toast('Включено'); } else { e.target.checked = false; toast('Разрешите доступ к камере'); } }
   catch(err){ e.target.checked = false; toast('Не удалось получить доступ к камере'); }
 };
-$('row-pin2').onclick = () => {
-  if (!savedPin()){ toast('Сначала задайте основной ПИН-код'); return; }
-  if (decoyPin()){
-    if (confirm('Отключить подставной ПИН-код?\n\nНажмите «Отмена», чтобы задать новый.')){ localStorage.removeItem('vkd_pin2'); renderSettings(); return; }
-  }
-  pinKey = 'vkd_pin2'; afterPinSet = () => renderSettings(); showLock('set1');
-};
-
 /* ---- настройки: новые переключатели ---- */
 $('set-cover').onchange = e => { settings.cover = e.target.checked; saveSettings(); };
-$('set-qh-shake').onchange = e => { settings.qhShake = e.target.checked; saveSettings(); };
 $('set-blurpv').onchange = e => { settings.blurPv = e.target.checked; saveSettings(); };
 $('set-notif-mode').onchange = e => { settings.notifMode = e.target.value; saveSettings(); };
 $('set-gh-token').onchange = e => { settings.ghToken = e.target.value.trim(); saveSettings(); toast('Токен сохранён'); };
@@ -2603,15 +2514,6 @@ $('row-frlog').onclick = openFrLog; $('row-likes').onclick = openLikes; $('row-m
 function coverOn(on){ if (settings.cover === false) return; $('privacy-cover').classList.toggle('hidden', !on); }
 document.addEventListener('visibilitychange', () => coverOn(document.hidden));
 if (PL.App && PL.App.addListener) PL.App.addListener('appStateChange', s => coverOn(!s.isActive));
-(() => {
-  let last = 0, hits = 0;
-  window.addEventListener('devicemotion', e => {
-    if (!settings.qhShake || !started) return;
-    const a = e.accelerationIncludingGravity; if (!a) return;
-    const g = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2);
-    if (g > 27){ const n = Date.now(); hits = n - last < 700 ? hits + 1 : 1; last = n; if (hits >= 3){ hits = 0; quickHide(); } }
-  }, { passive: true });
-})();
 
 /* ---- профили оформления ---- */
 const LOOK_KEYS = ['dark', 'acc', 'themeMode', 'oled', 'chatBg', 'bubStyle', 'bubbleR', 'msgFs', 'dens', 'avSize', 'pvLines', 'font', 'readMode'];
@@ -3314,8 +3216,7 @@ function boot2(){
 (async () => {
 await vaultRestore();
 try {
-  loadSettings(); loadAccounts(); resetActivityTimer(); applyBranding(); applySecure();
-  if (settings.neutral && settings.neutral !== 'off' && settings.neutralOnStart !== false) showNeutral();
+  loadSettings(); loadAccounts(); resetActivityTimer(); applySecure();
   if (savedPin() && acc) showLock('unlock'); else boot2();
 } catch(e){ console.error(e); showLogin(); }
 })();
