@@ -228,23 +228,23 @@ html[data-anim=off] #hero-d *{animation:none!important}
 #chat-ctx .cx svg{width:15px;height:15px}
 
 /* ===== Build 51: орбита ===== */
-#home-friends:has(.orb){display:block;overflow:visible}
-.orb{position:relative;width:min(100%,360px);aspect-ratio:1;margin:0 auto 18px}
-.orb-c1,.orb-c2{position:absolute;left:50%;top:50%;border:1.5px dashed rgba(127,127,127,.4);border-radius:50%;transform:translate(-50%,-50%)}
-.orb-c1{width:56%;height:56%}.orb-c2{width:92%;height:92%}
-.orb-r{position:absolute;left:50%;top:50%;margin:0;transform:translate(-50%,-50%)}
-.orb-r.r1{animation:orbS 46s linear infinite}.orb-r.r2{animation:orbS 80s linear infinite reverse}
-@keyframes orbS{to{transform:translate(-50%,-50%) rotate(360deg)}}
-.orb-n{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0}
-.orb-i{width:100%;height:100%;border-radius:50%}
-.orb-r.r1 .orb-i{animation:orbS2 46s linear infinite}.orb-r.r2 .orb-i{animation:orbS2 80s linear infinite reverse}
-@keyframes orbS2{to{transform:rotate(-360deg)}}
-.orb-r.r2 .orb-i{animation-name:orbS3}@keyframes orbS3{to{transform:rotate(-360deg)}}
-.orb-i .av,.orb-i>*{width:100%!important;height:100%!important}
-.orb-n.on::after{content:"";position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#3ccf6e;border:2px solid var(--bg,#fff)}
-.orb-me{position:absolute;left:50%;top:50%;width:68px;height:68px;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 5px color-mix(in srgb,var(--acc,#4b73c9) 25%,transparent);animation:orbP 3s ease-in-out infinite}
-.orb-me>*{width:100%!important;height:100%!important}
-@keyframes orbP{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--acc,#4b73c9) 8%,transparent)}}
-.orb-cap{position:absolute;left:0;right:0;bottom:-16px;text-align:center;font-size:12px;opacity:.7}
-html[data-anim=off] .orb *{animation:none!important}
-html[data-anim=calm] .orb-r,html[data-anim=calm] .orb-r .orb-i{animation-duration:140s}
+#home-friends:has(.fo){display:block;overflow:visible}
+.fo{position:relative;width:min(100%,360px);aspect-ratio:1;margin:0 auto 18px}
+.fo-c1,.fo-c2{position:absolute;left:50%;top:50%;border:2px solid color-mix(in srgb,var(--acc,#4b73c9) 38%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--acc,#4b73c9) 18%,transparent),inset 0 0 18px color-mix(in srgb,var(--acc,#4b73c9) 12%,transparent);border-radius:50%;transform:translate(-50%,-50%)}
+.fo-c1{width:56%;height:56%}.fo-c2{width:92%;height:92%}
+.fo-r{position:absolute;left:50%;top:50%;margin:0;transform:translate(-50%,-50%)}
+.fo-r.r1{animation:foS 46s linear infinite}.fo-r.r2{animation:foS 80s linear infinite reverse}
+@keyframes foS{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.fo-n{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0}
+.fo-i{width:100%;height:100%;border-radius:50%}
+.fo-r.r1 .fo-i{animation:foS2 46s linear infinite}.fo-r.r2 .fo-i{animation:foS2 80s linear infinite reverse}
+@keyframes foS2{to{transform:rotate(-360deg)}}
+.fo-r.r2 .fo-i{animation-name:foS3}@keyframes foS3{to{transform:rotate(-360deg)}}
+.fo-i .av,.fo-i>*{width:100%!important;height:100%!important}
+.fo-n.on::after{content:"";position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#3ccf6e;border:2px solid var(--bg,#fff)}
+.fo-me{position:absolute;left:50%;top:50%;width:68px;height:68px;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 5px color-mix(in srgb,var(--acc,#4b73c9) 25%,transparent);animation:foP 3s ease-in-out infinite}
+.fo-me>*{width:100%!important;height:100%!important}
+@keyframes foP{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--acc,#4b73c9) 8%,transparent)}}
+.fo-cap{position:absolute;left:0;right:0;bottom:-16px;text-align:center;font-size:12px;opacity:.7}
+html[data-anim=off] .fo *{animation:none!important}
+html[data-anim=calm] .fo-r,html[data-anim=calm] .fo-r .fo-i{animation-duration:140s}
