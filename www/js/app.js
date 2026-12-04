@@ -157,7 +157,7 @@ function jsonp(url){
   });
 }
 // Разрешены только чтение и отправка сообщений (messages.send, загрузка голосового): остальные методы заблокированы
-const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual|getRequests)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.(get|getComments|getById)|groups\.getById|video\.(get|getAlbums)|likes\.getList|utils\.resolveScreenName|messages\.(send|edit)|docs\.(getMessagesUploadServer|save))$/;
+const READ_ONLY = /^(messages\.(getConversations|getConversationsById|getHistory|getHistoryAttachments|getById|getLongPollServer|search)|users\.get|friends\.(get|getMutual|getRequests)|messages\.getConversationMembers|photos\.(getAlbums|get)|wall\.(get|getComments|getById)|groups\.getById|video\.(get|getAlbums)|likes\.getList|utils\.resolveScreenName|messages\.(send|edit|delete)|docs\.(getMessagesUploadServer|save))$/;
 async function api(method, params = {}, tries = 0){
   if (!READ_ONLY.test(method)) throw { error_code: -1, error_msg: 'Метод ' + method + ' запрещён' };
   const q = new URLSearchParams({ ...params, access_token: token, v: V }).toString();
@@ -2308,8 +2308,8 @@ function trackEdits(peer, oldArr, fresh){
 }
 function mergeDeleted(oldArr, fresh){
   if (!oldArr || !oldArr.length || !fresh.length) return fresh;
-  const ids = new Set(fresh.map(m => m.id)), lo = fresh[0].id;
-  const gone = oldArr.filter(m => m.id >= lo && !ids.has(m.id) && !m.action).map(m => m.deleted ? m : { ...m, deleted: true });
+  const ids = new Set(fresh.map(m => m.id)), lo = fresh[0].id, pg = new Set(lsGet('vkd_purged:' + me + ':' + curChat, []));
+  const gone = oldArr.filter(m => m.id >= lo && !ids.has(m.id) && !m.action && !pg.has(m.id)).map(m => m.deleted ? m : { ...m, deleted: true });
   return gone.length ? fresh.concat(gone).sort((a, b) => a.id - b.id) : fresh;
 }
 function placeDivider(){
@@ -3128,7 +3128,7 @@ const _openChatR = openChat; openChat = async function(peer){ setReply(null); ex
 
 /* режим выбора */
 const selBar = document.createElement('div'); selBar.id = 'sel-bar';
-selBar.innerHTML = `<button class="ib" data-s="x" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button><b id="sel-n">0</b><span></span><button class="ib" data-s="copy" aria-label="Копировать"><svg class="i"><use href="#i-file"/></svg></button><button class="ib acc" data-s="fwd" aria-label="Переслать"><svg class="i"><use href="#i-sendup"/></svg></button>`;
+selBar.innerHTML = `<button class="ib" data-s="x" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button><b id="sel-n">0</b><span></span><button class="ib" data-s="copy" aria-label="Копировать"><svg class="i"><use href="#i-file"/></svg></button><button class="ib" data-s="del" aria-label="Удалить"><svg class="i"><use href="#i-del"/></svg></button><button class="ib acc" data-s="fwd" aria-label="Переслать"><svg class="i"><use href="#i-sendup"/></svg></button>`;
 $('chat').appendChild(selBar);
 function paintSel(){ document.querySelectorAll('#msgs .m').forEach(m => m.classList.toggle('sel', selIds.has(+m.dataset.mid))); $('sel-n').textContent = selIds.size; }
 function enterSel(mid){ selMode = true; selIds.clear(); if (mid) selIds.add(mid); $('chat').classList.add('selmode'); paintSel(); }
@@ -3138,6 +3138,7 @@ const selMsgs = () => chatAll.filter(m => selIds.has(m.id)).sort((x, y) => x.dat
 selBar.onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s;
   if (k === 'x') exitSel();
   else if (k === 'copy'){ const t = selMsgs().map(m => { const d = new Date(m.date * 1000); return `${isOut(m) ? 'Вы' : nmOf(m.from_id)}, ${fmtTime(m.date)}: ${m.text || msgBrief(m)}`; }).join('\n'); copyText(t); exitSel(); }
+  else if (k === 'del') confirmDelete(selMsgs());
   else if (k === 'fwd') openFwd(selMsgs()); };
 
 /* выбор получателей и пересылка */
@@ -3162,6 +3163,34 @@ function openFwd(msgs){
 (function(){ const orig = openMsgSheet; openMsgSheet = function(mid){ orig(mid); const m = chatAll.find(x => x.id === mid); const g = $('msg-sheet-body').querySelector('.grp'); if (!m || !g) return;
   const mk = (cls, ico, txt, fn) => { const b = document.createElement('button'); b.className = 'row'; b.innerHTML = `<div class="ri ${cls}">${ic(ico)}</div><div class="rl">${txt}</div>`; b.onclick = () => { closeMsgSheet(); fn(); }; return b; };
   [mk('g-blue', 'chat', 'Ответить', () => setReply(m)), mk('g-violet', 'sync', 'Переслать', () => openFwd([m])), mk('g-teal', 'check', 'Выбрать несколько', () => enterSel(mid))].reverse().forEach(b => g.insertBefore(b, g.firstChild)); }; })();
+
+
+/* ================= УДАЛЕНИЕ: у меня и у всех ================= */
+function purgeLocal(ids){
+  const s = new Set(ids), k = 'vkd_purged:' + me + ':' + curChat, p = lsGet(k, []); lsSet(k, [...new Set(p.concat(ids))].slice(-500));
+  chatAll = chatAll.filter(m => !s.has(m.id));
+  s.forEach(id => { document.querySelectorAll(`#msgs [data-mid="${id}"], #msg-${id}`).forEach(el => { el.style.transition = 'transform .25s, opacity .25s'; el.style.opacity = '0'; el.style.transform = 'scale(.9)'; setTimeout(() => el.remove(), 260); }); });
+  saveChat(); setTimeout(() => { try { loadDialogs(); } catch(e){} }, 600);
+}
+async function doDelete(msgs, forAll){
+  const ids = msgs.map(m => m.id), peer = curChat; let ok = 0, bad = '';
+  for (let i = 0; i < ids.length; i += 100){ const part = ids.slice(i, i + 100);
+    try { const r = await api('messages.delete', { message_ids: part.join(','), delete_for_all: forAll ? 1 : 0, peer_id: peer });
+      const fail = r && typeof r === 'object' ? part.filter(id => r[id] === 0) : []; const good = part.filter(id => !fail.includes(id)); if (peer === curChat && good.length) purgeLocal(good); ok += good.length; if (fail.length) bad = 'Часть сообщений ВК не дал удалить для всех'; }
+    catch(e){ bad = errText(e); } }
+  toast(ok ? (forAll ? 'Удалено у всех: ' : 'Удалено у вас: ') + ok + (bad ? '. ' + bad : '') : (bad || 'Не удалось удалить')); buzz(14);
+}
+function confirmDelete(msgs){
+  if (!msgs.length) return; const now = Date.now() / 1000, mine = msgs.every(m => isOut(m)), fresh = msgs.every(m => now - m.date < 86400), canAll = mine && fresh;
+  const n = msgs.length, w = n + ' ' + plural(n, 'сообщение', 'сообщения', 'сообщений');
+  $('msg-sheet-body').innerHTML = `<h3>Удалить ${w}</h3><div class="note" style="margin:0 0 10px">Действие нельзя отменить</div><div class="grp">
+    <button class="row danger" data-d="me"><div class="ri g-red">${ic('x')}</div><div class="rl">Удалить у меня<small>Исчезнет только у вас, у собеседника останется</small></div></button>
+    <button class="row danger${canAll ? '' : ' off'}" data-d="all"><div class="ri g-red">${ic('x')}</div><div class="rl">Удалить у всех<small>${canAll ? 'Исчезнет у вас и у собеседника' : (mine ? 'Прошло больше суток, ВК не позволит' : 'Можно только свои сообщения')}</small></div></button></div>`;
+  $('msg-sheet-body').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; if (b.classList.contains('off')) return toast('Удалить у всех нельзя'); closeMsgSheet(); exitSel(); doDelete(msgs, b.dataset.d === 'all'); };
+  $('msg-backdrop').classList.add('open'); $('msg-sheet').classList.add('open');
+}
+(function(){ const orig = openMsgSheet; openMsgSheet = function(mid){ orig(mid); const m = chatAll.find(x => x.id === mid); const g = $('msg-sheet-body').querySelector('.grp'); if (!m || !g) return;
+  const b = document.createElement('button'); b.className = 'row danger'; b.innerHTML = `<div class="ri g-red">${ic('del')}</div><div class="rl">Удалить</div>`; b.onclick = () => confirmDelete([m]); g.appendChild(b); }; })();
 
 /* капля катается вокруг поля, пока оно в фокусе: каждый круг возвращается на место */
 (function(){
