@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/m3.css">
 <link rel="stylesheet" href="css/anim.css">
 <link rel="stylesheet" href="css/anim2.css">
+<link rel="stylesheet" href="css/anim3.css">
 </head>
 <body>
 
@@ -291,7 +292,7 @@
         <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-sync"/></svg></div><div class="rl">Блокировать при выходе<small>Через 30 секунд в фоне</small></div><label class="switch"><input type="checkbox" id="set-relock"><span></span></label></div>
         <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-shield"/></svg></div><div class="rl">Закрывать превью в недавних<small>Вместо содержимого показывается заглушка</small></div><label class="switch"><input type="checkbox" id="set-cover"><span></span></label></div>
         <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Размывать превью в списке<small>Текст последнего сообщения виден при нажатии</small></div><label class="switch"><input type="checkbox" id="set-blurpv"><span></span></label></div>
-        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Автоблокировка<small id="lock-mins-v">Выключена</small></div><input type="range" id="set-lock-mins" min="0" max="60" step="1"></div>
+        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Автоблокировка<small id="lock-mins-v">Выключена</small></div><input type="range" id="set-lock-mins" min="0" max="10" step="1"></div>
       </div>
 
       <div class="label" style="padding-left:20px">Сообщения и уведомления</div>
@@ -314,11 +315,10 @@
 
       <div class="label" style="padding-left:20px">Данные и обновления</div>
       <div class="grp cmp">
-        <div class="row"><div class="ri g-violet"><svg class="i"><use href="#i-db"/></svg></div><div class="rl">Сохранённые чаты<small id="cache-info">Считаем…</small></div></div>
-        <button class="row danger" id="row-clear"><div class="ri g-red"><svg class="i"><use href="#i-x"/></svg></div><div class="rl">Очистить кэш чатов</div></button>
+        <button class="row danger" id="row-clear"><div class="ri g-red"><svg class="i"><use href="#i-x"/></svg></div><div class="rl">Очистить кэш чатов<small id="cache-info">Считаем…</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <button class="row" id="row-update"><div class="ri g-blue"><svg class="i"><use href="#i-refresh"/></svg></div><div class="rl">Проверить обновления<small id="row-update-s">GitHub</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <button class="row" id="row-diag"><div class="ri g-green"><svg class="i"><use href="#i-shield"/></svg></div><div class="rl">Диагностика токена VK<small id="row-diag-s">Какие права доступны</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
-        <button class="row danger" id="row-emergency"><div class="ri g-red"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Экстренная очистка<small>Кэш, токены и локальные данные</small></div></button>
+        <button class="row danger" id="row-emergency"><div class="ri g-red"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Экстренная очистка<small>Кэш, токены и локальные данные</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Токен GitHub<small>Не нужен: репозиторий открытый</small></div><input id="set-gh-token" type="password" placeholder="github_pat_…" autocomplete="off" style="width:46%;height:36px"></div>
         <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">Токены в памяти<small>VK и GitHub, автовход</small></div><label class="switch"><input type="checkbox" id="set-vault"><span></span></label></div>
       </div>

@@ -75,6 +75,22 @@ public class VkService extends Service {
     }
 
     @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        try {
+            if (pref().getBoolean("run", false)) {
+                Intent i = new Intent(getApplicationContext(), VkService.class);
+                int pf = PendingIntent.FLAG_ONE_SHOT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+                PendingIntent pi = Build.VERSION.SDK_INT >= 26
+                        ? PendingIntent.getForegroundService(getApplicationContext(), 7, i, pf)
+                        : PendingIntent.getService(getApplicationContext(), 7, i, pf);
+                android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                if (am != null) am.set(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 1500, pi);
+            }
+        } catch (Exception ignored) { }
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override
     public void onDestroy() {
         running = false;
         if (pollThread != null) pollThread.interrupt();
@@ -181,11 +197,19 @@ public class VkService extends Service {
         if (visible) return;
         long peer = u.optLong(3);
         SharedPreferences p = pref();
-        if ("pinned".equals(p.getString("mode", "all"))) {
-            boolean ok = false;
-            JSONArray pins = new JSONArray(p.getString("pinned", "[]"));
-            for (int i = 0; i < pins.length(); i++) if (pins.optLong(i) == peer) ok = true;
-            if (!ok) return;
+        JSONArray muted = new JSONArray(p.getString("muted", "[]"));
+        for (int i = 0; i < muted.length(); i++) if (muted.optLong(i) == peer) return;
+        boolean isPin = false;
+        JSONArray pins = new JSONArray(p.getString("pinned", "[]"));
+        for (int i = 0; i < pins.length(); i++) if (pins.optLong(i) == peer) isPin = true;
+        String md = p.getString("mode", "all");
+        if (("pinned".equals(md) || "fav".equals(md)) && !isPin) return;
+        if (p.getBoolean("quiet", false) && !isPin) {
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            int now = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE);
+            int qs = p.getInt("qs", 1380), qe = p.getInt("qe", 420);
+            boolean inq = qs <= qe ? (now >= qs && now < qe) : (now >= qs || now < qe);
+            if (inq) return;
         }
         String text = decode(u.optString(5, ""));
         JSONObject att = u.optJSONObject(7);
