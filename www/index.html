@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/polish.css">
   <link rel="stylesheet" href="css/m3.css">
 <link rel="stylesheet" href="css/anim.css">
+<link rel="stylesheet" href="css/anim2.css">
 </head>
 <body>
 
@@ -288,19 +289,17 @@
         <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-sync"/></svg></div><div class="rl">Блокировать при выходе<small>Через 30 секунд в фоне</small></div><label class="switch"><input type="checkbox" id="set-relock"><span></span></label></div>
         <div class="row"><div class="ri g-red"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Фото нарушителя<small>Снимок фронтальной камерой при неверном ПИН-коде, сохраняется в галерею</small></div><label class="switch"><input type="checkbox" id="set-intruder"><span></span></label></div>
         <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-shield"/></svg></div><div class="rl">Закрывать превью в недавних<small>Вместо содержимого показывается заглушка</small></div><label class="switch"><input type="checkbox" id="set-cover"><span></span></label></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Размывать превью в списке<small>Текст последнего сообщения виден при нажатии</small></div><label class="switch"><input type="checkbox" id="set-blurpv"><span></span></label></div>
         <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Автоблокировка<small id="lock-mins-v">Выключена</small></div><input type="range" id="set-lock-mins" min="0" max="60" step="1"></div>
       </div>
 
-      <div class="label" style="padding-left:20px">Вид списка</div>
+      <div class="label" style="padding-left:20px">Сообщения и уведомления</div>
       <div class="grp cmp">
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Размывать превью в списке<small>Текст последнего сообщения виден при нажатии</small></div><label class="switch"><input type="checkbox" id="set-blurpv"><span></span></label></div>
-      </div>
-
-      <div class="label" style="padding-left:20px">Уведомления и чтение</div>
-      <div class="grp cmp">
-        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">Уведомления<small>О новых сообщениях</small></div><label class="switch"><input type="checkbox" id="set-notif"><span></span></label></div>
+        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">Уведомления<small>Приходят и при закрытом приложении</small></div><label class="switch"><input type="checkbox" id="set-notif"><span></span></label></div>
+        <button class="row" id="row-bg"><div class="ri g-green"><svg class="i"><use href="#i-sync"/></svg></div><div class="rl">Работа в фоне<small>Разрешить без ограничений батареи, чтобы уведомления и отложенные сообщения не пропадали</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
+        <button class="row" id="row-sched"><div class="ri g-violet"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Отложенные сообщения<small id="row-sched-s">Нет запланированных</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-refresh"/></svg></div><div class="rl">Автообновление<small>Каждые 30 секунд</small></div><label class="switch"><input type="checkbox" id="set-auto"><span></span></label></div>
-        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-dot"/></svg></div><div class="rl">Отмечать прочтение<small>Вкл: ВК видит прочтение. Выкл: только на устройстве, у чата кружок</small></div><label class="switch"><input type="checkbox" id="set-vkdot"><span></span></label></div>
+        <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-dot"/></svg></div><div class="rl">Отмечать прочтение<small>Вкл: собеседники видят прочтение и «печатает». Выкл: режим невидимки, чат прочитан только у вас, в списке кружок</small></div><label class="switch"><input type="checkbox" id="set-vkdot"><span></span></label></div>
         <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">От кого уведомлять<small>Закреплённые чаты считаются избранными</small></div><select id="set-notif-mode" class="rv"><option value="all">От всех</option><option value="fav">Только избранные</option></select></div>
       </div>
 

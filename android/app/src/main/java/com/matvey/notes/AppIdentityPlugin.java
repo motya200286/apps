@@ -50,6 +50,58 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "AppIdentity", permissions = {@Permission(strings = {Manifest.permission.CAMERA}, alias = "camera")})
 public class AppIdentityPlugin extends Plugin {
+    // ---------- фоновая служба ----------
+    @PluginMethod
+    public void syncConfig(PluginCall call) {
+        android.content.Context c = getContext();
+        boolean notif = Boolean.TRUE.equals(call.getBoolean("notif", false));
+        String sched = call.getString("sched", "[]");
+        boolean has = sched != null && sched.length() > 2;
+        boolean run = (notif || has) && !call.getString("token", "").isEmpty();
+        synchronized (VkService.LOCK) {
+            android.content.SharedPreferences.Editor e = c.getSharedPreferences(VkService.PREFS, android.content.Context.MODE_PRIVATE).edit();
+            e.putString("token", call.getString("token", ""));
+            e.putBoolean("notif", notif);
+            e.putString("mode", call.getString("mode", "all"));
+            e.putString("pinned", call.getString("pinned", "[]"));
+            e.putString("sched", sched == null ? "[]" : sched);
+            e.putBoolean("run", run);
+            e.apply();
+        }
+        try {
+            Intent i = new Intent(c, VkService.class);
+            if (run) androidx.core.content.ContextCompat.startForegroundService(c, i);
+            else c.stopService(i);
+        } catch (Exception ex) { }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void getSchedDone(PluginCall call) {
+        String s;
+        synchronized (VkService.LOCK) {
+            android.content.SharedPreferences p = getContext().getSharedPreferences(VkService.PREFS, android.content.Context.MODE_PRIVATE);
+            s = p.getString("done", "[]");
+            if (s.length() > 2) p.edit().putString("done", "[]").apply();
+        }
+        JSObject o = new JSObject();
+        o.put("done", s);
+        call.resolve(o);
+    }
+
+    @PluginMethod
+    public void ignoreBattery(PluginCall call) {
+        try {
+            Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            i.setData(Uri.parse("package:" + getContext().getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("unsupported");
+        }
+    }
+
     @PluginMethod
     public void setSecure(PluginCall call) {
         getActivity().runOnUiThread(() -> getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE));
