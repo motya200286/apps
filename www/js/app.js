@@ -3418,13 +3418,13 @@ function heroStyle(){
 function heroSides(){
   const un = dialogs.filter(d => d.unread).length, pins = dialogs.filter(d => pinnedChats[d.peer]);
   $('hero-l').innerHTML = `<i class="hpat"></i><div class="hs-h"><b>Быстрые действия</b><button class="hs-pen" data-qa="edit" aria-label="Настроить карточку">${ic('pen')}</button></div>
-    <div class="qa-grid">
-      <button class="qa" data-go="unread">${ic('inbox')}<span>Непрочитанные${un ? ' · ' + un : ''}</span></button>
-      <button class="qa" data-qa="search">${ic('search')}<span>Поиск</span></button>
-      <button class="qa" data-qa="sched">${ic('clock')}<span>Отложенные</span></button>
-      <button class="qa" data-open="unans">${ic('chat')}<span>Без ответа</span></button>
-      <button class="qa" data-open="bm">${ic('heart')}<span>Закладки</span></button>
-      <button class="qa" data-qa="theme">${ic('moon')}<span>${settings.dark ? 'Светлая' : 'Тёмная'}</span></button>
+    <div class="qact-grid">
+      <button class="qact" data-go="unread">${ic('inbox')}<span>Непрочитанные${un ? ' · ' + un : ''}</span></button>
+      <button class="qact" data-qa="search">${ic('search')}<span>Поиск</span></button>
+      <button class="qact" data-qa="sched">${ic('clock')}<span>Отложенные</span></button>
+      <button class="qact" data-open="unans">${ic('chat')}<span>Без ответа</span></button>
+      <button class="qact" data-open="bm">${ic('heart')}<span>Закладки</span></button>
+      <button class="qact" data-qa="theme">${ic('moon')}<span>${settings.dark ? 'Светлая' : 'Тёмная'}</span></button>
     </div>`;
   const rc = d => `<div class="rc tap${d.unread ? ' un' : ''}" data-peer="${d.peer}">${avatarHTML(d.peer, d.name, d.photo)}<span>${esc(d.name.split(' ')[0])}</span></div>`;
   $('hero-r').innerHTML = `<i class="hpat"></i><div class="hs-h"><b>Недавние</b></div>
