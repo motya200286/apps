@@ -97,7 +97,8 @@
       <button class="ib" data-open="settings"><svg class="i"><use href="#i-gear"/></svg></button>
     </div>
     <div class="scroll" id="home-scroll" style="padding-bottom:40px">
-      <div class="hero" id="hero"></div>
+      <div id="hero-track"><div class="hs"><div class="hero side" id="hero-l"></div></div><div class="hs"><div class="hero" id="hero"></div></div><div class="hs"><div class="hero side" id="hero-r"></div></div></div>
+      <div id="hero-dots"><i></i><i class="on"></i><i></i></div>
       <div class="sec menu-h">Меню<button id="menu-edit" class="pen" aria-label="Порядок меню"><svg class="i"><use href="#i-pen"/></svg></button></div>
       <div id="stack"><div id="stk-in"></div></div>
       <div class="tiles">
@@ -278,6 +279,7 @@
       <div class="grp cmp">
         <div class="row"><div class="ri g-violet"><svg class="i"><use href="#i-moon"/></svg></div><div class="rl">Тёмная тема</div><label class="switch"><input type="checkbox" id="set-dark"><span></span></label></div>
         <button class="row" id="row-color"><div class="ri g-pink"><svg class="i"><use href="#i-sparkle"/></svg></div><div class="rl">Цвет оформления<small id="color-state"></small></div><span class="color-dot" id="color-dot"></span></button>
+        <button class="row" id="row-hero"><div class="ri g-blue"><svg class="i"><use href="#i-pen"/></svg></div><div class="rl">Карточка приветствия<small>Фон, цвета, узор, панели свайпом</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <button class="row" data-open="customization"><div class="ri g-violet"><svg class="i"><use href="#i-sparkle"/></svg></div><div class="rl">Внешний вид чатов<small>Фон, пузыри, плотность</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-text"/></svg></div><div class="rl">Размер текста<small id="font-v">16 px</small></div><input type="range" id="set-font" min="14" max="20" step="1"></div>
       </div>
@@ -287,7 +289,6 @@
         <button class="row" id="row-pin"><div class="ri g-gray"><svg class="i"><use href="#i-lock"/></svg></div><div class="rl">ПИН-код<small id="pin-state">Выключен</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <div class="row"><div class="ri g-green"><svg class="i"><use href="#i-finger"/></svg></div><div class="rl">Вход по отпечатку<small id="bio-state">Нужен ПИН-код</small></div><label class="switch"><input type="checkbox" id="set-bio"><span></span></label></div>
         <div class="row"><div class="ri g-teal"><svg class="i"><use href="#i-sync"/></svg></div><div class="rl">Блокировать при выходе<small>Через 30 секунд в фоне</small></div><label class="switch"><input type="checkbox" id="set-relock"><span></span></label></div>
-        <div class="row"><div class="ri g-red"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Фото нарушителя<small>Снимок фронтальной камерой при неверном ПИН-коде, сохраняется в галерею</small></div><label class="switch"><input type="checkbox" id="set-intruder"><span></span></label></div>
         <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-shield"/></svg></div><div class="rl">Закрывать превью в недавних<small>Вместо содержимого показывается заглушка</small></div><label class="switch"><input type="checkbox" id="set-cover"><span></span></label></div>
         <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-eye"/></svg></div><div class="rl">Размывать превью в списке<small>Текст последнего сообщения виден при нажатии</small></div><label class="switch"><input type="checkbox" id="set-blurpv"><span></span></label></div>
         <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Автоблокировка<small id="lock-mins-v">Выключена</small></div><input type="range" id="set-lock-mins" min="0" max="60" step="1"></div>
@@ -300,7 +301,8 @@
         <button class="row" id="row-sched"><div class="ri g-violet"><svg class="i"><use href="#i-clock"/></svg></div><div class="rl">Отложенные сообщения<small id="row-sched-s">Нет запланированных</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
         <div class="row"><div class="ri g-blue"><svg class="i"><use href="#i-refresh"/></svg></div><div class="rl">Автообновление<small>Каждые 30 секунд</small></div><label class="switch"><input type="checkbox" id="set-auto"><span></span></label></div>
         <div class="row"><div class="ri g-gray"><svg class="i"><use href="#i-dot"/></svg></div><div class="rl">Отмечать прочтение<small>Вкл: собеседники видят прочтение и «печатает». Выкл: режим невидимки, чат прочитан только у вас, в списке кружок</small></div><label class="switch"><input type="checkbox" id="set-vkdot"><span></span></label></div>
-        <div class="row"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">От кого уведомлять<small>Закреплённые чаты считаются избранными</small></div><select id="set-notif-mode" class="rv"><option value="all">От всех</option><option value="fav">Только избранные</option></select></div>
+        <button class="row" id="row-nmode"><div class="ri g-orange"><svg class="i"><use href="#i-bell"/></svg></div><div class="rl">От кого уведомлять<small id="nmode-s">От всех</small></div><span class="rv"><svg class="i"><use href="#i-right"/></svg></span></button>
+        <select id="set-notif-mode" hidden><option value="all">От всех</option><option value="fav">Только избранные</option></select>
       </div>
 
       <div class="label" style="padding-left:20px">Мой профиль</div>
