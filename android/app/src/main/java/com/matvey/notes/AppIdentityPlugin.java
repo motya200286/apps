@@ -15,7 +15,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
-import android.hardware.Camera;
 import android.net.Uri;
 import android.os.Environment;
 import android.provider.MediaStore;
@@ -48,7 +47,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-@CapacitorPlugin(name = "AppIdentity", permissions = {@Permission(strings = {Manifest.permission.CAMERA}, alias = "camera")})
+@CapacitorPlugin(name = "AppIdentity")
 public class AppIdentityPlugin extends Plugin {
     // ---------- фоновая служба ----------
     @PluginMethod
@@ -106,82 +105,6 @@ public class AppIdentityPlugin extends Plugin {
     public void setSecure(PluginCall call) {
         getActivity().runOnUiThread(() -> getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE));
         call.resolve();
-    }
-
-    // ---------- фото нарушителя ----------
-    @PluginMethod
-    public void requestCamera(PluginCall call) {
-        if (getPermissionState("camera") == com.getcapacitor.PermissionState.GRANTED) {
-            JSObject o = new JSObject(); o.put("granted", true); call.resolve(o); return;
-        }
-        requestPermissionForAlias("camera", call, "cameraCb");
-    }
-
-    @PermissionCallback
-    private void cameraCb(PluginCall call) {
-        JSObject o = new JSObject();
-        o.put("granted", getPermissionState("camera") == com.getcapacitor.PermissionState.GRANTED);
-        call.resolve(o);
-    }
-
-    @PluginMethod
-    public void captureFront(final PluginCall call) {
-        if (getPermissionState("camera") != com.getcapacitor.PermissionState.GRANTED) { call.reject("no permission"); return; }
-        new Thread(() -> {
-            Camera cam = null;
-            try {
-                int id = -1;
-                Camera.CameraInfo info = new Camera.CameraInfo();
-                for (int i = 0; i < Camera.getNumberOfCameras(); i++) {
-                    Camera.getCameraInfo(i, info);
-                    if (info.facing == Camera.CameraInfo.CAMERA_FACING_FRONT) { id = i; break; }
-                }
-                if (id < 0) { call.reject("no front camera"); return; }
-                cam = Camera.open(id);
-                cam.setPreviewTexture(new SurfaceTexture(10));
-                cam.startPreview();
-                Thread.sleep(700);
-                final Camera c = cam;
-                final int orient = info.orientation;
-                final Object lock = new Object();
-                final boolean[] done = {false};
-                c.takePicture(null, null, (data, camera) -> {
-                    try { saveIntruder(data, orient); } catch (Exception ignored) { }
-                    synchronized (lock) { done[0] = true; lock.notifyAll(); }
-                });
-                synchronized (lock) { if (!done[0]) lock.wait(4000); }
-                call.resolve();
-            } catch (Exception e) {
-                call.reject("capture failed");
-            } finally {
-                try { if (cam != null) { cam.stopPreview(); cam.release(); } } catch (Exception ignored) { }
-            }
-        }).start();
-    }
-
-    private void saveIntruder(byte[] data, int orient) throws Exception {
-        Bitmap bmp = BitmapFactory.decodeByteArray(data, 0, data.length);
-        Matrix m = new Matrix();
-        m.postRotate(orient);
-        m.postScale(-1, 1);
-        Bitmap out = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
-        String name = "intruder_" + System.currentTimeMillis() + ".jpg";
-        Context ctx = getContext();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ContentValues v = new ContentValues();
-            v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
-            v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-            v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Intruders");
-            Uri uri = ctx.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
-            if (uri == null) return;
-            try (OutputStream os = ctx.getContentResolver().openOutputStream(uri)) { out.compress(Bitmap.CompressFormat.JPEG, 90, os); }
-        } else {
-            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Intruders");
-            dir.mkdirs();
-            File f = new File(dir, name);
-            try (FileOutputStream os = new FileOutputStream(f)) { out.compress(Bitmap.CompressFormat.JPEG, 90, os); }
-            android.media.MediaScannerConnection.scanFile(ctx, new String[]{f.getAbsolutePath()}, new String[]{"image/jpeg"}, null);
-        }
     }
 
     // ---------- ярлык чата ----------

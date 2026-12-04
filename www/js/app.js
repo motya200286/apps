@@ -50,7 +50,7 @@ const PRESETS = [
   ['#c9973a','Шампань'],['#e0245e','Рубин'],['#8b5cf6','Аметист'],['#3f3f46','Графит']
 ];
 const APP_BUILD = 0;
-const defaults = { themeMode:'manual', oled:false, chatBg:'plain', bubStyle:'grad', bubbleR:20, msgFs:16, dens:'std', avSize:54, pvLines:1, readMode:false, markRead:false, haptic:true, appIcon:'default', appName:'', secure:false, cover:true, qhShake:false, blurPv:true, intruder:false, notifMode:'all', ghToken:'', dark:false, acc:'#4b73c9', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', neutralOnStart:true, qhTap:false, qhFlip:false, animStickers:true };
+const defaults = { themeMode:'manual', oled:false, chatBg:'plain', bubStyle:'grad', bubbleR:20, msgFs:16, dens:'std', avSize:54, pvLines:1, readMode:false, markRead:false, haptic:true, appIcon:'default', appName:'', secure:false, cover:true, qhShake:false, blurPv:true, notifMode:'all', ghToken:'', dark:false, acc:'#4b73c9', font:16, notif:false, auto:true, bio:false, relock:false, vkDot:true, noTrace:true, autoLockMins:0, neutral:'off', neutralOnStart:true, qhTap:false, qhFlip:false, animStickers:true };
 let settings = { ...defaults };
 let activityTimer = null, lastActivityAt = Date.now();
 function loadPins(){ try { pinnedChats = JSON.parse(localStorage.getItem('vkd_pins:' + me) || '{}'); } catch(e){ pinnedChats = {}; } }
@@ -286,7 +286,7 @@ let goBack = function(){
 };
 
 /* ================= БЛОКИРОВКА ================= */
-let lockMode = 'unlock', pinBuf = '', pinFirst = '', afterPinSet = null, pinKey = 'vkd_pin', lastIntruder = 0;
+let lockMode = 'unlock', pinBuf = '', pinFirst = '', afterPinSet = null, pinKey = 'vkd_pin';
 const savedPin = () => localStorage.getItem('vkd_pin') || '';
 function showLock(mode){
   lockMode = mode || 'unlock'; pinBuf = ''; dots();
@@ -311,7 +311,7 @@ function pressPin(k){
   setTimeout(() => {
     if (lockMode === 'unlock'){
       if (pinBuf === savedPin()) unlock();
-      else { shake(); $('lock-sub').textContent = 'Неверный ПИН-код'; pinBuf = ''; dots(); intruderShot(); }
+      else { shake(); $('lock-sub').textContent = 'Неверный ПИН-код'; pinBuf = ''; dots(); }
     } else if (lockMode === 'set1'){ pinFirst = pinBuf; showLock('set2'); }
     else {
       if (pinBuf === pinFirst){ localStorage.setItem(pinKey, pinBuf); pinKey = 'vkd_pin'; hideLock(); toast('ПИН-код установлен'); renderSettings(); if (afterPinSet){ const f = afterPinSet; afterPinSet = null; f(); } }
@@ -1623,7 +1623,7 @@ function renderSettings(){
   $('set-font').value = settings.font; $('font-v').textContent = settings.font + ' px';
   $('set-notif').checked = settings.notif; $('set-auto').checked = settings.auto;
   $('set-vault').checked = settings.vault !== false; $('set-bio').checked = settings.bio && !!savedPin(); $('set-relock').checked = settings.relock; $('set-vkdot').checked = !!settings.markRead; $('set-lock-mins').value = settings.autoLockMins || 0; $('lock-mins-v').textContent = settings.autoLockMins ? settings.autoLockMins + ' мин бездействия' : 'Выключена';
-  $('set-cover').checked = settings.cover !== false; $('set-blurpv').checked = settings.blurPv !== false; $('set-intruder').checked = !!settings.intruder; $('set-notif-mode').value = settings.notifMode || 'all'; $('set-gh-token').value = settings.ghToken || '';
+  $('set-cover').checked = settings.cover !== false; $('set-blurpv').checked = settings.blurPv !== false; $('set-notif-mode').value = settings.notifMode || 'all'; $('set-gh-token').value = settings.ghToken || '';
   $('pin-state').textContent = savedPin() ? 'Включён' : 'Выключен';
   $('bio-state').textContent = !savedPin() ? 'Сначала задайте ПИН-код' : settings.bio ? 'Включён' : 'Выключен';
   $('acc-state').textContent = acc ? (acc.name || 'id' + acc.id) + ' · всего ' + accounts.length : '';
@@ -2496,16 +2496,6 @@ async function openDiag(){
 }
 
 /* ---- фото нарушителя ---- */
-async function intruderShot(){
-  if (!settings.intruder || !Identity || Date.now() - lastIntruder < 8000) return; lastIntruder = Date.now();
-  try { await Identity.captureFront(); } catch(e){}
-}
-$('set-intruder').onchange = async e => {
-  if (!e.target.checked){ settings.intruder = false; saveSettings(); return; }
-  if (!Identity){ e.target.checked = false; toast('Доступно только в установленном приложении'); return; }
-  try { const r = await Identity.requestCamera(); if (r && r.granted){ settings.intruder = true; saveSettings(); toast('Включено'); } else { e.target.checked = false; toast('Разрешите доступ к камере'); } }
-  catch(err){ e.target.checked = false; toast('Не удалось получить доступ к камере'); }
-};
 /* ---- настройки: новые переключатели ---- */
 $('set-cover').onchange = e => { settings.cover = e.target.checked; saveSettings(); };
 $('set-blurpv').onchange = e => { settings.blurPv = e.target.checked; saveSettings(); };
@@ -3256,7 +3246,7 @@ try {
 
 
 /* ================= РАСШИРЕНИЯ МЕССЕНДЖЕРА ================= */
-const nativeSvc = !!(Identity && Identity.syncConfig);
+const nativeSvc = !!(Identity && ((Cap && Cap.isNativePlatform && Cap.isNativePlatform()) || Identity.syncConfig));
 const p2s = n => String(n).padStart(2, '0');
 const fmtDT = ms => { const d = new Date(ms), t = new Date(); const same = d.toDateString() === t.toDateString(); const tm = new Date(Date.now() + 864e5).toDateString() === d.toDateString(); return (same ? 'сегодня' : tm ? 'завтра' : p2s(d.getDate()) + '.' + p2s(d.getMonth() + 1)) + ' в ' + p2s(d.getHours()) + ':' + p2s(d.getMinutes()); };
 const localInput = ms => { const d = new Date(ms); return d.getFullYear() + '-' + p2s(d.getMonth() + 1) + '-' + p2s(d.getDate()) + 'T' + p2s(d.getHours()) + ':' + p2s(d.getMinutes()); };
@@ -3389,11 +3379,127 @@ pinBar.onclick = e => { const p = lsGet(pmKey(curChat), null); if (!p) return;
 
 /* ---- настройки: новые пункты ---- */
 $('row-sched').onclick = () => openSchList(0);
-$('row-bg').onclick = async () => { if (!nativeSvc) return toast('Доступно только в установленном приложении'); try { await Identity.ignoreBattery(); } catch(e){ toast('Откройте настройки батареи Android вручную'); } };
+$('row-bg').onclick = async () => { if (!Identity) return toast('Эта настройка есть только в приложении на телефоне'); try { await Identity.ignoreBattery(); } catch(e){ toast('Откройте настройки батареи Android вручную'); } };
 (function(){ const s0 = syncNative; const o1 = $('set-notif').onchange; $('set-notif').addEventListener('change', () => setTimeout(syncNative, 400)); $('set-notif-mode').addEventListener('change', () => setTimeout(syncNative, 100)); })();
 { const _tp = togglePin; togglePin = function(peer){ _tp(peer); syncNative(); }; }
 { const _oc = openChat; openChat = async function(peer){ const r = _oc(peer); renderSchBar(); renderPinBar(); return r; }; }
 { const _go = goBack; goBack = function(){ const r = _go(); setTimeout(() => { renderSchBar(); renderPinBar(); renderDialogs(); }, 350); return r; }; }
 { const _sa = startApp; startApp = function(){ _sa(); setTimeout(() => { syncNative(); schTick(); launchPeerCheck(); schSet(schGet()); }, 1500); }; }
+
+
+/* ================= карточка приветствия: настройки и панели ================= */
+const HERO_GR = [['#4b73c9','#8aa9ec'],['#6d5efc','#c084fc'],['#0ea5a4','#4ade80'],['#f97316','#facc15'],['#e0245e','#fb7185'],['#0f172a','#3b82f6'],['#111827','#6b7280'],['#16a34a','#a3e635']];
+const HERO_DEF = { mode:'std', c1:'#4b73c9', c2:'#8aa9ec', ang:135, tx:'auto', pat:'none', r:28, stats:true, avs:true, img:'', dim:30 };
+const heroCfg = () => ({ ...HERO_DEF, ...(settings.hero || {}) });
+const lumOf = hex => { const c = hexToRgb(hex) || [0, 0, 0]; return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; };
+const PAT_CSS = {
+  dots: 'radial-gradient(rgba(255,255,255,.28) 1.6px,transparent 1.8px) 0 0/18px 18px',
+  grid: 'linear-gradient(rgba(255,255,255,.14) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(255,255,255,.14) 1px,transparent 1px) 0 0/22px 22px',
+  rings: 'repeating-radial-gradient(circle at 100% 0,rgba(255,255,255,.16) 0 2px,transparent 2px 22px)',
+  waves: 'repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 10px,transparent 10px 26px)'
+};
+function heroStyle(){
+  const c = heroCfg(), tr = $('hero-track'); if (!tr) return;
+  const on = c.mode !== 'std'; tr.classList.toggle('cu', on);
+  tr.style.setProperty('--hr', c.r + 'px');
+  if (!on){ ['--hbg', '--hfg', '--hsoft'].forEach(k => tr.style.removeProperty(k)); }
+  else {
+    let bg, lum;
+    if (c.mode === 'solid'){ bg = c.c1; lum = lumOf(c.c1); }
+    else if (c.mode === 'img' && c.img){ bg = `linear-gradient(rgba(0,0,0,${c.dim / 100}),rgba(0,0,0,${c.dim / 100})),url(${c.img}) center/cover`; lum = .1; }
+    else { bg = `linear-gradient(${c.ang}deg,${c.c1},${c.c2})`; lum = (lumOf(c.c1) + lumOf(c.c2)) / 2; }
+    const light = c.tx === 'light' ? true : c.tx === 'dark' ? false : lum < .62;
+    tr.style.setProperty('--hbg', bg); tr.style.setProperty('--hfg', light ? '#fff' : '#17181c');
+    tr.style.setProperty('--hsoft', light ? 'rgba(255,255,255,.17)' : 'rgba(0,0,0,.08)');
+  }
+  tr.style.setProperty('--hpat', PAT_CSS[c.pat] || 'none');
+  tr.classList.toggle('nostat', !c.stats); tr.classList.toggle('noavs', !c.avs);
+}
+function heroSides(){
+  const un = dialogs.filter(d => d.unread).length, pins = dialogs.filter(d => pinnedChats[d.peer]);
+  $('hero-l').innerHTML = `<i class="hpat"></i><div class="hs-h"><b>Быстрые действия</b><button class="hs-pen" data-qa="edit" aria-label="Настроить карточку">${ic('pen')}</button></div>
+    <div class="qa-grid">
+      <button class="qa" data-go="unread">${ic('inbox')}<span>Непрочитанные${un ? ' · ' + un : ''}</span></button>
+      <button class="qa" data-qa="search">${ic('search')}<span>Поиск</span></button>
+      <button class="qa" data-qa="sched">${ic('clock')}<span>Отложенные</span></button>
+      <button class="qa" data-open="unans">${ic('chat')}<span>Без ответа</span></button>
+      <button class="qa" data-open="bm">${ic('heart')}<span>Закладки</span></button>
+      <button class="qa" data-qa="theme">${ic('moon')}<span>${settings.dark ? 'Светлая' : 'Тёмная'}</span></button>
+    </div>`;
+  const rc = d => `<div class="rc tap${d.unread ? ' un' : ''}" data-peer="${d.peer}">${avatarHTML(d.peer, d.name, d.photo)}<span>${esc(d.name.split(' ')[0])}</span></div>`;
+  $('hero-r').innerHTML = `<i class="hpat"></i><div class="hs-h"><b>Недавние</b></div>
+    <div class="hs-row">${dialogs.length ? dialogs.slice(0, 10).map(rc).join('') : '<small class="hs-e">Пока нет диалогов</small>'}</div>
+    <div class="hs-h" style="margin-top:12px"><b>Избранные</b></div>
+    <div class="hs-row">${pins.length ? pins.map(rc).join('') : '<small class="hs-e">Удерживайте чат в списке, чтобы закрепить</small>'}</div>`;
+}
+{ const _rh = renderHome; renderHome = async function(){
+  await _rh();
+  const hp = '<i class="hpat"></i>'; if ($('hero') && !$('hero').querySelector('.hpat')) $('hero').insertAdjacentHTML('afterbegin', hp);
+  heroSides(); heroStyle();
+}; }
+(function(){
+  const tr = $('hero-track'), dots = document.querySelectorAll('#hero-dots i'); let centered = false;
+  const center = () => { if (tr.clientWidth && !centered){ centered = true; tr.scrollLeft = tr.clientWidth; } };
+  new ResizeObserver(center).observe(tr);
+  tr.addEventListener('scroll', () => { const w = tr.clientWidth || 1, i = Math.round(tr.scrollLeft / w); dots.forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+  $('home-scroll').addEventListener('click', e => {
+    const q = e.target.closest('[data-qa]'); if (!q) return; const k = q.dataset.qa; buzz(8);
+    if (k === 'edit') openHeroEditor();
+    else if (k === 'search'){ filter = 'all'; document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.f === 'all')); listAnimated = false; show('main'); renderDialogs(); setTimeout(() => $('q').focus(), 350); }
+    else if (k === 'sched') openSchList(0);
+    else if (k === 'theme'){ settings.dark = !settings.dark; saveSettings(); renderSettings(); renderHome(); }
+  });
+  let t0 = null; const hero = $('hero');
+  hero.addEventListener('pointerdown', e => { if (e.target.closest('button,[data-switch]')) return; clearTimeout(t0); t0 = setTimeout(() => { buzz(20); openHeroEditor(); }, 700); }, { passive: true });
+  ['pointerup', 'pointercancel', 'pointermove'].forEach(ev => hero.addEventListener(ev, () => clearTimeout(t0), { passive: true }));
+  $('row-hero').onclick = () => { openHeroEditor(); };
+})();
+function openHeroEditor(){
+  const c = heroCfg(), save = () => { settings.hero = c; saveSettings(); heroStyle(); renderHome(); };
+  const seg = (k, arr) => `<div class="hed-seg" data-k="${k}">${arr.map(([v, n]) => `<button data-v="${v}" class="${String(c[k]) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  const body = () => `<h3>Карточка приветствия</h3>
+    <div class="hed-l">Фон</div>${seg('mode', [['std', 'Стандарт'], ['grad', 'Градиент'], ['solid', 'Цвет'], ['img', 'Фото']])}
+    ${c.mode === 'grad' ? `<div class="hed-sw">${HERO_GR.map((g, i) => `<button data-g="${i}" style="background:linear-gradient(135deg,${g[0]},${g[1]})"></button>`).join('')}</div>
+      <div class="hed-two"><button data-col="c1"><i style="background:${c.c1}"></i>Цвет 1</button><button data-col="c2"><i style="background:${c.c2}"></i>Цвет 2</button></div>
+      <div class="hed-l">Угол: ${c.ang}°</div><input type="range" data-r="ang" min="0" max="360" step="5" value="${c.ang}">` : ''}
+    ${c.mode === 'solid' ? `<div class="hed-two"><button data-col="c1"><i style="background:${c.c1}"></i>Выбрать цвет</button></div>` : ''}
+    ${c.mode === 'img' ? `<div class="hed-two"><button data-pick="1">${c.img ? 'Заменить фото' : 'Выбрать фото'}</button></div><div class="hed-l">Затемнение: ${c.dim}%</div><input type="range" data-r="dim" min="0" max="70" step="5" value="${c.dim}">` : ''}
+    ${c.mode !== 'std' ? `<div class="hed-l">Цвет текста</div>${seg('tx', [['auto', 'Авто'], ['light', 'Светлый'], ['dark', 'Тёмный']])}` : ''}
+    <div class="hed-l">Узор</div>${seg('pat', [['none', 'Нет'], ['dots', 'Точки'], ['grid', 'Сетка'], ['rings', 'Кольца'], ['waves', 'Линии']])}
+    <div class="hed-l">Скругление: ${c.r} px</div><input type="range" data-r="r" min="10" max="40" step="2" value="${c.r}">
+    <div class="hed-sw2"><span>Показывать статистику</span><label class="switch"><input type="checkbox" data-t="stats" ${c.stats ? 'checked' : ''}><span></span></label></div>
+    <div class="hed-sw2"><span>Аватарки аккаунтов</span><label class="switch"><input type="checkbox" data-t="avs" ${c.avs ? 'checked' : ''}><span></span></label></div>
+    <div class="hed-two" style="margin-top:12px"><button data-reset="1">Сбросить</button><button class="pri" data-done="1">Готово</button></div>`;
+  const draw = () => {
+    openSheetHTML(body(), ev => {
+      const t = ev.target.closest('button'); if (!t) return;
+      if (t.dataset.v !== undefined){ c[t.parentElement.dataset.k] = isNaN(+t.dataset.v) || t.dataset.v === '' ? t.dataset.v : t.dataset.v; if (t.parentElement.dataset.k === 'mode' && c.mode === 'img' && !c.img) c.mode = 'img'; buzz(6); save(); draw(); }
+      else if (t.dataset.g){ const g = HERO_GR[+t.dataset.g]; c.c1 = g[0]; c.c2 = g[1]; save(); draw(); }
+      else if (t.dataset.col){ const k = t.dataset.col; $('msg-sheet').classList.remove('open'); $('msg-backdrop').classList.remove('open'); openColorSheet(c[k], v => { c[k] = v; settings.hero = c; heroStyle(); }, 'Цвет карточки'); $('color-sheet').classList.add('top'); $('color-backdrop').classList.add('top'); const fin = () => { $('cw-ok').removeEventListener('click', fin); $('color-backdrop').removeEventListener('click', fin); save(); draw(); }; $('cw-ok').addEventListener('click', fin); $('color-backdrop').addEventListener('click', fin); }
+      else if (t.dataset.pick){ const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.onchange = () => { const file = f.files[0]; if (!file) return; const im = new Image(); im.onload = () => { const s = Math.min(1, 900 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = im.width * s; cv.height = im.height * s; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); c.img = cv.toDataURL('image/jpeg', .75); save(); draw(); }; im.src = URL.createObjectURL(file); }; f.click(); }
+      else if (t.dataset.reset){ settings.hero = null; Object.assign(c, HERO_DEF); save(); draw(); }
+      else if (t.dataset.done) closeMsgSheet();
+    });
+    const b = $('msg-sheet-body');
+    b.oninput = e => { const r = e.target.dataset.r; if (!r) return; c[r] = +e.target.value; settings.hero = c; heroStyle(); const l = e.target.previousElementSibling; if (l) l.textContent = (r === 'ang' ? 'Угол: ' + c.ang + '°' : r === 'dim' ? 'Затемнение: ' + c.dim + '%' : 'Скругление: ' + c.r + ' px'); };
+    b.onchange = e => { if (e.target.dataset.t){ c[e.target.dataset.t] = e.target.checked; save(); } else if (e.target.dataset.r){ save(); } };
+  };
+  draw();
+}
+{ const _cc = closeColorSheet; closeColorSheet = function(){ _cc(); $('color-sheet').classList.remove('top'); $('color-backdrop').classList.remove('top'); }; }
+
+/* ---- от кого уведомлять ---- */
+(function(){
+  const lab = () => (settings.notifMode === 'fav' ? 'Только избранные' : 'От всех');
+  const upd = () => { $('nmode-s').textContent = lab(); };
+  upd(); { const _rs = renderSettings; renderSettings = function(){ _rs(); upd(); }; }
+  $('row-nmode').onclick = () => {
+    const opt = (v, ico, n, d) => `<button class="nm-card${(settings.notifMode || 'all') === v ? ' on' : ''}" data-v="${v}"><i>${ic(ico)}</i><span><b>${n}</b><small>${d}</small></span><em>${ic('check')}</em></button>`;
+    openSheetHTML(`<h3>От кого уведомлять</h3>${opt('all', 'bell', 'От всех', 'Уведомления о любых новых сообщениях')}${opt('fav', 'heart', 'Только избранные', 'Только из закреплённых чатов')}`, ev => {
+      const b = ev.target.closest('[data-v]'); if (!b) return; settings.notifMode = b.dataset.v; saveSettings(); upd(); syncNative(); buzz(10);
+      document.querySelectorAll('#msg-sheet-body .nm-card').forEach(x => x.classList.toggle('on', x === b)); setTimeout(closeMsgSheet, 260);
+    });
+  };
+})();
 
 })();
