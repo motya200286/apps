@@ -510,6 +510,7 @@ async function renderHome(){
   $('t-accs').textContent = accounts.length + ' ' + plural(accounts.length, 'сохранён', 'сохранено', 'сохранено');
   $('recent').innerHTML = dialogs.slice(0, 12).map(d => `<div class="rc tap${d.unread ? ' un' : ''}" data-peer="${d.peer}">${avatarHTML(d.peer, d.name, d.photo)}<span>${esc(d.name.split(' ')[0])}</span></div>`).join('')
     || Array.from({ length:5 }, () => '<div class="rc"><div class="av shim" style="background:none"></div><span class="shim" style="height:10px;border-radius:5px"></span></div>').join('');
+  if (settings.orbit !== false && homeFriends.length && typeof orbitHTML === 'function') $('home-friends').innerHTML = orbitHTML(); else
   $('home-friends').innerHTML = homeFriends.length ? homeFriends.slice(0, 12).map(f => `<div class="rc tap" data-profile="${f.id}" title="${esc(onlineText(f))}">${avatarHTML(f.id, (f.first_name || '') + ' ' + (f.last_name || ''), f.photo_100)}<span>${esc(f.first_name || 'Друг')}${onlineDot(f)}</span></div>`).join('') : '<div class="nothing" style="width:100%">Загрузка друзей…</div>';
   $('home-unread').innerHTML = un.length ? un.slice(0, 5).map((d, i) => dlgRow(d, i, false)).join('')
     : `<div class="empty-nice"><i>${ic('check')}</i>Новых сообщений нет — вы всё прочитали</div>`;
@@ -3648,6 +3649,7 @@ function moreLook(S){
   const col = (k, def, t) => `<button data-cc="${k}"><i style="background:${S[k] || def}"></i>${t}</button>`;
   return `<div class="cd"><div class="cd-h">Тёмная тема</div><div class="line"><span>Яркость фона</span><input type="range" id="cu-dt" min="0" max="100" value="${S.darkTone == null ? 50 : S.darkTone}"></div></div>
     <div class="cd"><div class="cd-h">Анимации</div><div class="seg2">${opt('animLvl', [['full', 'Все'], ['calm', 'Спокойные'], ['off', 'Выкл']], 'full')}</div></div>
+    <div class="cd"><label class="line"><span>Орбитальная карта друзей<small>На главной друзья вращаются вокруг вас</small></span>${sw('cu-orb', S.orbit !== false)}</label></div>
     <div class="cd"><div class="cd-h">Форма</div><div class="line"><span>Скругление элементов</span><input type="range" id="cu-ur" min="8" max="34" value="${S.uiR || 20}"></div>
       <div class="seg2" style="margin-top:8px">${opt('avShape', [['round', 'Круг'], ['squircle', 'Скруглённый'], ['square', 'Квадрат']], 'round')}</div></div>
     <div class="cd"><div class="cd-h">Шрифт</div><div class="seg2 wrap">${opt('fontFam', [['sys', 'Системный'], ['serif', 'С засечками'], ['round', 'Округлый'], ['mono', 'Моно']], 'sys')}</div></div>
@@ -3666,6 +3668,7 @@ function bindMore(S, draw){
   };
   $('cu-dt').oninput = e => { S.darkTone = +e.target.value; saveSettings(); applyLook(); };
   $('cu-ur').oninput = e => { S.uiR = +e.target.value; saveSettings(); applyLook(); };
+  $('cu-orb').onchange = e => { S.orbit = e.target.checked; saveSettings(); renderHome(); };
   $('cu-bc').onchange = e => { S.bubCustom = e.target.checked; saveSettings(); applyLook(); draw(); };
   $('cu-cb').onchange = e => { S.cbgCustom = e.target.checked; saveSettings(); applyLook(); draw(); };
 }
@@ -4265,5 +4268,14 @@ setInterval(async () => { await digestData(); digestRender(); }, 5 * 60000);
 setInterval(() => wxLoad(false).then(digestRender), 10 * 60000);
 setTimeout(async () => { await digestData(); await wxLoad(false); digestRender(); }, 2500);
 window.digestRefresh = async () => { dgSig = ''; await digestData(); await wxLoad(true); digestRender(); };
+
+/* ================= Build 51: орбитальная карта друзей ================= */
+function orbitHTML(){
+  const fr = homeFriends.slice().sort((a, b) => (+b.online || 0) - (+a.online || 0)).slice(0, 16), n1 = Math.min(6, Math.ceil(fr.length * .4)), r1 = fr.slice(0, n1), r2 = fr.slice(n1);
+  const nm = f => (f.first_name || '') + ' ' + (f.last_name || '');
+  const ring = (arr, cls, size) => `<div class="orb-r ${cls}" style="width:${size}%;height:${size}%">${arr.map((f, i) => { const a = (i / arr.length) * 2 * Math.PI + (cls === 'r2' ? .5 : 0); return `<div class="orb-n${+f.online === 1 ? ' on' : ''}" data-profile="${f.id}" title="${esc(nm(f))}" style="left:${(50 + 50 * Math.cos(a)).toFixed(2)}%;top:${(50 + 50 * Math.sin(a)).toFixed(2)}%"><div class="orb-i">${avatarHTML(f.id, nm(f), f.photo_100)}</div></div>`; }).join('')}</div>`;
+  const on = homeFriends.filter(f => +f.online === 1).length;
+  return `<div class="orb"><i class="orb-c1"></i><i class="orb-c2"></i>${ring(r2, 'r2', 92)}${ring(r1, 'r1', 56)}<div class="orb-me">${avatarHTML(acc.id, acc.name || 'VK', acc.photo, 's64')}</div><div class="orb-cap">${on ? 'В сети: ' + on : 'Никого в сети'} · друзей ${homeFriends.length}</div></div>`;
+}
 
 })();
