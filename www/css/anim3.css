@@ -253,3 +253,19 @@ html[data-anim=calm] .fo-r,html[data-anim=calm] .fo-r .fo-i{animation-duration:1
 #home-scroll{overscroll-behavior-x:none}
 
 html,body{overflow-x:hidden}
+
+/* ===== Build 55: заполнение карточек ===== */
+#hero-track .hs>.hero{display:flex;flex-direction:column}
+#hero-l .qact-grid{flex:1;grid-auto-rows:1fr;align-content:stretch}
+#hero-l .qact{height:100%}
+#hero-d .dg{flex:1;justify-content:space-between}
+#hero .stat{cursor:pointer;transition:transform .15s}
+#hero .stat:active{transform:scale(.94)}
+.hx{margin-top:auto;padding-top:12px;position:relative;z-index:1}
+.hx-h{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.85;margin-bottom:6px}.hx-h b{font-size:15px}
+.hx-b{display:flex;align-items:flex-end;gap:8px;height:54px}
+.hx-c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;font-size:10px;opacity:.9}
+.hx-c i{display:block;width:100%;height:var(--h);min-height:4px;border-radius:5px;background:var(--hln,rgba(255,255,255,.55));transform-origin:bottom;animation:hxUp .7s cubic-bezier(.2,.9,.3,1) both}
+.hx-c.td i{background:currentColor}
+@keyframes hxUp{from{transform:scaleY(.1);opacity:0}}
+html[data-anim=off] .hx-c i{animation:none}

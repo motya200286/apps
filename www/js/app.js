@@ -500,9 +500,9 @@ async function renderHome(){
       <div class="acc-stack">${accounts.filter(a => !acc || a.id !== acc.id).slice(0, 3).map(a => `<span data-switch="${a.id}" title="${esc(a.name || '')}">${avatarHTML(a.id, a.name || 'VK', a.photo)}</span>`).join('')}</div><button class="sw" data-go="accounts">${ic('swap')}</button>
     </div>
     <div class="stats">
-      <div class="stat"><b>${unSum > 999 ? '999+' : unSum}</b><span>${plural(unSum, 'новое', 'новых', 'новых')}</span></div>
-      <div class="stat"><b>${dialogs.length}</b><span>${plural(dialogs.length, 'диалог', 'диалога', 'диалогов')}</span></div>
-      <div class="stat"><b id="st-cache">·</b><span>в кэше</span></div>
+      <div class="stat tap" data-go="unread"><b>${unSum > 999 ? '999+' : unSum}</b><span>${plural(unSum, 'новое', 'новых', 'новых')}</span></div>
+      <div class="stat tap" data-go="chats"><b>${dialogs.length}</b><span>${plural(dialogs.length, 'диалог', 'диалога', 'диалогов')}</span></div>
+      <div class="stat tap" data-open="media-library"><b id="st-cache">·</b><span>в кэше</span></div>
     </div>`;
   if ($('t-chats')) $('t-chats').textContent = dialogs.length ? dialogs.length + ' ' + plural(dialogs.length, 'диалог', 'диалога', 'диалогов') : 'Загрузка…';
   $('t-unread').textContent = un.length ? un.length + ' ' + plural(un.length, 'чат', 'чата', 'чатов') : 'Всё прочитано';
@@ -4290,5 +4290,25 @@ function orbitHTML(){
   }
   return _gb();
 }; }
+
+/* ================= Build 55: заполнение карточек ================= */
+async function heroFill(){
+  const h = $('hero'); if (!h) return;
+  let box = h.querySelector('.hx'); if (!box){ box = document.createElement('div'); box.className = 'hx'; h.appendChild(box); }
+  const days = [], t0 = new Date(); t0.setHours(0, 0, 0, 0); const WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  for (let i = 6; i >= 0; i--){ const d = new Date(t0); d.setDate(d.getDate() - i); days.push({ a: d.getTime() / 1000, l: WD[d.getDay()], n: 0 }); }
+  try { const cs = await smCache(false); cs.forEach(c => rowsOf(c).forEach(m => { const k = days.findIndex((d, i) => m.date >= d.a && (i === 6 || m.date < days[i + 1].a)); if (k >= 0) days[k].n++; })); } catch(e){}
+  const tot = days.reduce((x, d) => x + d.n, 0), mx = Math.max(1, ...days.map(d => d.n));
+  box.innerHTML = `<div class="hx-h"><span>Сообщений за неделю</span><b>${tot}</b></div><div class="hx-b">${days.map((d, i) => `<div class="hx-c${i === 6 ? ' td' : ''}"><i style="--h:${Math.max(6, Math.round(d.n / mx * 100))}%"></i><span>${d.l}</span></div>`).join('')}</div>`;
+}
+function heroFillR(){
+  const r = $('hero-r'); if (!r) return; r.querySelectorAll('.hfr').forEach(x => x.remove()); const cnt = lsGet('vkd_cnt:' + me, {});
+  let top = dialogs.filter(d => isUser(d.peer) && cnt[d.peer]).sort((a, b) => cnt[b.peer] - cnt[a.peer]).slice(0, 8).map(d => ({ id: d.peer, name: d.name, photo: d.photo })), title = 'Чаще всего пишете';
+  if (!top.length){ top = homeFriends.slice().sort((a, b) => (+b.online || 0) - (+a.online || 0)).slice(0, 8).map(f => ({ id: f.id, name: (f.first_name || '') + ' ' + (f.last_name || ''), photo: f.photo_100 })); title = 'Друзья'; }
+  if (!top.length) return;
+  r.insertAdjacentHTML('beforeend', `<div class="hs-h hfr" style="margin-top:12px"><b>${title}</b></div><div class="hs-row hfr">${top.map(d => `<div class="rc tap" ${title === 'Друзья' ? 'data-profile' : 'data-peer'}="${d.id}">${avatarHTML(d.id, d.name, d.photo)}<span>${esc(d.name.split(' ')[0])}</span></div>`).join('')}</div>`);
+}
+{ const _rh3 = renderHome; renderHome = async function(){ await _rh3(); heroFillR(); heroFill(); }; }
+setInterval(() => { heroFill(); heroFillR(); }, 120000);
 
 })();
