@@ -504,7 +504,7 @@ async function renderHome(){
       <div class="stat"><b>${dialogs.length}</b><span>${plural(dialogs.length, 'диалог', 'диалога', 'диалогов')}</span></div>
       <div class="stat"><b id="st-cache">·</b><span>в кэше</span></div>
     </div>`;
-  $('t-chats').textContent = dialogs.length ? dialogs.length + ' ' + plural(dialogs.length, 'диалог', 'диалога', 'диалогов') : 'Загрузка…';
+  if ($('t-chats')) $('t-chats').textContent = dialogs.length ? dialogs.length + ' ' + plural(dialogs.length, 'диалог', 'диалога', 'диалогов') : 'Загрузка…';
   $('t-unread').textContent = un.length ? un.length + ' ' + plural(un.length, 'чат', 'чата', 'чатов') : 'Всё прочитано';
   $('t-unread-c').textContent = un.length; $('t-unread-c').classList.toggle('hidden', !un.length);
   $('t-accs').textContent = accounts.length + ' ' + plural(accounts.length, 'сохранён', 'сохранено', 'сохранено');
