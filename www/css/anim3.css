@@ -269,3 +269,20 @@ html,body{overflow-x:hidden}
 .hx-c.td i{background:currentColor}
 @keyframes hxUp{from{transform:scaleY(.1);opacity:0}}
 html[data-anim=off] .hx-c i{animation:none}
+
+/* Build 56 */
+#rec-lock{position:absolute;right:10px;bottom:70px;width:44px;height:78px;border-radius:22px;background:var(--card,#222);box-shadow:0 4px 16px rgba(0,0,0,.3);display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:9px;color:var(--text2,#aaa);pointer-events:none;z-index:6}
+#composer.recording:not(.rlocked) #rec-lock{display:flex;transform:translateY(calc(var(--ly,0) * -16px));opacity:calc(.6 + var(--ly,0) * .4)}
+#rec-lock .i{width:18px;height:18px}
+#rec-x{display:none;margin-left:auto;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,80,80,.18);color:#ff5a5a;align-items:center;justify-content:center}
+#rec-x .i{width:18px;height:18px}
+#rec-st.locked #rec-x{display:flex}
+#rec-st.locked em{display:none}
+#composer.rlocked #cmp-send{box-shadow:0 0 0 3px var(--acc,#6aa7ff)}
+.sg56{display:flex;gap:6px;overflow-x:auto}.sg56.wrap{flex-wrap:wrap}
+.sg56 button{border:0;padding:6px 12px;border-radius:14px;background:rgba(128,128,128,.15);color:inherit;font-size:13px;white-space:nowrap}
+.sg56 button.on{background:var(--acc,#6aa7ff);color:#fff}
+.sm-p{margin:6px 0 0;line-height:1.45;font-size:14px}
+.sm-day{margin:8px 0}.sm-day>b{font-size:13px}.sm-day>small{opacity:.6;margin-left:6px}
+.sm-g{display:block;width:100%;text-align:left;border:0;background:rgba(128,128,128,.12);color:inherit;border-radius:10px;padding:7px 10px;margin-top:5px;font-size:13px;line-height:1.35}
+.sm-g.o{background:rgba(106,167,255,.16)}
