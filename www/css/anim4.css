@@ -153,3 +153,9 @@ html[data-home=feed] #hero-track,html[data-home=feed] #hero-dots,html[data-home=
 .lg-help summary::-webkit-details-marker{display:none}
 .lg-help p{margin:4px 6px 0;line-height:1.5;text-align:center}
 #login .btn{background-image:none!important;background:var(--acc)!important}
+/* ===== Build 60 ===== */
+.voice .wave{touch-action:pan-y;cursor:pointer;position:relative}
+.voice .wave::before{content:"";position:absolute;inset:-8px 0}
+.voice.scrub .wave i{transition:none}
+.voice.scrub .vt{color:var(--acc);font-weight:800}
+.tt-box .asr-go{margin-top:8px;height:34px;padding:0 14px;border:0;border-radius:11px;background:var(--acc-soft);color:var(--acc);font:inherit;font-size:13px;font-weight:700;text-align:left;line-height:1.2}
