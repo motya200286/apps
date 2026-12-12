@@ -4788,4 +4788,17 @@ setInterval(() => { if (screen === 'home' && !document.hidden) { try { renderFee
     } catch(e){ $('lerr').textContent = 'В файле нет сохранённых аккаунтов. Нужен vault.json из папки Документы/SWIPER'; } };
 })();
 
+/* ================= Build 59: чат поднимается вместе с клавиатурой ================= */
+(function(){
+  const ms = $('msgs'); if (!ms) return; let gap = 0, lock = 0;
+  const upd = () => { if (Date.now() < lock) return; gap = Math.max(0, ms.scrollHeight - ms.scrollTop - ms.clientHeight); };
+  ms.addEventListener('scroll', upd, { passive: true });
+  const keep = () => { if (screen !== 'chat') return; lock = Date.now() + 450; const t = Math.max(0, ms.scrollHeight - ms.clientHeight - gap); ms.scrollTop = t; };
+  if ('ResizeObserver' in window) new ResizeObserver(() => keep()).observe(ms);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { keep(); setTimeout(keep, 120); setTimeout(keep, 320); });
+  window.addEventListener('resize', () => { keep(); setTimeout(keep, 200); });
+  taEl.addEventListener('focus', () => { upd(); lock = 0; setTimeout(keep, 250); setTimeout(keep, 500); });
+  taEl.addEventListener('blur', () => { setTimeout(keep, 250); });
+})();
+
 })();
