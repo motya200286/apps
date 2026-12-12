@@ -1150,7 +1150,7 @@ async function openVideoFull(key){
 function closeVideoFull(){ $('vplayer').classList.add('hidden'); $('vp-body').innerHTML = ''; }
 
 /* --- голосовые --- */
-const player = new Audio(); let voiceEl = null, voiceSpeed = 1;
+const player = new Audio(); let voiceEl = null, voiceSpeed = 1, scrubbing = false;
 function waveBars(w, n){
   const out = [];
   if (!w || !w.length){ for (let i = 0; i < n; i++) out.push(25 + ((i * 37) % 50)); return out; }
@@ -1182,7 +1182,7 @@ player.onplay = () => voiceEl && voiceEl.classList.add('playing');
 player.onpause = () => voiceEl && voiceEl.classList.remove('playing');
 player.onended = () => stopVoice();
 player.ontimeupdate = () => {
-  if (!voiceEl) return;
+  if (!voiceEl || scrubbing) return;
   const dur = player.duration || +voiceEl.dataset.dur || 1, p = player.currentTime / dur;
   const bars = voiceEl.querySelectorAll('.wave i'), on = Math.round(p * bars.length);
   bars.forEach((b, i) => b.classList.toggle('on', i < on));
@@ -4042,7 +4042,8 @@ async function showTranscript(btn){
     box.textContent = 'ВК расшифровывает…'; await sleep(2000);
   }
   btn.classList.remove('busy');
-  box.textContent = txt(o) || 'ВК не отдал расшифровку этого голосового. У ВК нет способа запросить её отдельно: сервер распознаёт речь сам и отдаёт текст не для всех сообщений';
+  if (txt(o)){ box.textContent = txt(o); return; }
+  offerLocalASR(box, cell, mid);
 }
 $('msgs').addEventListener('click', e => { const b = e.target.closest('.tt-btn'); if (!b) return; e.stopImmediatePropagation(); e.preventDefault(); buzz(8); showTranscript(b); }, true);
 
@@ -4800,5 +4801,54 @@ setInterval(() => { if (screen === 'home' && !document.hidden) { try { renderFee
   taEl.addEventListener('focus', () => { upd(); lock = 0; setTimeout(keep, 250); setTimeout(keep, 500); });
   taEl.addEventListener('blur', () => { setTimeout(keep, 250); });
 })();
+
+/* ================= Build 60: перемотка голосового и расшифровка на телефоне ================= */
+(function(){
+  const ms = $('msgs'); let d = null;
+  const frac = (w, x) => { const r = w.getBoundingClientRect(); return Math.min(1, Math.max(0, (x - r.left) / (r.width || 1))); };
+  const paint = (el, f) => { const bars = el.querySelectorAll('.wave i'), on = Math.round(f * bars.length); bars.forEach((b, i) => b.classList.toggle('on', i < on)); const dur = (el === voiceEl && player.duration) || +el.dataset.dur || 0; const vt = el.querySelector('.vt'); if (vt) vt.textContent = fmtDur(f * dur); };
+  const seek = (el, f) => {
+    const go = () => { const dur = player.duration || +el.dataset.dur || 0; if (dur) player.currentTime = f * dur; };
+    if (voiceEl !== el){ stopVoice(); voiceEl = el; player.src = el.dataset.src; player.playbackRate = voiceSpeed; player.addEventListener('loadedmetadata', function h(){ player.removeEventListener('loadedmetadata', h); go(); }); player.play().catch(() => toast('Не удалось воспроизвести')); }
+    else go();
+  };
+  ms.addEventListener('pointerdown', e => { const w = e.target.closest('.voice .wave'); if (!w) return; d = { w, el: w.closest('.voice'), x: e.clientX, y: e.clientY, on: false, f: frac(w, e.clientX) }; }, true);
+  ms.addEventListener('pointermove', e => { if (!d) return; if (!d.on){ const dx = Math.abs(e.clientX - d.x), dy = Math.abs(e.clientY - d.y); if (dx < 6 || dx < dy) return; d.on = true; scrubbing = true; try { d.w.setPointerCapture(e.pointerId); } catch(_){} buzz(6); d.el.classList.add('scrub'); } d.f = frac(d.w, e.clientX); paint(d.el, d.f); e.preventDefault(); }, { capture: true, passive: false });
+  const end = e => { if (!d) return; const x = d; d = null; scrubbing = false; x.el.classList.remove('scrub'); if (e.type === 'pointercancel' && !x.on) return; seek(x.el, x.f); if (x.on) buzz(8); };
+  ms.addEventListener('pointerup', end, true); ms.addEventListener('pointercancel', end, true);
+})();
+
+const ASR_MODEL = 'Xenova/whisper-base', ASR_LIB = 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+let asrPipe = null, asrBusy = false;
+function offerLocalASR(box, cell, mid){
+  const ready = localStorage.getItem('vkd_asr') === '1';
+  box.innerHTML = `<span>ВК не отдал расшифровку этого голосового.</span><br><button class="asr-go" data-asr>${ready ? 'Расшифровать на телефоне' : 'Расшифровать на телефоне (разово скачается модель около 80 МБ)'}</button>`;
+  box.querySelector('[data-asr]').onclick = () => localASR(box, cell, mid);
+}
+async function localASR(box, cell, mid){
+  if (asrBusy) return toast('Уже идёт расшифровка'); asrBusy = true;
+  const set = t => { box.textContent = t; };
+  try {
+    set('Загружаем распознавание речи…');
+    if (!asrPipe){
+      const orig = window.fetch, web = window.CapacitorWebFetch; if (web) window.fetch = web.bind(window);
+      try {
+        const T = await import(ASR_LIB); T.env.allowLocalModels = false; T.env.useBrowserCache = true;
+        let last = 0; asrPipe = await T.pipeline('automatic-speech-recognition', ASR_MODEL, { progress_callback: pr => { if (pr && pr.status === 'progress' && pr.progress - last > 3){ last = pr.progress; set('Скачиваем модель: ' + Math.round(pr.progress) + '%'); } } });
+        localStorage.setItem('vkd_asr', '1');
+      } finally { window.fetch = orig; }
+    }
+    set('Читаем запись…');
+    const src = cell.dataset.src || (cell.querySelector('.voice') || {}).dataset.src; if (!src) throw new Error('нет ссылки на запись');
+    const buf = await (await fetch(src)).arrayBuffer(), AC = window.AudioContext || window.webkitAudioContext, ac = new AC({ sampleRate: 16000 });
+    const ab = await ac.decodeAudioData(buf); const f32 = ab.getChannelData(0); try { ac.close(); } catch(_){}
+    set('Распознаём речь…');
+    const r = await asrPipe(f32, { language: 'russian', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
+    const text = ((r && r.text) || '').trim();
+    if (!text){ set('Речь не распознана'); }
+    else { box.textContent = text; try { const tr = lsGet(trKey(), {}); tr[curChat + ':' + mid] = text; lsSet(trKey(), tr); } catch(_){} }
+  } catch(e){ logErr('ASR: ' + (e && (e.message || e))); box.innerHTML = 'Не удалось расшифровать на телефоне: ' + esc(String((e && e.message) || e).slice(0, 120)) + '<br><button class="asr-go" data-asr>Повторить</button>'; box.querySelector('[data-asr]').onclick = () => localASR(box, cell, mid); }
+  asrBusy = false;
+}
 
 })();
