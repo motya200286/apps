@@ -111,39 +111,56 @@ public class AppIdentityPlugin extends Plugin {
         call.resolve();
     }
 
-    // ---------- токены в общей папке (переживают переустановку) ----------
+    // ---------- токены в общей папке Download/SWIPER (переживают переустановку) ----------
+    private static final String VAULT_NAME = "vault.json";
+
+    private java.io.File vaultFile(String dirType) {
+        java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(dirType), "SWIPER");
+        return new java.io.File(dir, VAULT_NAME);
+    }
+
+    private String readStream(java.io.InputStream in) throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        return out.toString("UTF-8");
+    }
+
     @PluginMethod
     public void vaultWrite(PluginCall call) {
         String data = call.getString("data", "");
+        boolean ok = false;
         try {
-            android.content.Context c = getContext();
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                android.content.ContentResolver cr = c.getContentResolver();
-                android.net.Uri coll = android.provider.MediaStore.Files.getContentUri("external");
+            if (Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentResolver cr = getContext().getContentResolver();
+                android.net.Uri coll = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
                 android.net.Uri found = vaultFind(cr, coll);
-                if (found == null) {
-                    android.content.ContentValues v = new android.content.ContentValues();
-                    v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "vault.json");
-                    v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
-                    v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Documents/SWIPER");
-                    found = cr.insert(coll, v);
-                }
-                if (found == null) { call.reject("no uri"); return; }
-                java.io.OutputStream os = cr.openOutputStream(found, "wt");
-                if (os == null) { call.reject("no stream"); return; }
-                os.write(data.getBytes("UTF-8"));
-                os.close();
-            } else {
-                java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "SWIPER");
-                dir.mkdirs();
-                java.io.FileOutputStream os = new java.io.FileOutputStream(new java.io.File(dir, "vault.json"));
-                os.write(data.getBytes("UTF-8"));
-                os.close();
+                try {
+                    if (found == null) {
+                        android.content.ContentValues v = new android.content.ContentValues();
+                        v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, VAULT_NAME);
+                        v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                        v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/SWIPER");
+                        found = cr.insert(coll, v);
+                    }
+                    if (found != null) {
+                        java.io.OutputStream os = cr.openOutputStream(found, "wt");
+                        if (os != null) { os.write(data.getBytes("UTF-8")); os.close(); ok = true; }
+                    }
+                } catch (Exception ignored) { }
             }
-            call.resolve();
-        } catch (Exception e) {
-            call.reject(String.valueOf(e.getMessage()));
-        }
+        } catch (Exception ignored) { }
+        try {
+            java.io.File f = vaultFile(android.os.Environment.DIRECTORY_DOWNLOADS);
+            f.getParentFile().mkdirs();
+            java.io.FileOutputStream os = new java.io.FileOutputStream(f);
+            os.write(data.getBytes("UTF-8"));
+            os.close();
+            ok = true;
+        } catch (Exception ignored) { }
+        if (ok) call.resolve(); else call.reject("vault write failed");
     }
 
     private android.net.Uri vaultFind(android.content.ContentResolver cr, android.net.Uri coll) {
@@ -151,7 +168,7 @@ public class AppIdentityPlugin extends Plugin {
         try {
             q = cr.query(coll, new String[]{android.provider.MediaStore.MediaColumns._ID},
                     android.provider.MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + android.provider.MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?",
-                    new String[]{"vault.json", "Documents/SWIPER%"}, null);
+                    new String[]{VAULT_NAME, "Download/SWIPER%"}, null);
             if (q != null && q.moveToFirst()) return android.content.ContentUris.withAppendedId(coll, q.getLong(0));
         } catch (Exception ignored) {
         } finally {
@@ -160,30 +177,54 @@ public class AppIdentityPlugin extends Plugin {
         return null;
     }
 
+    private void vaultCollect(java.util.List<String> out, android.net.Uri coll) {
+        android.database.Cursor q = null;
+        try {
+            android.content.ContentResolver cr = getContext().getContentResolver();
+            q = cr.query(coll, new String[]{android.provider.MediaStore.MediaColumns._ID},
+                    android.provider.MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?", new String[]{"vault%.json"}, null);
+            while (q != null && q.moveToNext()) {
+                try {
+                    android.net.Uri u = android.content.ContentUris.withAppendedId(coll, q.getLong(0));
+                    java.io.InputStream in = cr.openInputStream(u);
+                    if (in != null) out.add(readStream(in));
+                } catch (Exception ignored) { }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (q != null) q.close();
+        }
+    }
+
     @PluginMethod
     public void vaultRead(PluginCall call) {
         JSObject r = new JSObject();
         r.put("data", "");
+        java.util.List<String> all = new java.util.ArrayList<>();
         try {
-            android.content.Context c = getContext();
-            java.io.InputStream in = null;
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                android.content.ContentResolver cr = c.getContentResolver();
-                android.net.Uri u = vaultFind(cr, android.provider.MediaStore.Files.getContentUri("external"));
-                if (u != null) in = cr.openInputStream(u);
-            } else {
-                java.io.File f = new java.io.File(new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "SWIPER"), "vault.json");
-                if (f.exists()) in = new java.io.FileInputStream(f);
-            }
-            if (in != null) {
-                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-                byte[] buf = new byte[4096];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                in.close();
-                r.put("data", out.toString("UTF-8"));
+            if (Build.VERSION.SDK_INT >= 29) {
+                vaultCollect(all, android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI);
+                vaultCollect(all, android.provider.MediaStore.Files.getContentUri("external"));
             }
         } catch (Exception ignored) { }
+        String[] types = {android.os.Environment.DIRECTORY_DOWNLOADS, android.os.Environment.DIRECTORY_DOCUMENTS};
+        for (String t : types) {
+            try {
+                java.io.File f = vaultFile(t);
+                if (f.exists()) all.add(readStream(new java.io.FileInputStream(f)));
+            } catch (Exception ignored) { }
+        }
+        String best = "";
+        long bestT = -1;
+        for (String d : all) {
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(d);
+                if (o.optJSONArray("accounts") == null) continue;
+                long t = o.optLong("t", 0);
+                if (t > bestT) { bestT = t; best = d; }
+            } catch (Exception ignored) { }
+        }
+        r.put("data", best);
         call.resolve(r);
     }
 

@@ -32,7 +32,7 @@ async function vaultRestore(){
   try {
     let raw = '';
     try { const r = await Promise.race([PL.Filesystem.readFile({ path: VAULT, directory: 'DATA', encoding: 'utf8' }), new Promise((_, rej) => setTimeout(rej, 1500))]); raw = r.data; } catch(e){}
-    if (!raw){ try { const I = IDN(); if (I && I.vaultRead){ const r2 = await Promise.race([I.vaultRead(), new Promise((_, rej) => setTimeout(rej, 2000))]); raw = (r2 && r2.data) || ''; } } catch(e){} }
+    if (!raw){ try { const I = IDN(); if (I && I.vaultRead){ const r2 = await Promise.race([I.vaultRead(), new Promise((_, rej) => setTimeout(rej, 6000))]); raw = (r2 && r2.data) || ''; } } catch(e){} }
     if (!raw) return;
     const v = JSON.parse(raw); if (!v || !v.accounts) return;
     const cur = JSON.parse(localStorage.getItem('vkd_accounts') || '[]');
@@ -4779,7 +4779,7 @@ setInterval(() => { if (screen === 'home' && !document.hidden) { try { renderFee
 
 /* --- Вход: вставка из буфера и восстановление из файла --- */
 (function(){
-  const paste = $('lg-paste'), fb = $('lg-file'); if (!paste) return;
+  const paste = $('lg-paste'), fb = $('lg-file'); if (!paste || !fb) { if (paste) paste.onclick = async () => { try { const t = await navigator.clipboard.readText(); if (t){ $('link').value = t.trim(); $('lerr').textContent = ''; } else toast('Буфер пуст'); } catch(e){ toast('Нажмите в поле и вставьте вручную'); $('link').focus(); } }; return; }
   paste.onclick = async () => { try { const t = await navigator.clipboard.readText(); if (t){ $('link').value = t.trim(); $('lerr').textContent = ''; } else toast('Буфер пуст'); } catch(e){ toast('Нажмите в поле и вставьте вручную'); $('link').focus(); } };
   const fi = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json', hidden: true }); document.body.append(fi);
   fb.onclick = () => fi.click();
