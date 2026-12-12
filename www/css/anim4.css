@@ -94,3 +94,62 @@ html[data-nvi=line] #bnav::before{top:auto;height:3px;bottom:3px;left:calc(4px +
 #msg-sheet .at-t svg{width:24px!important;height:24px!important;margin:0}
 #msg-sheet .at-more button{white-space:nowrap;justify-content:flex-start;font-size:13px;padding:0 12px}
 #msg-sheet .at-more button span{flex:1;text-align:left}
+/* ===== Build 58 ===== */
+/* голосовое: кнопки справа столбиком, высота сообщения не растёт */
+.voice .vopts{display:flex;flex-direction:column;gap:3px;flex:none;align-self:center}
+.voice .vopts .vspeed,.voice .vopts .tt-btn{position:static!important;transform:none!important;margin:0!important;height:19px;min-width:30px;padding:0 6px;border-radius:7px;border:0;font-size:10.5px;font-weight:800;line-height:19px;background:rgba(128,128,128,.16);color:inherit;display:block}
+.voice .vopts .vspeed:only-child{height:24px;line-height:24px}
+.tt-box{margin-top:6px}
+/* лента на главной */
+#hf,.hf-only,#hf-menu{display:none}
+html[data-home=feed] #hf{display:block;padding:6px 16px 0}
+html[data-home=feed] .hf-only{display:flex}
+html[data-home=feed] #hf-menu{display:block;margin:0 16px 16px;background:var(--surface2);border-radius:18px;overflow:hidden}
+html[data-home=feed] #hero-track,html[data-home=feed] #hero-dots,html[data-home=feed] #stack,html[data-home=feed] .sec.menu-h{display:none!important}
+.hf-h{display:flex;align-items:center;gap:10px}
+.hf-h>div{flex:1;min-width:0}
+.hf-h b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.hf-h small{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.hf-sw{width:38px;height:38px;border-radius:50%;border:0;background:var(--surface2);color:var(--text);display:flex;align-items:center;justify-content:center}
+.hf-sw svg{width:19px;height:19px}
+.hf-act{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;margin:16px 0 4px}
+.hf-act button{display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;color:var(--text);padding:0;font:inherit;min-width:0}
+.hf-act svg{width:44px;height:44px;padding:12px;box-sizing:border-box;border-radius:15px;background:var(--surface2);color:var(--acc);transition:transform .18s}
+.hf-act button:active svg{transform:scale(.9)}
+.hf-act span{font-size:11px;font-weight:700;color:var(--text2,var(--mute));max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hf-sec{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 2px 8px}
+.hf-list{background:var(--surface2);border-radius:18px;overflow:hidden}
+.hf-r,.hf-m{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--text);text-align:left;padding:11px 14px;font:inherit}
+.hf-r+.hf-r,.hf-m+.hf-m{border-top:1px solid var(--line)}
+.hf-r svg,.hf-m svg:first-child{width:20px;height:20px;color:var(--acc);flex:none}
+.hf-r span,.hf-m span{flex:1;min-width:0}
+.hf-r b,.hf-m b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hf-r small,.hf-m small{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hf-r em{font-style:normal;font-size:12px;font-weight:700;color:var(--mute);flex:none}
+.hf-m>svg:last-child{width:16px;height:16px;color:var(--mute);flex:none}
+.hf-m.hid{display:none}
+.hf-more{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--acc);font:inherit;font-size:13.5px;font-weight:700;padding:12px}
+.hf-e{padding:16px;text-align:center;color:var(--mute);font-size:13.5px}
+.lg-log{font:12px/1.5 var(--font-mono,monospace);background:var(--surface2);border-radius:14px;padding:10px 12px;max-height:55vh;overflow:auto;word-break:break-word}
+.lg-log div{padding:3px 0;border-bottom:1px solid var(--line)}
+/* вход */
+#login .scroll{padding:calc(var(--bar) + 6px) 20px 30px}
+.lg-brand{display:flex;flex-direction:column;align-items:center;text-align:center;margin:22px 0 22px}
+.lg-brand img{width:68px;height:68px;border-radius:20px;display:block}
+.lg-brand h1{font-size:26px;font-weight:800;letter-spacing:-.03em;margin:14px 0 4px}
+.lg-brand p{margin:0;color:var(--mute);font-size:14px}
+.lg-t{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 2px 10px}
+#saved-wrap{margin-bottom:18px}
+.lg-card{background:var(--surface2);border-radius:22px;padding:16px}
+.lg-f{position:relative}
+.lg-f textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:14px;padding:12px 14px 40px;font:13px/1.45 var(--font-mono,monospace);min-height:100px}
+.lg-f textarea:focus{outline:none;border-color:var(--acc)}
+.lg-f button{position:absolute;right:8px;bottom:8px;height:30px;padding:0 12px;border-radius:10px;border:0;background:var(--acc-soft);color:var(--acc);font-size:12.5px;font-weight:800}
+#login .btn{margin-top:12px;height:50px;border-radius:15px;background:var(--acc);box-shadow:none}
+#login .err{min-height:0;margin-top:8px}
+.lg-alt{display:block;width:100%;margin-top:12px;height:46px;border:0;border-radius:14px;background:none;color:var(--acc);font:inherit;font-size:14px;font-weight:700}
+.lg-help{margin:6px 4px 0;color:var(--mute);font-size:13px}
+.lg-help summary{cursor:pointer;padding:8px 0;font-weight:700;list-style:none;text-align:center}
+.lg-help summary::-webkit-details-marker{display:none}
+.lg-help p{margin:4px 6px 0;line-height:1.5;text-align:center}
+#login .btn{background-image:none!important;background:var(--acc)!important}

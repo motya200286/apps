@@ -74,20 +74,19 @@
   <div id="login" class="screen hidden">
     <div class="bar"><button class="ib hidden" id="login-back"><svg class="i"><use href="#i-back"/></svg></button><div class="t"></div></div>
     <div class="scroll">
-      <div class="brand">
-        <div class="logo"><img src="icon.png" alt=""></div>
-        <h1>Диалоги</h1>
-        <p>Ваши переписки ВКонтакте в изящном оформлении</p>
-      </div>
+      <div class="lg-brand"><img src="icon.png" alt=""><h1>Диалоги</h1><p>Ваши переписки ВКонтакте</p></div>
       <div id="saved-wrap" class="hidden">
-        <div class="label">Сохранённые аккаунты</div>
+        <div class="lg-t">Сохранённые аккаунты</div>
         <div class="acc-list" id="saved-list"></div>
       </div>
-      <div class="label" id="add-label">Войти по токену</div>
-      <textarea id="link" rows="4" placeholder="https://oauth.vk.com/blank.html#access_token=…" style="resize:none"></textarea>
-      <div class="err" id="lerr"></div>
-      <button class="btn" id="go">Войти</button>
-      <p style="color:var(--mute);font-size:13px;text-align:center;margin:16px 10px 0;font-weight:600">Нужны права: сообщения, друзья, offline; для стены, фото и видео ещё wall, photos, video. Токен хранится только на этом устройстве.</p>
+      <div class="lg-card">
+        <div class="lg-t" id="add-label">Войти по токену</div>
+        <div class="lg-f"><textarea id="link" rows="3" placeholder="Вставьте токен или ссылку целиком" style="resize:none"></textarea><button id="lg-paste" type="button">Вставить</button></div>
+        <div class="err" id="lerr"></div>
+        <button class="btn" id="go">Войти</button>
+      </div>
+      <button class="lg-alt" id="lg-file" type="button">Восстановить вход из файла</button>
+      <details class="lg-help"><summary>Какие нужны права</summary><p>Сообщения, друзья и offline. Для стены, фото и видео ещё wall, photos и video. Токен хранится только на этом телефоне и остаётся там, пока ВК его принимает.</p></details>
     </div>
   </div>
 
@@ -99,6 +98,7 @@
       <button class="ib" data-open="settings"><svg class="i"><use href="#i-gear"/></svg></button>
     </div>
     <div class="scroll" id="home-scroll" style="padding-bottom:40px">
+      <div id="hf"></div>
       <div id="hero-track"><div class="hs"><div class="hero side" id="hero-l"></div></div><div class="hs"><div class="hero side" id="hero-d"></div></div><div class="hs"><div class="hero" id="hero"></div></div><div class="hs"><div class="hero side" id="hero-r"></div></div></div>
       <div id="hero-dots"><i></i><i></i><i class="on"></i><i></i></div>
       <div class="sec">Ближний круг</div>
@@ -123,6 +123,8 @@
       <div class="recent" id="recent"></div>
       <div class="sec">Ждут прочтения</div>
       <div class="card-list" id="home-unread"></div>
+      <div class="sec hf-only">Разделы</div>
+      <div id="hf-menu"></div>
     </div>
   </div>
 

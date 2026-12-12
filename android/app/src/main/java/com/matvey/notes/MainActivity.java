@@ -15,7 +15,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
-        VkService.visible = true;
+        VkService.visible = true; synchronized (VkService.HIST) { VkService.HIST.clear(); }
     }
 
     @Override
