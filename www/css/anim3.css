@@ -279,9 +279,9 @@ html[data-anim=off] .hx-c i{animation:none}
 #rec-st.locked #rec-x{display:flex}
 #rec-st.locked em{display:none}
 #composer.rlocked #cmp-send{box-shadow:0 0 0 3px var(--acc,#6aa7ff)}
-.sg56{display:flex;gap:6px;overflow-x:auto}.sg56.wrap{flex-wrap:wrap}
-.sg56 button{border:0;padding:6px 12px;border-radius:14px;background:rgba(128,128,128,.15);color:inherit;font-size:13px;white-space:nowrap}
-.sg56 button.on{background:var(--acc,#6aa7ff);color:#fff}
+.sgx{display:flex;gap:6px;flex-wrap:wrap}
+.sgx button{border:0;padding:6px 12px;border-radius:14px;background:rgba(128,128,128,.15);color:inherit;font-size:13px;white-space:nowrap}
+.sgx button.on{background:var(--acc,#6aa7ff);color:#fff}
 .sm-p{margin:6px 0 0;line-height:1.45;font-size:14px}
 .sm-day{margin:8px 0}.sm-day>b{font-size:13px}.sm-day>small{opacity:.6;margin-left:6px}
 .sm-g{display:block;width:100%;text-align:left;border:0;background:rgba(128,128,128,.12);color:inherit;border-radius:10px;padding:7px 10px;margin-top:5px;font-size:13px;line-height:1.35}
