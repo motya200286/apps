@@ -226,17 +226,63 @@ public class VkService extends Service {
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         int pf = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent pi = PendingIntent.getActivity(this, (int) (peer & 0x7fffffff), open, pf);
+        java.util.List<String> lines;
+        synchronized (HIST) {
+            lines = HIST.get(peer);
+            if (lines == null) { lines = new java.util.ArrayList<>(); HIST.put(peer, lines); }
+            lines.add(text);
+            while (lines.size() > 6) lines.remove(0);
+            text = android.text.TextUtils.join("\n", lines);
+        }
+        int cnt = lines.size();
+        String last = lines.get(cnt - 1);
+        int pfm = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+        int pfi = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        Intent ri = new Intent(this, ReplyReceiver.class).setAction(ReplyReceiver.ACT_REPLY).putExtra("peer", peer);
+        androidx.core.app.RemoteInput rin = new androidx.core.app.RemoteInput.Builder(ReplyReceiver.KEY_TEXT).setLabel("Ответить").build();
+        NotificationCompat.Action reply = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Ответить",
+                PendingIntent.getBroadcast(this, (int) (peer & 0x7fffffff), ri, pfm)).addRemoteInput(rin).setAllowGeneratedReplies(true).build();
+        Intent rd = new Intent(this, ReplyReceiver.class).setAction(ReplyReceiver.ACT_READ).putExtra("peer", peer);
+        NotificationCompat.Action read = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_view, "Прочитано",
+                PendingIntent.getBroadcast(this, (int) ((peer & 0x7fffffff) ^ 0x1234567), rd, pfi)).build();
         Notification n = new NotificationCompat.Builder(this, CH_MSG)
                 .setSmallIcon(android.R.drawable.stat_notify_chat)
                 .setContentTitle(title)
-                .setContentText(text)
+                .setContentText(last)
+                .setSubText(cnt > 1 ? cnt + " новых" : null)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setGroup("vkd_group")
                 .setAutoCancel(true)
+                .setOnlyAlertOnce(false)
+                .addAction(reply)
+                .addAction(read)
                 .setContentIntent(pi)
                 .build();
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm != null) nm.notify((int) (peer & 0x7fffffff), n);
+        if (nm != null) {
+            nm.notify((int) (peer & 0x7fffffff), n);
+            int chats;
+            synchronized (HIST) { chats = HIST.size(); }
+            if (chats > 1) {
+                Notification sum = new NotificationCompat.Builder(this, CH_MSG)
+                        .setSmallIcon(android.R.drawable.stat_notify_chat)
+                        .setContentTitle("SWIPER")
+                        .setContentText("Новые сообщения: " + chats + " чата")
+                        .setGroup("vkd_group")
+                        .setGroupSummary(true)
+                        .setAutoCancel(true)
+                        .setContentIntent(PendingIntent.getActivity(this, 7, new Intent(this, MainActivity.class), pfi))
+                        .build();
+                nm.notify(2, sum);
+            }
+        }
+    }
+
+    static final Map<Long, java.util.List<String>> HIST = new HashMap<>();
+
+    static void clearPeer(long peer) {
+        synchronized (HIST) { HIST.remove(peer); }
     }
 
     private String firstName(long id) {

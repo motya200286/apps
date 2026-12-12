@@ -1162,7 +1162,7 @@ function voiceHTML(o){
   return `<div class="voice" data-src="${esc(o.link_mp3 || o.link_ogg || '')}" data-dur="${o.duration || 0}">
     <button class="vplay" data-act="voice"><svg class="i pl"><use href="#i-play"/></svg><svg class="i vpa"><use href="#i-pause"/></svg></button>
     <div class="vbody"><div class="wave">${bars}</div><div class="vmeta"><span class="vt">${fmtDur(o.duration)}</span></div></div>
-    <button class="vspeed" data-act="vspeed">${voiceSpeed}x</button>${ttBtnHTML()}
+    <div class="vopts"><button class="vspeed" data-act="vspeed">${voiceSpeed}x</button>${ttBtnHTML()}</div>
   </div>${o.transcript ? `<div class="transcript">${esc(o.transcript)}</div>` : ''}`;
 }
 function toggleVoice(el){
@@ -4042,7 +4042,7 @@ async function showTranscript(btn){
     box.textContent = 'ВК расшифровывает…'; await sleep(2000);
   }
   btn.classList.remove('busy');
-  box.textContent = txt(o) || 'ВК не вернул расшифровку для этого сообщения. Вероятно, она недоступна для этого токена или сообщения';
+  box.textContent = txt(o) || 'ВК не отдал расшифровку этого голосового. У ВК нет способа запросить её отдельно: сервер распознаёт речь сам и отдаёт текст не для всех сообщений';
 }
 $('msgs').addEventListener('click', e => { const b = e.target.closest('.tt-btn'); if (!b) return; e.stopImmediatePropagation(); e.preventDefault(); buzz(8); showTranscript(b); }, true);
 
@@ -4699,5 +4699,93 @@ function openNavSettings(){
 }
 { const _oc = openCustomization; openCustomization = function(){ _oc(); const body = $('customization-body'); if (!body) return; const t = [...body.querySelectorAll('.cd-h')].find(x => x.textContent === 'Нижнее меню'); if (t && !body.querySelector('#nv-open')) t.parentNode.insertAdjacentHTML('beforeend', '<button class="row" id="nv-open" style="margin-top:8px"><div class="ri g-blue">' + ic('gear') + '</div><div class="rl">Настроить меню<small>Размеры, подписи, вкладки, скрытие</small></div></button>'); }; }
 document.addEventListener('click', e => { if (e.target.closest('#nv-open')) openNavSettings(); });
+
+/* ================= Build 58 ================= */
+/* --- журнал ошибок --- */
+const LOGK = 'vkd_log';
+function logErr(t){ try { const a = lsGet(LOGK, []) || []; a.push({ t: Date.now(), m: String(t).slice(0, 300) }); lsSet(LOGK, a.slice(-80)); } catch(e){} }
+window.addEventListener('error', e => logErr('JS: ' + (e.message || '') + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : '')));
+window.addEventListener('unhandledrejection', e => { const r = e.reason; logErr('Promise: ' + (r && (r.error_msg || r.message) || r)); });
+{ const _api = api; api = async function(m, p){ try { return await _api(m, p); } catch(e){ if (!(e && e.error_code === 5)) logErr('API ' + m + ': ' + ((e && (e.error_msg || e.message)) || e)); else logErr('API ' + m + ': токен отклонён (5)'); throw e; } }; }
+function openLog(){
+  const a = (lsGet(LOGK, []) || []).slice().reverse(), fmt = x => { const d = new Date(x.t); return p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()) + '  ' + x.m; };
+  openSub('Журнал ошибок', `<div class="pad"><p class="note" style="margin:0 0 10px">Сборка ${APP_BUILD}. Скопируйте журнал и пришлите мне, если что-то не работает.</p>
+    <div class="lg-log">${a.length ? a.map(x => `<div>${esc(fmt(x))}</div>`).join('') : '<div class="nothing">Ошибок нет</div>'}</div>
+    <div class="at-more" style="margin-top:12px"><button id="lg-copy">${ic('text')}<span>Скопировать</span></button><button id="lg-clear">${ic('del')}<span>Очистить</span></button></div></div>`);
+  $('lg-copy').onclick = async () => { const t = 'Сборка ' + APP_BUILD + '\n' + a.map(fmt).join('\n'); try { await navigator.clipboard.writeText(t); toast('Скопировано'); } catch(e){ toast('Не удалось скопировать'); } };
+  $('lg-clear').onclick = () => { lsSet(LOGK, []); openLog(); };
+}
+(function(){ const sc = $('set-scroll'); if (!sc || $('lg-open')) return; const g = document.createElement('div'); g.className = 'grp'; g.style.margin = '10px 16px';
+  g.innerHTML = `<button class="row" id="lg-open"><div class="ri g-blue">${ic('db')}</div><div class="rl">Журнал ошибок<small>Для поиска причин сбоев</small></div></button>`; sc.appendChild(g); $('lg-open').onclick = openLog; })();
+
+/* --- загрузка файлов: сжатие фото, прогресс, повтор --- */
+async function squeezeImg(f){
+  try {
+    if (!f.type || !/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 700 * 1024) return f;
+    const bmp = await createImageBitmap(f), k = Math.min(1, 1920 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .82)); if (!blob || blob.size >= f.size) return f;
+    return new File([blob], (f.name || 'photo').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch(e){ return f; }
+}
+{ const _sf = sendFiles; sendFiles = async function(files, kind){ let list = [...files]; if (kind === 'photo'){ const pr = document.createElement('div'); pr.className = 'sending'; pr.textContent = 'Подготовка…'; cmpBox.before(pr); try { list = await Promise.all(list.slice(0, 10).map(squeezeImg)); } finally { pr.remove(); } } return _sf(list, kind); }; }
+function xhrUpload(url, field, file, tries){
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest(), fd = new FormData(); fd.append(field, file, file.name || 'file');
+    x.open('POST', url);
+    x.upload.onprogress = e => { if (!e.lengthComputable) return; const el = document.querySelector('.sending'); if (el) el.textContent = el.textContent.split(' · ')[0] + ' · ' + Math.round(e.loaded / e.total * 100) + '%'; };
+    x.onload = () => { try { res(JSON.parse(x.responseText)); } catch(e){ rej({ error_msg: 'Сервер ВК вернул неверный ответ' }); } };
+    x.onerror = x.ontimeout = () => rej({ error_msg: 'Нет связи при загрузке' });
+    x.send(fd);
+  });
+}
+upload = async function(url, field, file){ let last; for (let i = 0; i < 3; i++){ try { return await xhrUpload(url, field, file); } catch(e){ last = e; logErr('Загрузка, попытка ' + (i + 1) + ': ' + (e.error_msg || e)); await sleep(1200 * (i + 1)); } } throw last; };
+
+/* --- Главная-лента --- */
+const homeMode = () => settings.homeMode || 'feed';
+function applyHomeMode(){ document.documentElement.dataset.home = homeMode(); }
+{ const _al3 = applyLook; applyLook = function(){ _al3(); applyHomeMode(); }; }
+setTimeout(applyHomeMode, 50); applyHomeMode();
+function renderFeed(){
+  const f = $('hf'); if (!f || !acc) return;
+  const now = new Date(), WD = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+  const nu = dialogs.filter(d => d.unread).length, wait = dialogs.filter(d => d.unread && isUser(d.peer)).sort((a, b) => a.date - b.date), onl = homeFriends.filter(x => +x.online === 1).length;
+  const st = [nu ? nu + ' ' + plural(nu, 'непрочитанный чат', 'непрочитанных чата', 'непрочитанных чатов') : 'Всё прочитано']; if (onl) st.push(onl + ' в сети');
+  const row = (ico, tx, sub, em, attr) => `<button class="hf-r" ${attr}>${ic(ico)}<span><b>${esc(tx)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${em ? `<em>${esc(em)}</em>` : ''}</button>`;
+  const tm = ts => { const d = new Date(ts); const same = d.toDateString() === now.toDateString(); return (same ? '' : d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ') + hm(d.getHours() * 60 + d.getMinutes()); };
+  const rows = [];
+  if (nu) rows.push(row('inbox', nu + ' ' + plural(nu, 'непрочитанный чат', 'непрочитанных чата', 'непрочитанных чатов'), '', '', 'data-go="unread"'));
+  const rem = (remGet() || []).filter(r => r.at > Date.now()).slice(0, 1)[0]; if (rem) rows.push(row('bell', rem.text.slice(0, 60), rem.name, tm(rem.at), 'data-sm2="rem"'));
+  (DG.plans || []).filter(p => p.when > Date.now() - 36e5).slice(0, 2).forEach(p => rows.push(row('check2', p.text.replace(/\n/g, ' ').slice(0, 60), nmOf(p.peer), p.allDay ? 'весь день' : tm(p.when), `data-peer="${p.peer}"${p.mid ? ` data-mid="${p.mid}"` : ''}`)));
+  const sch = schGet().filter(x => x.at > Date.now()).sort((a, b) => a.at - b.at)[0]; if (sch) rows.push(row('sendup', 'Отправка: ' + sch.text.slice(0, 40), sch.name || nmOf(sch.peer), tm(sch.at), 'data-sm2="sched"'));
+  wait.slice(0, 2).forEach(d => rows.push(row('chat', d.name, 'ждёт ответа', '', `data-peer="${d.peer}"`)));
+  f.innerHTML = `<div class="hf-h"><div><b>${hour()}, ${esc((acc.name || 'Аккаунт').split(' ')[0])}</b><small>${WD[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} · ${st.join(' · ')}</small></div><button class="hf-sw" data-go="accounts" aria-label="Аккаунты">${ic('swap')}</button></div>
+    <div class="hf-act">${[['unans', 'chat', 'Без ответа'], ['plans', 'check2', 'Планы'], ['best', 'clock', 'Время'], ['close', 'heart', 'Молчат'], ['places', 'goto', 'Места'], ['sched', 'sendup', 'Отложено'], ['rem', 'bell', 'Напомин.'], ['bm', 'text', 'Закладки']].map(([k, i, t]) => `<button data-sm2="${k}">${ic(i)}<span>${t}</span></button>`).join('')}</div>
+    <div class="hf-sec">Сегодня</div><div class="hf-list">${rows.length ? rows.join('') : '<div class="hf-e">На сегодня всё спокойно</div>'}</div>`;
+}
+let feedOpen = false;
+function buildFeedMenu(){
+  const m = $('hf-menu'); if (!m) return; const ts = [...document.querySelectorAll('.tiles .tile')];
+  const html = ts.map((t, i) => { const at = t.dataset.open ? `data-open="${t.dataset.open}"` : `data-go="${t.dataset.go}"`; const ico = t.querySelector('.ic'); return `<button class="hf-m${i >= 4 && !feedOpen ? ' hid' : ''}" ${at}>${ico ? ico.innerHTML : ''}<span><b>${esc(t.querySelector('b').textContent)}</b><small>${esc((t.querySelector('small') || {}).textContent || '')}</small></span>${ic('right')}</button>`; }).join('');
+  m.innerHTML = html + (ts.length > 4 ? `<button class="hf-more" id="hf-more">${feedOpen ? 'Свернуть' : 'Ещё разделы'}</button>` : '');
+}
+document.addEventListener('click', e => { if (e.target.closest('#hf-more')){ feedOpen = !feedOpen; buildFeedMenu(); } const h = e.target.closest('[data-hm]'); if (h){ settings.homeMode = h.dataset.hm; saveSettings(); applyHomeMode(); renderFeed(); buildFeedMenu(); h.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === h)); } });
+{ const _rh58 = renderHome; renderHome = async function(){ await _rh58(); try { renderFeed(); buildFeedMenu(); } catch(e){ logErr('feed: ' + e.message); } }; }
+setInterval(() => { if (screen === 'home' && !document.hidden) { try { renderFeed(); } catch(e){} } }, 30000);
+{ const _oc2 = openCustomization; openCustomization = function(){ _oc2(); const body = $('customization-body'); if (!body || body.querySelector('#hm-card')) return; const c = homeMode();
+  const card = document.createElement('div'); card.className = 'cd'; card.id = 'hm-card'; card.innerHTML = `<div class="cd-h">Главная</div><div class="sgx"><button data-hm="feed" class="${c === 'feed' ? 'on' : ''}">Лента</button><button data-hm="cards" class="${c === 'cards' ? 'on' : ''}">Карточки</button></div><small class="note">Карточки: прежний вид со слайдами и стопкой меню</small>`;
+  const t = [...body.querySelectorAll('.cd-h')].find(x => x.textContent === 'Нижнее меню'); if (t) t.parentNode.before(card); else body.appendChild(card); }; }
+
+/* --- Вход: вставка из буфера и восстановление из файла --- */
+(function(){
+  const paste = $('lg-paste'), fb = $('lg-file'); if (!paste) return;
+  paste.onclick = async () => { try { const t = await navigator.clipboard.readText(); if (t){ $('link').value = t.trim(); $('lerr').textContent = ''; } else toast('Буфер пуст'); } catch(e){ toast('Нажмите в поле и вставьте вручную'); $('link').focus(); } };
+  const fi = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json', hidden: true }); document.body.append(fi);
+  fb.onclick = () => fi.click();
+  fi.onchange = async () => { const f = fi.files[0]; fi.value = ''; if (!f) return;
+    try { const v = JSON.parse(await f.text()); if (!v || !v.accounts || !v.accounts.some(a => a.token)) throw 0;
+      localStorage.setItem('vkd_accounts', JSON.stringify(v.accounts)); localStorage.setItem('vkd_cur', v.cur || v.accounts[0].id); toast('Вход восстановлен'); setTimeout(() => location.reload(), 500);
+    } catch(e){ $('lerr').textContent = 'В файле нет сохранённых аккаунтов. Нужен vault.json из папки Документы/SWIPER'; } };
+})();
 
 })();
